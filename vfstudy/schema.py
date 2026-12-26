@@ -39,11 +39,12 @@ class Parsed:
 
 
 _BRACKETS = re.compile(r"\[([^\[\]]*)\]")
-_PARENTHESES = re.compile(r"\(([^()]*)\)")
 _SEPARATORS = re.compile(r"[\s,;/&+\[\]()\"'`.:]+")
 _REFERENCE = re.compile(r"[a-z]{4}|c\d+|decision", re.I)
-_IDENTIFIER = re.compile(r"[bcdfghjklmnpqrstvwxz]{4}", re.I)      # no vowels, so never an English word
+_IDENTIFIER = re.compile(r"(?<!\w)[bcdfghjklmnpqrstvwxz]{4}(?!\w)", re.I)      # no vowels, so never an English word
 _FILLER = {"and", "or", "record", "records", "id", "ids", "evidence", "finding", "findings"}
+_NOTHING = {"", "none", "none listed", "n/a", "null"}          # "none listed" is how the prompt itself shows an empty field
+_DEEPEST = 4
 
 
 def _answers(text: str) -> list[dict]:
@@ -61,45 +62,50 @@ def _answers(text: str) -> list[dict]:
     return found
 
 
-def _references(text: str, shape: re.Pattern = _REFERENCE) -> list[str]:
+def _references(text: str) -> list[str]:
     """The references in a piece of text that holds nothing else, in their standard spelling. Otherwise none.
 
     Both the separate field and the running text go through here. If one were read more strictly than the
     other, a habit of formatting would look like a difference in links.
     """
     parts = [p for p in _SEPARATORS.split(text) if p and p.lower() not in _FILLER]
-    if not parts or not all(shape.fullmatch(p) for p in parts):
+    if not parts or not all(_REFERENCE.fullmatch(p) for p in parts):
         return []
     return [p.lower() if len(p) == 4 else p.upper() for p in parts]
 
 
 def _inline(note: str) -> tuple[frozenset[str], int]:
-    refs, tidied = set(), 0
-    for pattern, shape in ((_BRACKETS, _REFERENCE), (_PARENTHESES, _IDENTIFIER)):
-        for inside in pattern.findall(note):
-            found = _references(inside, shape)
-            refs |= set(found)
-            tidied += bool(found) and (pattern is _PARENTHESES or [p.strip() for p in inside.split(",")] != found)
-    return frozenset(refs), tidied
+    """An identifier counts wherever it stands in the text, because the separate field accepts it in any dress too.
+
+    If this is too generous, it favours running text, which works against H3. Names of findings are ordinary
+    words in a sentence such as "C1 and C2 hold", so they count in square brackets only.
+    """
+    asked_for = [p for inside in _BRACKETS.findall(note) for p in _references(inside)]
+    plain = [p.strip() for inside in _BRACKETS.findall(note) if _references(inside) for p in inside.split(",")]
+    anywhere = [x.lower() for x in _IDENTIFIER.findall(note)]
+    refs = frozenset(asked_for) | frozenset(anywhere)
+    return refs, len(refs - set(plain))
 
 
 def inline_refs(note: str) -> frozenset[str]:
-    """Identifiers in brackets. A bracket holding anything else is ordinary text."""
+    """Every record identifier in the text, and the names of findings in square brackets."""
     return _inline(note)[0]
 
 
-def _listed(value) -> tuple[frozenset[str], int, int]:
+def _listed(value, depth: int = 0) -> tuple[frozenset[str], int, int]:
     """(references, malformed, tidied) of one evidence field. An unknown string stays as written and counts as a reference."""
     refs, bad, tidied = set(), 0, 0
     if isinstance(value, str):
         value, tidied = [value], 1
-    if not isinstance(value, list):
+    if not isinstance(value, list) or depth > _DEEPEST:
         return frozenset(), 1, 0
     for x in value:
         if isinstance(x, list):
-            inner = _listed(x)
+            inner = _listed(x, depth + 1)
             refs, bad, tidied = refs | inner[0], bad + inner[1], tidied + 1 + inner[2]
-        elif isinstance(x, str) and x.strip():
+        elif isinstance(x, str) and x.strip(" []()\"'`.").lower() in _NOTHING:
+            tidied += bool(x.strip())
+        elif isinstance(x, str):
             found = _references(x) or sorted(inline_refs(x)) or [x.strip()]
             refs |= set(found)
             tidied += found != [x]
@@ -158,7 +164,8 @@ GROUPED_WORDS = 75   # listing every alternative repeats identifiers and can nee
 
 INTRO = ("You check requirements against records. Use only the records and policy given here. If one source lists the "
          "same field of the same record several times, its latest date applies. Withdrawn or missing records cannot be "
-         "assumed. Each policy rule says exactly when its answer is yes. In every other case the answer is no.")
+         "assumed. That something is not on file is shown only by a record that says \"none on file\". "
+         "Each policy rule says exactly when its answer is yes. In every other case the answer is no.")
 
 EVIDENCE_WORDING = {
     (Elicitation.FLAT, 0): "In \"evidence\", list the identifier of every record your answer depends on.",

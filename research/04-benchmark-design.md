@@ -108,7 +108,7 @@ T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 
 Every handoff and deciding call restates the findings *it was given*, and the decision call also decides. A finding that was dropped is not asked for again. Otherwise an agent could guess it back, usually correctly, and the guess would look like a claim that survived and lost its links.
 
-Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one.
+Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one. In running text a record identifier counts wherever it stands, even in passing. If that is too generous, it favours the inline condition and so works against H3. Names of findings, such as C1, are ordinary words in a sentence and count only in square brackets.
 
 Identifiers are random strings that differ from one another in at least two letters, and are stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
 
@@ -122,7 +122,7 @@ Identifiers are random strings that differ from one another in at least two lett
 
 Wording matters. ALCE's prompt asks for a minimum sufficient subset, which suppresses alternatives by instruction. We therefore fix one main wording per arm before the confirmatory run, and test two paraphrases per arm in the pilot to report prompt sensitivity.
 
-Instructions state that each rule says exactly when its answer is yes, so prose rules are not read as one-directional. The rule reaches the agent as an explicit formula in half of the worlds and as policy prose among other documents in the other half. Assignment is random and stratified. Primary results average over both, and the split is reported. Prior attributor results used the explicit form, which is probably the easier case **[A]**.
+Instructions state that each rule says exactly when its answer is yes, so prose rules are not read as one-directional. They also state that only a record can show that something is not on file. Otherwise a missing record could be taken for evidence of absence, and leaving out absence evidence would be a fault of our wording and not of the agent. The rule reaches the agent as an explicit formula in half of the worlds and as policy prose among other documents in the other half. Assignment is random and stratified. Primary results average over both, and the split is reported. Prior attributor results used the explicit form, which is probably the easier case **[A]**.
 
 Post-hoc attribution runs on the D1 outputs with the declared links removed. The attributor is the same model in a fresh context and sees the same evidence and rule text.
 

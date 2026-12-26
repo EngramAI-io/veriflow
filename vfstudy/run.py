@@ -263,12 +263,15 @@ def git_commit(root: Path = ROOT) -> str:
     return next((line.split()[0] for line in lines if line.endswith(" " + text[5:])), "unknown")
 
 
+def code_digest() -> str:
+    return _digest(*(p.name + "\n" + p.read_text() for p in sorted((ROOT / "vfstudy").glob("*.py"))))
+
+
 def manifest(o: Outcome, config_text: str) -> dict:
-    code = sorted((ROOT / "vfstudy").glob("*.py"))
     traces = [(t.unit, t.digest()) for r in o.runs for t in r.traces.values()]
     return {
         "config": asdict(o.config), "config_sha256": _digest(config_text), "git_commit": git_commit(),
-        "code_sha256": _digest(*(p.name + "\n" + p.read_text() for p in code)),
+        "code_sha256": code_digest(),
         "python": platform.python_version(), "numpy": np.__version__,
         "worlds_sha256": _digest(*(to_json(w) for w in o.worlds)),
         "prompts_sha256": _digest(*(c.prompt for r in o.runs for t in r.traces.values() for c in t.calls.values())),
@@ -308,13 +311,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ConfigError("--out is needed")
         if c.backend != "scripted":
             raise ConfigError("live inference is not part of this phase: only scripted agents can run")
-        text, kept = a.config.read_text(), a.out / "config.toml"
+        text, kept, code = a.config.read_text(), a.out / "config.toml", a.out / "code_sha256"
         if a.out.exists() and any(a.out.iterdir()):
             if (a.out / "manifest.json").exists() or not kept.exists() or kept.read_text() != text:
                 raise ConfigError(f"{a.out} is not empty: runs are never overwritten")
+            if not code.exists() or code.read_text() != code_digest():
+                raise ConfigError(f"the program has changed since {a.out} was started: start a new run")
             print("continuing an unfinished run", file=sys.stderr)
         a.out.mkdir(parents=True, exist_ok=True)
         kept.write_text(text)
+        code.write_text(code_digest())
         write(execute(c, ResponseStore(a.out / "responses.db")), a.out, text)
     except ConfigError as e:
         print(f"error: {e}", file=sys.stderr)

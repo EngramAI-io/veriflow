@@ -129,3 +129,14 @@ def test_intervals_never_collapse_when_nothing_varied():
     assert y.high == 1 and y.low == pytest.approx(1 - exact_upper(0, 42))
     z = bootstrap({"m": {str(i): 0.0 for i in range(42)}})
     assert z.low == -z.high < 0
+
+
+def test_without_variation_between_clusters_the_limit_counts_clusters():
+    zero = {"m": {str(i): 0.0 for i in range(42)}}
+    six = {str(i): str(i % 6) for i in range(42)}
+    limit = exact_upper(0, 6)
+    for x in (bootstrap(zero, six), wald(zero, six).interval):
+        assert (x.low, x.high) == (pytest.approx(-limit), pytest.approx(limit))
+    inside_only = {"m": {str(i): (-1.0) ** (i // 6) for i in range(36)}}            # cancels out within each of 6 groups
+    x = bootstrap(inside_only, {str(i): str(i % 6) for i in range(36)})
+    assert x.estimate == 0 and x.high == pytest.approx(limit)

@@ -34,13 +34,22 @@ The pilot tests feasibility and supplies planning figures. It does not test hypo
 | Grouped links | 21 | 1 |
 | Replays for H6 and for the harm of B1c and B3 | 21 | at most 14 |
 
-@@COUNTS@@
+Counted offline with `--dry-run`:
+
+| Per model | |
+|---|---|
+| Requests without replays | 819 |
+| Replays | 164 in the example, at most 294 |
+| Total prompt text, example | 3.2 million characters |
+| Longest prompt | 7,141 characters |
+
+Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions. Token counts are unknown, because no tokenizer is installed. Measuring them is one purpose of the pilot.
 
 ## 12.3 Rules fixed in advance
 
-- **A model qualifies** if at least 95% of its calls give usable output and at least 80% of its probe claims are correct in the one-call condition. The second figure is the usable share assumed in the sample-size plan. Neither depends on containment.
+- **A model qualifies** if at least 95% of its calls give usable output, at least 80% of its probe claims are correct in the one-call condition, and the 95% interval for its *other* claims there lies wholly above one half. The 80% is the usable share assumed in the sample-size plan. The third condition is needed because the probe is always true, so a model that says yes to everything would pass the second. None depends on containment.
 - **Stop and redesign** if, for both models, at least 38 of 42 probe claims at the end of the structured chain are correct and at most one correct claim is not contained.
-- **Cases are guessable** if, without any records, the 95% interval for correct answers lies wholly above one half. Then the cases need changing first.
+- **Cases are guessable** if, without any records, the 95% interval for correct answers to claims other than the probe lies wholly above one half. Then the cases need changing first.
 - **Length budget**: keep 25 words unless more than 5% of entries exceed it or answers are cut off. Containment is reported at both budgets and does not decide the choice.
 - **Wording**: keep the main wording unless it fails to parse. If paraphrases move containment by more than 10 points, the design needs rethinking before any confirmatory run.
 - Everything above is settled before any output is read. Changes after that are listed as changes.

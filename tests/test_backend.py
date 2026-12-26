@@ -121,3 +121,12 @@ def test_shards_can_be_merged(tmp_path):
     run_batch(reqs("b", "c"), Echo(), b)
     assert a.merge(b) == 1 and a.merge(b) == 0
     assert [r.text for r in CachedBackend(a, INFO).complete_batch(reqs("a", "b", "c"))] == ["A", "B", "C"]
+
+
+def test_usage_covers_stored_answers_and_counts_each_once(tmp_path):
+    first, store = Usage(), ResponseStore(tmp_path / "r.db")
+    run_batch(reqs("a", "bb"), Echo(), store, usage=first)
+    resumed = Usage()
+    run_batch(reqs("a", "bb"), Echo(), ResponseStore(tmp_path / "r.db"), usage=resumed)
+    run_batch(reqs("a", "a"), Echo(), ResponseStore(tmp_path / "r.db"), usage=resumed)
+    assert resumed == first and first.requests == 2 and first.prompt_tokens == 3

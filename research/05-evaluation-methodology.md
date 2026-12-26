@@ -129,7 +129,7 @@ Labels 6 and 7 come before 8 because each is a special case of it and would othe
 
 - Candidate families are Qwen, Llama, DeepSeek, Mistral and Gemma. Checkpoints are not chosen yet. `12-deltaai-pilot-proposal.md` lists candidates with their licences and hardware needs.
 - One family should appear at two sizes, because Siddiqui et al. (2410.03055) found that self-reported influence improved sharply with scale. The two sizes should share a generation and training recipe, otherwise size is confounded with version.
-- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with a correct answer in a preset share of pilot worlds. That share is fixed before the pilot and does not depend on containment.
+- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with correct answers in a preset share of pilot worlds. Because the probe claim is always true, the model must also answer the *other* claims better than chance. The thresholds are in `12`, section 12.3, are fixed before the pilot and do not depend on containment.
 - Checkpoint revision, tokenizer revision, engine version, precision and decoding settings are recorded with every response.
 - Decoding is greedy in the main run. Three sampled repeats on 50 worlds measure run-to-run variation. Greedy decoding with batching is not guaranteed to be bit-identical, so reproducibility rests on the released response cache.
 - Constrained decoding, if used, can hide a model's failure to follow the format. The pilot therefore runs unconstrained. Any later use is a recorded setting applied to all arms alike.
@@ -154,7 +154,7 @@ A world is usable for a paired test only if the claim is correct in both conditi
 2. Preliminary pilot on DeltaAI: small, two models. Measures tokens per call, throughput, correctness, containment and variance.
 3. Confirmatory campaign, sized from the pilot.
 
-**How the confirmatory size is chosen.** For each primary hypothesis, compute the worlds needed for 90% power to detect 10 points at the strictest Holm step. Use the upper 80% confidence limit of the discordance (or variance) seen in the pilot and the lower 80% limit of the usable share. Take the largest of the four. Power is not cut to fit an allocation. If the result is too expensive, we reduce conditions or models first, and otherwise say the study is not feasible as designed.
+**How the confirmatory size is chosen.** For each primary hypothesis, compute the worlds needed for 90% power to detect 10 points at the strictest Holm step. Use the upper 80% confidence limit (Wilson) of the discordance or mean squared difference seen in the pilot and the lower 80% limit of the usable share, in the same formula as the table above. Take the largest over the four hypotheses and all qualifying models. Power is not cut to fit an allocation. If the result is too expensive, we reduce conditions or models first, and otherwise say the study is not feasible as designed.
 
 **Which calls are needed.** Per world and model:
 

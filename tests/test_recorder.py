@@ -158,3 +158,12 @@ def test_store_round_trip_and_append_only(tmp_path):
             store.db.execute(sql)
     with pytest.raises(sqlite3.IntegrityError):
         store.save(t)
+
+
+def test_a_flood_of_alternatives_is_read_as_one_group_and_stops_nothing(monkeypatch):
+    monkeypatch.setattr("vfstudy.recorder._MAX_GROUPS", 2)
+    t = Trace(VIEW, "u")
+    c = call(t, "write0", VIEW.shown(0))
+    a = t.add_artifact(c, "C1", "yes", "n", [{"C2"}])
+    b = t.add_artifact(c, "C2", "yes", "n", [{"bbbb"}, {"cccc"}, {"bbbb", "cccc"}, {"C1", "bbbb"}, {"C1", "cccc"}])
+    assert t.groups(b.id) == t.groups(a.id) == {frozenset({"bbbb", "cccc"})}

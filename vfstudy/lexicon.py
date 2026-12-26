@@ -161,7 +161,7 @@ PHRASING = {
          "le": "{x} is no more than {y}", "sum": "the total of {x} is no more than {y}", "is": "{x} is \"{v}\"", "none": "nothing is on file as {x}"},
         {"open": "{c} (\"{t}\") is satisfied provided {b}.", "and": "; in addition ", "or": "; failing that, ", "not": "the following is untrue: {b}",
          "k": "{k} or more of the following can be shown: {b}", "if": "given that {c}, {a}; in any other case, {o}",
-         "le": "{x} stays within {y}", "sum": "{x} together stay within {y}", "is": "{x} shows \"{v}\"", "none": "the file has no {x}"}),
+         "le": "{x} does not go above {y}", "sum": "{x} together do not go above {y}", "is": "{x} shows \"{v}\"", "none": "the file has no {x}"}),
     "confirmatory": (
         {"open": "Condition {c}, \"{t}\", is met so long as {b}.", "and": " as well as the fact that ", "or": " or, in the alternative, ", "not": "it fails to be the case that {b}",
          "k": "a minimum of {k} among these are met: {b}", "if": "supposing {c}, {a}; supposing otherwise, {o}",

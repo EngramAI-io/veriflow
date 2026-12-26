@@ -1,7 +1,7 @@
 """The analysis layer: what is averaged over what, and what may be concluded from it."""
 import pytest
 
-from e2e import blind, pool, run
+from e2e import ALL, blind, pool, run
 from vfstudy.analysis import (breakdown, collect, describe, harm_table, planning, policy_table, primary, secondary, h3)
 from vfstudy.metrics import score
 from vfstudy.worlds import labels
@@ -77,18 +77,52 @@ def test_planning_recovers_what_was_put_in():
     p = planning(run(["once", "structured", "inline", "no records"], omit={"absence": 0.4}, garble_rate=0.02).runs)
     m = p["models"]["m"]
     assert m["usable output"] == pytest.approx(0.98, abs=0.015) and m["qualifies"] is True
-    share, n = m["correct without any records"]
-    assert n > 400 and share == pytest.approx(0.5, abs=0.08)
+    guess = m["other claims correct without any records"]
+    assert guess["worlds"] == 126 and guess["low"] < 0.5 < guess["high"]
     assert p["stop: containment is at its ceiling in every model"] is False
     assert planning(run(["once", "structured"]).runs)["stop: containment is at its ceiling in every model"] is True
     assert planning(run(["once"], garble_rate=0.2).runs)["qualifying models"] == []
 
 
 def test_planned_size_agrees_with_the_published_table():
-    """research/05 table: 30% discordance needs 424 usable worlds. Same quantity from a slightly different formula."""
-    from vfstudy.analysis import _z
-    z = _z(1 - 0.0125 / 2) + _z(0.9)
-    assert z * z * (0.3 - 0.01) / 0.01 == pytest.approx(424, rel=0.03)
+    """The 90%-power rows of the table in research/05, section 5.8."""
+    from vfstudy.analysis import worlds_for
+    assert worlds_for(0.30) == 424
+    assert worlds_for(0.30, tests=1) == 312
+    assert worlds_for(0.20, target=0.05, tests=1) == 837
+
+
+def test_the_largest_need_over_hypotheses_and_models_is_stated():
+    p = planning(run(["once", "structured", "inline"], omit={"absence": 0.4}).runs)
+    needs = [x["worlds"] for by_model in p["worlds needed"].values() for x in by_model.values()]
+    assert p["worlds needed, largest"] == max(needs)
+    few = planning(run(["once", "structured", "inline"], n=12, omit=ALL).runs)       # H3 has nothing to go on
+    assert few["worlds needed, largest"] is None
+
+
+def test_an_agent_that_always_says_yes_does_not_qualify():
+    import json
+    from vfstudy.backend import BackendInfo, Response, ResponseStore, Usage
+    from vfstudy.run import Config, collect_traces
+
+    class Yes:
+        info = BackendInfo("yes", "", "", "none", "0", "none", "none")
+
+        def complete_batch(self, requests):
+            return [Response(json.dumps({"claims": [{"claim": n, "answer": "yes", "note": "", "evidence": []}
+                                                    for n in r.tags["asked"]]}), "stop") for r in requests]
+
+    c = Config("t", "scripted", 42, {"m": {}}, arms=("once", "no records"))
+    m = planning(collect_traces(c, pool()[:42], "m", Yes(), ResponseStore(":memory:"), Usage()))["models"]["m"]
+    assert m["correct probe claims, single call"] == 1 and m["usable output"] == 1
+    assert m["other claims correct, single call"]["low"] < 0.5 and m["qualifies"] is False
+    assert m["cases are guessable"] is False
+
+
+def test_a_claim_lost_on_the_way_is_not_counted_as_asked_later():
+    d = describe(run(["structured"], n=42, drop_rate=0.3).runs)["m"]
+    handed, decided = d["structured/handoff/declared"]["claim"], d["structured/decide/declared"]["claim"]
+    assert decided["asked"] == handed["stated"] < handed["asked"]
 
 
 def test_secondary_contrasts_and_breakdowns():

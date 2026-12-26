@@ -133,15 +133,18 @@ def test_an_unfinished_run_continues_from_its_stored_answers(tmp_path, capsys):
     f.write_text(CONFIG)
     assert main(["--config", str(f), "--out", str(whole)]) == 0
     broken.mkdir()
-    for name in ("config.toml", "responses.db", "traces.db"):
+    for name in ("config.toml", "code_sha256", "responses.db", "traces.db"):
         (broken / name).write_bytes((whole / name).read_bytes())
     assert main(["--config", str(f), "--out", str(broken)]) == 0 and "continuing" in capsys.readouterr().err
     assert (whole / "results.json").read_bytes() == (broken / "results.json").read_bytes()
     a, b = (json.loads((d / "manifest.json").read_text()) for d in (whole, broken))
-    assert a["traces_sha256"] == b["traces_sha256"] and all(u["requests"] == 0 for u in b["usage"].values())
+    assert a["traces_sha256"] == b["traces_sha256"] and a["usage"] == b["usage"]
     (broken / "manifest.json").unlink()
     f.write_text(CONFIG.replace("worlds = 6", "worlds = 7"))
     assert main(["--config", str(f), "--out", str(broken)]) == 2                    # not the same experiment
+    f.write_text(CONFIG)
+    (broken / "code_sha256").write_text("older program")
+    assert main(["--config", str(f), "--out", str(broken)]) == 2 and "changed" in capsys.readouterr().err
 
 
 def test_live_inference_is_refused(tmp_path, capsys):

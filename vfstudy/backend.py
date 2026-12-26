@@ -125,6 +125,14 @@ class Usage:
     gpu_seconds: float = 0.0
     by_step: dict = field(default_factory=dict)      # step -> [requests, prompt tokens, generated tokens]
 
+    def __post_init__(self):
+        self._counted: set[str] = set()              # answers already included
+
+    def add_once(self, key: str, r: Response, step: str = "") -> None:
+        if key not in self._counted:
+            self._counted.add(key)
+            self.add(r, step)
+
     def add(self, r: Response, step: str = "") -> None:
         self.requests += 1
         self.prompt_tokens += r.prompt_tokens
@@ -150,7 +158,10 @@ class Usage:
 
 def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStore, batch_size: int = 4096,
               usage: Usage | None = None) -> list[Response]:
-    """Answer requests, skipping finished ones and saving after every sub-batch."""
+    """Answer requests, skipping finished ones and saving after every sub-batch.
+
+    `usage` covers every distinct answer the run rests on, including those stored by an earlier session.
+    """
     keys = [r.key(backend.info) for r in requests]
     todo = {k: r for k, r in zip(keys, requests) if store.get(k) is None}
     pending = list(todo.values())
@@ -163,10 +174,12 @@ def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStor
             raise RuntimeError("the engine reported an error: nothing from this batch was stored")
         for r, a in zip(part, answers):
             store.put(r, backend.info, a)
-            if usage is not None:
-                usage.add(a, str(r.tags.get("stage", "")))
         store.commit()
-    return [store.get(k) for k in keys]
+    out = [store.get(k) for k in keys]
+    if usage is not None:
+        for k, r, a in zip(keys, requests, out):
+            usage.add_once(k, a, str(r.tags.get("stage", "")))
+    return out
 
 
 def shard(world_ids: Sequence[str], index: int, count: int) -> list[str]:

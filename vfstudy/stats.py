@@ -105,9 +105,9 @@ class Test:
     df: int | None
 
 
-def _exact_reach(estimate: float, worlds: int, level: float, span: tuple[float, float]) -> tuple[float, float]:
-    """When nothing varied: the exact limit on the share of worlds that could still differ, inside the possible range."""
-    reach = exact_upper(0, worlds, level)
+def _exact_reach(estimate: float, units: int, level: float, span: tuple[float, float]) -> tuple[float, float]:
+    """When nothing varied: the exact limit on the share of independent units that could still differ, inside the possible range."""
+    reach = exact_upper(0, units, level)
     return max(span[0], estimate - reach), min(span[1], estimate + reach)
 
 
@@ -133,7 +133,7 @@ def wald(data: Differences, groups: Mapping[str, str] | None = None, level: floa
         return Test(Interval(estimate, None, None, worlds, g), se, None, None)
     if se < 1e-12:
         p = 1.0 if abs(estimate) < 1e-12 else min(1.0, 2.0 ** (1 - g))
-        low, high = _exact_reach(estimate, worlds, level, (-1.0, 1.0))
+        low, high = _exact_reach(estimate, g, level, (-1.0, 1.0))
         return Test(Interval(estimate, low, high, worlds, g), 0.0, p, df)
     reach = critical(1 - level, df) * se
     return Test(Interval(estimate, estimate - reach, estimate + reach, worlds, g), se, tail(estimate / se, df), df)
@@ -148,17 +148,18 @@ def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level:
               seed: int = 0, span: tuple[float, float] = (-1.0, 1.0)) -> Interval:
     """Percentile interval. Resamples whole worlds, or whole groups of worlds, with all their models.
 
-    If no model varies across worlds, resampling would give an interval without width, so the exact
+    If no model varies across worlds or groups, resampling would give an interval without width, so the exact
     limit is used instead. `span` is the range the quantity can take.
     """
     total, count, worlds, g, m = _tables(data, groups)
     if m == 0:
         return Interval(None, None, None, 0, 0)
-    estimate = float((total.sum(0) / count.sum(0)).mean())
+    means = total.sum(0) / count.sum(0)
+    estimate = float(means.mean())
     if g < 2:
         return Interval(estimate, None, None, worlds, g)
-    if all(max(x.values()) - min(x.values()) < 1e-12 for x in data.values() if x):
-        return Interval(estimate, *_exact_reach(estimate, worlds, level, span), worlds, g)
+    if np.abs(total - count * means).max() < 1e-9:
+        return Interval(estimate, *_exact_reach(estimate, g, level, span), worlds, g)
     draws = _weights(g, n, seed)
     top, bottom = draws @ total, draws @ count
     ok = (bottom > 0).all(1)

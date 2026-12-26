@@ -19,6 +19,10 @@ from .model import Atom, TaskView
 
 _WORD = re.compile(r"[A-Za-z0-9]+")
 _MAX_GROUPS = 5000
+
+
+class _TooMany(Exception):
+    pass
 KINDS = ("declared", "attributed")
 
 
@@ -234,13 +238,17 @@ class Trace:
                                         for how, x in filter(None, group) if how != "nothing"]
                             found |= {frozenset().union(*pick) for pick in product(*families)}
                             if len(found) > _MAX_GROUPS:
-                                raise ValueError("too many declared alternatives")
+                                raise _TooMany
                     after[a] = frozenset(found)
                 if after == current:
                     return current
                 current = after
 
-        solved = least(fixed)
+        try:
+            solved = least(fixed)
+        except _TooMany:                   # combining alternatives of alternatives can explode: read them as one group
+            fixed = {a: frozenset({self._mentioned(a, wanted, kind)}) for a in own if wanted[a]}
+            solved = least(fixed)
         stuck = [a for a in own if wanted[a] and not solved[a]]
         circular = [a for a in stuck if self._reach(a, a, wanted)]
         for a in circular:                 # pure circles: everything they mention, as one group

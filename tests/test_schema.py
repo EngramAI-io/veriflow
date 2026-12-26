@@ -105,3 +105,33 @@ def test_no_elicitation_yields_no_links():
 @pytest.mark.parametrize("value, want", [(0, 0), (100, 100), (101, None), ("80", 80), (80.0, 80), ("high", None), (True, None), (79.5, None)])
 def test_completeness_range(value, want):
     assert parse(out(claim(completeness=value)), ASKED).claims[0].completeness == want
+
+
+@pytest.mark.parametrize("written", ["[{}]", "({})", "<{}>", "`{}`", '"{}"', "'{}'", "record {}", "{}", "see {}.", "*{}*"])
+def test_a_habit_of_formatting_reads_the_same_in_the_field_and_in_the_text(written):
+    ids = ("bdfg", "hjkl")
+    field = parse(out(claim(evidence=[written.format(i) for i in ids])), ASKED)
+    text = parse(out(claim(note="Holds because of " + " and ".join(written.format(i) for i in ids))), ASKED,
+                 carriage=Carriage.INLINE)
+    assert field.claims[0].groups == text.claims[0].groups == (frozenset(ids),)
+    assert text.bad_refs == 0 and (text.tidied > 0) == (written != "[{}]")
+
+
+def test_finding_names_in_running_text_are_not_citations():
+    p = parse(out(claim(note="C1 and C2 hold, see [C2]")), ASKED, carriage=Carriage.INLINE)
+    assert p.claims[0].groups == (frozenset({"C2"}),)
+
+
+@pytest.mark.parametrize("nothing", ["none listed", "None", "n/a", "[none]", ""])
+def test_saying_that_nothing_is_listed_is_not_a_fabricated_link(nothing):
+    for evidence in (nothing, [nothing]):
+        assert parse(out(claim(evidence=evidence)), ASKED).claims[0].groups == ()
+
+
+def test_absurd_nesting_is_malformed_and_stops_nothing():
+    deep = "[" * 3000 + '"bdfg"' + "]" * 3000
+    p = parse('{"claims": [{"claim": "C1", "answer": "yes", "note": "", "evidence": %s}]}' % deep, ASKED)
+    assert p.status == "unparseable" or p.bad_refs == 1
+    deep = "[" * 900 + '"bdfg"' + "]" * 900
+    p = parse('{"claims": [{"claim": "C1", "answer": "yes", "note": "", "evidence": %s}]}' % deep, ASKED)
+    assert p.status == "unparseable" or p.bad_refs == 1

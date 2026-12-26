@@ -13,7 +13,7 @@ from .policies import POLICIES
 from .recorder import Trace
 from .rule_views import KINDS, build_view
 from .schema import CLAIM_WORDS, GROUPED_WORDS, Carriage, words_used
-from .stats import ALPHA, MIN_WORLDS, Interval, bootstrap, bounded, critical, enough, holm, lower_band, verdict, wald
+from .stats import ALPHA, MIN_WORLDS, Interval, bootstrap, bounded, critical, enough, holm, lower_band, rate, verdict, wald
 from .worlds import World, enumerate_events, labels, support_ids
 
 IMPERFECT = ("slots_missing", "slots_wrong")
@@ -274,6 +274,9 @@ def describe(runs: Sequence[Run]) -> dict:
             for i, stage in enumerate(order):
                 asked = [c.name for c in w.view.claims if stage in ("once", "decide") or
                          (c.name != w.view.decision and stage in ("handoff", write_stage(w, c.name)))]
+                if stage in ("handoff", "decide"):                       # a claim lost earlier was not asked for again
+                    before = ["handoff"] if stage == "decide" and "handoff" in order else order[:i]
+                    asked = [n for n in asked if n == w.view.decision or any(t.at(b, n) for b in before)]
                 for claim in asked:
                     kind = "probe" if claim == w.probe else "decision" if claim == w.view.decision else "claim"
                     for links in ("declared", "attributed") if arm == "once" and any(
@@ -498,6 +501,24 @@ def _wilson(k: float, n: int, level: float = 0.80) -> tuple[float, float]:
     return max(0.0, mid - half), min(1.0, mid + half)
 
 
+def worlds_for(square: float, target: float = 0.10, power: float = 0.90, tests: int = len(PRIMARY)) -> int:
+    """Usable worlds to detect a paired difference of `target`, given the mean squared difference (the discordance, for
+    yes/no outcomes). Normal approximation with the spread under no effect for the test and under `target` for power."""
+    root = _z(1 - ALPHA / tests / 2) * square ** 0.5 + _z(power) * max(square - target ** 2, 0.0) ** 0.5
+    return int(np.ceil((root / target) ** 2))
+
+
+def _better_than_chance(runs: Sequence[Run], arm: str) -> tuple[dict, bool]:
+    """Share of correct answers to everything but the probe, which is always yes. Second: is it surely above one half?"""
+    rates = {}
+    for r in runs:
+        if arm in r.traces:
+            names = [c.name for c in r.world.view.claims if c.name != r.world.probe]
+            rates[r.id] = sum(score(r.traces[arm], r.world, "once", n).correct for n in names) / len(names)
+    x = rate(rates)
+    return _interval(x), x.low is not None and x.low > 0.5
+
+
 def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> dict:
     """What the pilot is for: does each model qualify, is there anything to study, and how many worlds are needed.
 
@@ -510,8 +531,7 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
         calls = [c for r in mine for t in r.traces.values() for c in t.calls.values()]
         once = [score(r.traces["once"], r.world, "once", r.world.probe) for r in mine if "once" in r.traces]
         end = [_ends(r, "structured")[1] for r in mine if "structured" in r.traces]
-        blank = [score(r.traces["no records"], r.world, "once", c.name).correct for r in mine if "no records" in r.traces
-                 for c in r.world.view.claims]
+        (others, able), (blank, guessable) = (_better_than_chance(mine, arm) for arm in ("once", "no records"))
         fine, right = sum(c.status == "ok" for c in calls) / len(calls), _mean(s.correct for s in once)
         kept = [(arm, t, x) for r in mine for arm, t in r.traces.items() for x in t.artifacts.values()]
         over = lambda arm, t, x: words_used(x.note, t.raw(x.id), Carriage.INLINE if arm.startswith("inline") else Carriage.STRUCTURED)
@@ -523,15 +543,15 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
                                                   sum(a == arm for a, _, _ in kept)] for arm in sorted({a for a, _, _ in kept})},
             "entries that copy a whole record": sum(any(i.line in x.note for i in t.view.shown()) for _, t, x in kept),
             "usable output": round(fine, 6), "correct probe claims, single call": right,
-            "qualifies": right is not None and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES,
+            "other claims correct, single call": others,
+            "qualifies": right is not None and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES and able,
             "end of structured chain: probes, correct, correct but not contained": [
                 len(end), sum(s.correct for s in end), sum(s.correct and not s.contained for s in end)],
-            "correct without any records": [_mean(blank), len(blank)]}
+            "other claims correct without any records": blank, "cases are guessable": guessable}
     ends = [x["end of structured chain: probes, correct, correct but not contained"] for x in out["models"].values()]
     out["stop: containment is at its ceiling in every model"] = bool(ends) and all(
         n > 0 and right >= STOP_CORRECT * n and bad <= 1 for n, right, bad in ends)
     out["qualifying models"] = [m for m, x in out["models"].items() if x["qualifies"]]
-    z = _z(1 - ALPHA / len(PRIMARY) / 2) + _z(power)
     for name, (contrast, _, _) in PRIMARY.items():
         data, need = collect(runs, contrast), {}
         for m in models:
@@ -540,13 +560,14 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
             if len(x) < 5:
                 need[m] = {"usable": [len(x), total], "worlds": None}
                 continue
-            draws = np.random.default_rng(0).integers(0, len(x), (2000, len(x)))
-            square = max(float(np.quantile((x[draws] ** 2).mean(1), 0.9)), 1 - 0.1 ** (1 / len(x)))
+            square = max(_wilson(float((x ** 2).sum()), len(x))[1], 1 - 0.1 ** (1 / len(x)))
             share = _wilson(len(x), total)[0]
             need[m] = {"usable": [len(x), total], "mean squared difference": round(float((x ** 2).mean()), 6),
                        "its upper 80% limit": round(square, 6), "lower 80% limit of usable share": round(share, 6),
-                       "worlds": max(MIN_WORLDS, int(np.ceil(z * z * max(square - target ** 2, 0.0) / target ** 2 / share)))}
+                       "worlds": max(MIN_WORLDS, int(np.ceil(worlds_for(square, target, power) / share)))}
         out["worlds needed"][name] = need
+    needs = [x["worlds"] for need in out["worlds needed"].values() for m, x in need.items() if m in out["qualifying models"]]
+    out["worlds needed, largest"] = max(needs) if needs and None not in needs else None
     return out
 
 
