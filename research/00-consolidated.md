@@ -1859,6 +1859,54 @@ The dates were checked again from the printed records: the cases are right. The 
 
 By the rules fixed in advance, **no confirmatory run with these models and settings**. Thresholds, prompts and hypotheses are unchanged.
 
+### 12.11 Two main models: feasibility, 2026-12-26
+
+The project owner replaced the pair of 12.4 as main models. The results of the 9B and 27B stay as preliminary experiments. The two new models come from different families and differ in architecture and size, so nothing here says what size does.
+
+| | DeepSeek-V4-Flash-0731 | Qwen3.5-122B-A10B-FP8 |
+|---|---|---|
+| Revision | `7872f01b1d1fe23eabc4c98b48bffcef5a386062` | `a099dee70ccfcd8d5dda56aaa0b60cb8ecadabc9` |
+| Licence | MIT, open access | Apache-2.0, open access |
+| Official precision | Experts in FP4 (MXFP4), most other weights in FP8 | FP8. Embeddings, output layer and gates in BF16 |
+| Files | 74, 166.9 GB | 53, 127.2 GB |
+| Loaded weights, computed from the file headers | about 145 GiB, without the draft model | about 117 GiB, without vision and draft model |
+| GPUs planned | 2, or 4 if memory is short | 2 |
+| Reasoning | On, effort "low": the checkpoint's default, which adds no text to the prompt | On. There are no levels |
+
+- **Files.** All 127 match the pinned SHA-256 sums.
+- **Engine.** The installed vLLM 0.35.0 has both architectures, so both use the existing environment, unchanged.
+- **FP4 on this GPU.** The DeepSeek card shows commands for Blackwell GPUs. On Hopper, vLLM has other kernels for the same stored weights, so no other precision format is needed. A public report describes this checkpoint on two GH200 modules with vLLM 0.26.0, with little memory to spare. No public report was found for the 122B on a GH200.
+- **Known failures of other versions.** vLLM 0.27 does not start this DeepSeek model on Hopper. An open report concerns newer Triton kernels than the ones installed here. Another open report describes repeated and garbled text with vLLM 0.31.0, without a cause.
+- **Compiler.** The FP8 kernels are compiled when the engine starts. The first start of the 122B failed there (job 3866869, 0.14 service units): the NVIDIA compiler took the system's GCC 7 instead of the GCC 14 named in the site settings. The job scripts now name it explicitly. The weights had loaded by then, 57.7 GiB on each GPU.
+- **Prompt of DeepSeek.** The checkpoint has an encoder script in place of a template. The engine's version wrote the same text as the official script for all 972 prompts of the smoke worlds. Without an explicit level, the engine would choose "high" and add an instruction to every prompt. We set "low".
+- **Reasoning is not an answer.** The output is split at the token that ends the reasoning. Only what follows is parsed. Evidence named only in the reasoning is not declared evidence, and reasoning that never ends counts as no answer. The raw output keeps both.
+- **Partition.** The site describes `ghx4-interactive` as meant for debugging and short tests of up to two hours, and sends larger or longer runs to `ghx4`. It costs two service units per GPU-hour there, and one in `ghx4`.
+
+### 12.12 Smoke tests of the two main models, 2026-12-26
+
+40 requests on worlds 84 to 125, which the pilot does not use, sent three times: as one batch, the same again, and reversed in batches of ten.
+
+**Qwen3.5-122B-A10B-FP8: it runs, but its output does not reach 95%.**
+
+| | Greedy (job 3866883) | Sampling of the checkpoint (job 3867114) |
+|---|---|---|
+| Reasoning finished | 38 of 40 | 39 of 40 |
+| Valid JSON | 37 of 40 | 36 of 40 |
+| Every claim readable | 35 of 40 | 35 of 40 |
+| Tokens per answer, median | 7,486 | 7,478 |
+| Tokens per second | 1,771 | 1,737 |
+| Load time | 446 s, kernels compiled | 108 s |
+| Same tokens in the same order | 40 of 40 | 40 of 40 |
+| Same text in another order | 0 of 40 | 0 of 40 |
+| Memory per GPU | 57.7 GiB weights, 25.2 GiB cache | Same |
+
+- **The ten failures in the 80 different answers under sampling**: two endless loops in the reasoning, four without the `claims` wrapper around the entries, four with reworded names of claims, such as "C1: requirement C1 not met borrower B73". So 70 of 80 are usable. Eight of the ten come from the memory writes (five) and the final decision (three).
+- **Loops became no rarer in a way this test can show**: 2 of 40 greedy, 1 of 40 and 2 of 80 with sampling.
+- **Among readable answers it is right.** All 12 probe claims and all 18 other claims taken from records are correct in the first pass, also where an outdated record disagrees (6 of 6 and 10 of 10). The 9B and 27B failed there. The sample is small, and unreadable answers are not in it.
+- **Consequence.** The 122B does not enter the pilot as configured. No rule was loosened.
+
+**DeepSeek-V4-Flash-0731.** The first job (3866917) stopped after six seconds without loading anything. A comparison of prompts run on the login node had left a Python cache file in the model folder, and the check of that folder refused it. The model files were unchanged. The folders are now read-only.
+
 ---
 
 ## 13. External benchmark integration plan
