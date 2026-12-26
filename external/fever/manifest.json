@@ -1,0 +1,5763 @@
+{
+ "seed": 20261226,
+ "rules": {
+  "claims per kind and label": 10,
+  "pages": 6,
+  "retrieved": 5,
+  "characters": 11000,
+  "words": 40,
+  "findings": 6
+ },
+ "passed over, pages too long": [],
+ "pilot": [
+  {
+   "id": 34677,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Steve_Wozniak",
+      5
+     ]
+    ]
+   ],
+   "controlled": [
+    "WOZ",
+    "Woźniak",
+    "Apple_I",
+    "Cream_soda_-LRB-disambiguation-RRB-",
+    "Steve_Wozniak",
+    "Apple_II"
+   ],
+   "retrieved": [
+    "Steve_Wozniak",
+    "WOZ",
+    "Cream_soda_-LRB-disambiguation-RRB-",
+    "Woźniak",
+    "Apple_I"
+   ],
+   "ids": {
+    "Apple_I": {
+     "0": "fvtn",
+     "1": "lwkl",
+     "2": "zbhm",
+     "3": "dcsv",
+     "4": "xdvm",
+     "7": "rjtg"
+    },
+    "Apple_II": {
+     "0": "fnqn",
+     "1": "mzcx",
+     "2": "gcbn",
+     "3": "fdcc",
+     "6": "kphb",
+     "8": "mvnj"
+    },
+    "Cream_soda_-LRB-disambiguation-RRB-": {
+     "0": "bglk",
+     "3": "jrzn",
+     "5": "tdqc",
+     "7": "frvv",
+     "10": "wxft"
+    },
+    "Steve_Wozniak": {
+     "0": "zggn",
+     "1": "mlqb",
+     "4": "jgkn",
+     "5": "rjdt"
+    },
+    "WOZ": {
+     "0": "ldbk",
+     "3": "psrp",
+     "5": "jdln",
+     "7": "xcqv",
+     "9": "czkq",
+     "11": "bzbp",
+     "13": "jmns",
+     "15": "jdgl",
+     "17": "crpw"
+    },
+    "Woźniak": {
+     "0": "ndpb",
+     "1": "zxxm",
+     "4": "pjvk",
+     "7": "jftv",
+     "9": "xnpc",
+     "11": "kdbm",
+     "13": "wwtg",
+     "15": "dlbj",
+     "17": "pjbm",
+     "19": "gdwz",
+     "21": "qcns",
+     "23": "cjbm",
+     "25": "jpmw",
+     "27": "fvqp",
+     "29": "gdtx",
+     "31": "dxlf",
+     "33": "znrr"
+    }
+   }
+  },
+  {
+   "id": 85951,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "CONCACAF_Champions_League",
+      0
+     ]
+    ],
+    [
+     [
+      "CONCACAF_Champions_League",
+      9
+     ]
+    ]
+   ],
+   "controlled": [
+    "2014–15_CONCACAF_Champions_League",
+    "2011–12_CONCACAF_Champions_League",
+    "CONCACAF_Champions_League",
+    "2008–09_CONCACAF_Champions_League",
+    "2015–16_CONCACAF_Champions_League",
+    "2013–14_CONCACAF_Champions_League"
+   ],
+   "retrieved": [
+    "2011–12_CONCACAF_Champions_League",
+    "2013–14_CONCACAF_Champions_League",
+    "2008–09_CONCACAF_Champions_League",
+    "2014–15_CONCACAF_Champions_League",
+    "2015–16_CONCACAF_Champions_League"
+   ],
+   "ids": {
+    "2008–09_CONCACAF_Champions_League": {
+     "0": "lspx",
+     "1": "nbhq",
+     "2": "mplz",
+     "3": "crgg"
+    },
+    "2011–12_CONCACAF_Champions_League": {
+     "0": "wctw",
+     "1": "jqtf",
+     "4": "pgvm"
+    },
+    "2013–14_CONCACAF_Champions_League": {
+     "0": "gfkb",
+     "1": "gmsg",
+     "4": "jqdq",
+     "5": "ttgl"
+    },
+    "2014–15_CONCACAF_Champions_League": {
+     "0": "lqjd",
+     "3": "bpwl",
+     "4": "stcn"
+    },
+    "2015–16_CONCACAF_Champions_League": {
+     "0": "rgph",
+     "3": "qdqs",
+     "4": "svwc"
+    },
+    "CONCACAF_Champions_League": {
+     "0": "lkzr",
+     "1": "vvdn",
+     "2": "xrdb",
+     "5": "smzs",
+     "6": "jkbc",
+     "9": "ngct",
+     "10": "mtrv",
+     "11": "xdtg",
+     "12": "cfjg",
+     "13": "jvnh",
+     "14": "twrl",
+     "15": "zklg",
+     "16": "fncj"
+    }
+   }
+  },
+  {
+   "id": 144978,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Bad_Romance",
+      3
+     ]
+    ],
+    [
+     [
+      "Bad_Romance",
+      12
+     ]
+    ]
+   ],
+   "controlled": [
+    "Bad_Romance_-LRB-film-RRB-",
+    "Bad_Romance_-LRB-disambiguation-RRB-",
+    "Pink_Romance",
+    "Bad_Romance",
+    "Bad_Babe's_Dreamer",
+    "Walking_in_the_Rain_-LRB-Modern_Romance_song-RRB-"
+   ],
+   "retrieved": [
+    "Bad_Romance_-LRB-film-RRB-",
+    "Bad_Babe's_Dreamer",
+    "Walking_in_the_Rain_-LRB-Modern_Romance_song-RRB-",
+    "Pink_Romance",
+    "Bad_Romance_-LRB-disambiguation-RRB-"
+   ],
+   "ids": {
+    "Bad_Babe's_Dreamer": {
+     "0": "grdb",
+     "1": "hmtn",
+     "2": "kppr",
+     "3": "rmrb"
+    },
+    "Bad_Romance": {
+     "0": "pvss",
+     "1": "jpgz",
+     "2": "nqwh",
+     "3": "drqq",
+     "4": "rvnz",
+     "5": "pfjh",
+     "6": "wwzp",
+     "9": "zvzc",
+     "10": "gsvn",
+     "11": "wdmb",
+     "12": "qvnp",
+     "15": "zcjl",
+     "16": "wzmv",
+     "17": "hclk",
+     "18": "gsrp",
+     "19": "wtks",
+     "20": "jnmq",
+     "21": "ssrz"
+    },
+    "Bad_Romance_-LRB-disambiguation-RRB-": {
+     "0": "rtmw",
+     "2": "psgz",
+     "4": "krhn"
+    },
+    "Bad_Romance_-LRB-film-RRB-": {
+     "0": "gdlx",
+     "1": "qmcq",
+     "2": "wmft",
+     "3": "xjnz",
+     "6": "sjfs",
+     "9": "sbmr"
+    },
+    "Pink_Romance": {
+     "0": "jjdj",
+     "1": "plvk",
+     "2": "bhkk"
+    },
+    "Walking_in_the_Rain_-LRB-Modern_Romance_song-RRB-": {
+     "0": "wmtx",
+     "1": "pkhl",
+     "2": "skml"
+    }
+   }
+  },
+  {
+   "id": 216595,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Calcaneal_spur",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Medial_calcaneal_branches_of_the_tibial_nerve",
+    "Calcaneal_nerve_branches",
+    "Lateral_calcaneal_branches_of_sural_nerve",
+    "Calcaneal_spur",
+    "Plantar_calcaneal_bursitis",
+    "Calcaneal_branches"
+   ],
+   "retrieved": [
+    "Calcaneal_nerve_branches",
+    "Medial_calcaneal_branches_of_the_tibial_nerve",
+    "Calcaneal_spur",
+    "Lateral_calcaneal_branches_of_sural_nerve",
+    "Calcaneal_branches"
+   ],
+   "ids": {
+    "Calcaneal_branches": {
+     "0": "lthl",
+     "3": "wdts",
+     "5": "gfhk"
+    },
+    "Calcaneal_nerve_branches": {
+     "0": "mnhr",
+     "2": "jmnv",
+     "4": "bnns"
+    },
+    "Calcaneal_spur": {
+     "0": "kbml",
+     "1": "xlvc",
+     "4": "xmxh",
+     "5": "qqph",
+     "6": "kchk",
+     "7": "lzrc",
+     "10": "bsww",
+     "11": "hxkm",
+     "14": "lzxn",
+     "15": "hzmh",
+     "16": "gkqf"
+    },
+    "Lateral_calcaneal_branches_of_sural_nerve": {
+     "0": "lqhs"
+    },
+    "Medial_calcaneal_branches_of_the_tibial_nerve": {
+     "0": "nwfs"
+    },
+    "Plantar_calcaneal_bursitis": {
+     "0": "dndp",
+     "1": "gxlm",
+     "2": "mlnj",
+     "3": "pbdk"
+    }
+   }
+  },
+  {
+   "id": 211775,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Brick_-LRB-film-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "The_Barton_Mystery",
+    "Mystery_Submarine",
+    "The_Mystery_Man_-LRB-film-RRB-",
+    "House_of_Mystery_-LRB-1934_film-RRB-",
+    "The_Mystery_Train_-LRB-film-RRB-",
+    "Brick_-LRB-film-RRB-"
+   ],
+   "retrieved": [
+    "Brick_-LRB-film-RRB-",
+    "House_of_Mystery_-LRB-1934_film-RRB-",
+    "The_Barton_Mystery",
+    "The_Mystery_Train_-LRB-film-RRB-",
+    "Mystery_Submarine"
+   ],
+   "ids": {
+    "Brick_-LRB-film-RRB-": {
+     "0": "jgnm",
+     "1": "bpzr",
+     "4": "qmsx",
+     "5": "mwzl",
+     "6": "tvpr",
+     "7": "zdwj",
+     "10": "tccn",
+     "11": "qshj"
+    },
+    "House_of_Mystery_-LRB-1934_film-RRB-": {
+     "0": "mhbr"
+    },
+    "Mystery_Submarine": {
+     "0": "gfvk",
+     "3": "wvvh",
+     "5": "gthl"
+    },
+    "The_Barton_Mystery": {
+     "0": "fvsd",
+     "3": "rzhr",
+     "5": "lwtz",
+     "7": "mqzw",
+     "9": "czvx"
+    },
+    "The_Mystery_Man_-LRB-film-RRB-": {
+     "0": "nltt"
+    },
+    "The_Mystery_Train_-LRB-film-RRB-": {
+     "0": "xzdz"
+    }
+   }
+  },
+  {
+   "id": 157813,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Pearl_Jam",
+      13
+     ]
+    ]
+   ],
+   "controlled": [
+    "Pearl_Jam_Radio",
+    "Music_of_Seattle",
+    "Jeff_Ament",
+    "Mike_McCready",
+    "Pearl_Jam",
+    "Ten_-LRB-Pearl_Jam_album-RRB-"
+   ],
+   "retrieved": [
+    "Music_of_Seattle",
+    "Pearl_Jam_Radio",
+    "Ten_-LRB-Pearl_Jam_album-RRB-",
+    "Pearl_Jam",
+    "Mike_McCready"
+   ],
+   "ids": {
+    "Jeff_Ament": {
+     "0": "zlgd",
+     "3": "pknp",
+     "4": "llmd",
+     "7": "qfmc",
+     "8": "smcr",
+     "11": "ngkn"
+    },
+    "Mike_McCready": {
+     "0": "gnkq",
+     "1": "scpp",
+     "2": "zgjf",
+     "3": "hzxx",
+     "6": "jthg"
+    },
+    "Music_of_Seattle": {
+     "0": "rhmx",
+     "1": "hstx"
+    },
+    "Pearl_Jam": {
+     "0": "pqzr",
+     "1": "wxgj",
+     "2": "fnzg",
+     "3": "qqff",
+     "4": "cgdm",
+     "7": "jfbx",
+     "8": "dllj",
+     "9": "cpmz",
+     "12": "xsrg",
+     "13": "tqjk",
+     "14": "gnpj",
+     "15": "ccls"
+    },
+    "Pearl_Jam_Radio": {
+     "0": "jwkk",
+     "1": "rsxz",
+     "4": "wlqm",
+     "5": "xpfn"
+    },
+    "Ten_-LRB-Pearl_Jam_album-RRB-": {
+     "0": "brrt",
+     "1": "wbdk",
+     "2": "zmsr",
+     "5": "sgcs",
+     "6": "cpfr",
+     "7": "drjf",
+     "8": "rdvx",
+     "9": "wkfm"
+    }
+   }
+  },
+  {
+   "id": 181115,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "So_You_Think_You_Can_Dance_-LRB-U.S._TV_series-RRB-",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "So_You_Think_You_Can_Dance_Australia_-LRB-season_2-RRB-",
+    "So_You_Think_You_Can_Dance_-LRB-U.S._TV_series-RRB-",
+    "So_You_Think_You_Can_Dance_-_Yalla_Nerkos!",
+    "So_You_Think_You_Can_Dance_-LRB-U.S._season_1-RRB-",
+    "So_You_Think_You_Can_Dance_Australia_-LRB-season_3-RRB-",
+    "So_You_Think_You_Can_Dance"
+   ],
+   "retrieved": [
+    "So_You_Think_You_Can_Dance",
+    "So_You_Think_You_Can_Dance_Australia_-LRB-season_2-RRB-",
+    "So_You_Think_You_Can_Dance_Australia_-LRB-season_3-RRB-",
+    "So_You_Think_You_Can_Dance_-_Yalla_Nerkos!",
+    "So_You_Think_You_Can_Dance_-LRB-U.S._season_1-RRB-"
+   ],
+   "ids": {
+    "So_You_Think_You_Can_Dance": {
+     "0": "qkxf",
+     "1": "fvrp",
+     "2": "gkmx"
+    },
+    "So_You_Think_You_Can_Dance_-LRB-U.S._TV_series-RRB-": {
+     "0": "kqtf",
+     "1": "sshc",
+     "2": "rkqs",
+     "3": "ccdw",
+     "4": "sqgg",
+     "5": "zbxj",
+     "8": "frvs",
+     "9": "jxhg",
+     "10": "gkxb",
+     "11": "mjrp",
+     "12": "lsnz",
+     "15": "llsj",
+     "16": "swhl",
+     "17": "nvgg",
+     "18": "cggp",
+     "19": "mrfn",
+     "20": "kpzm",
+     "23": "tqvz",
+     "24": "gxbc",
+     "27": "vxrx"
+    },
+    "So_You_Think_You_Can_Dance_-LRB-U.S._season_1-RRB-": {
+     "0": "bmmb",
+     "1": "szcg",
+     "2": "zllw"
+    },
+    "So_You_Think_You_Can_Dance_-_Yalla_Nerkos!": {
+     "0": "fxvv",
+     "1": "jbfb",
+     "2": "qqgx",
+     "3": "kxst",
+     "4": "lfjj",
+     "5": "wdxc"
+    },
+    "So_You_Think_You_Can_Dance_Australia_-LRB-season_2-RRB-": {
+     "0": "zqxx",
+     "1": "rzcj",
+     "2": "vlqf"
+    },
+    "So_You_Think_You_Can_Dance_Australia_-LRB-season_3-RRB-": {
+     "0": "xjdw",
+     "1": "wktr",
+     "2": "dsfv",
+     "3": "ggjm"
+    }
+   }
+  },
+  {
+   "id": 181621,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "WGBH-TV",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "WGBX-TV",
+    "Linda_Polach",
+    "WGBH_-LRB-FM-RRB-",
+    "WGBH_Educational_Foundation",
+    "WGBH-TV",
+    "WGBH"
+   ],
+   "retrieved": [
+    "Linda_Polach",
+    "WGBX-TV",
+    "WGBH-TV",
+    "WGBH_-LRB-FM-RRB-",
+    "WGBH"
+   ],
+   "ids": {
+    "Linda_Polach": {
+     "0": "xhzh",
+     "1": "nmgd"
+    },
+    "WGBH": {
+     "0": "jqsn",
+     "3": "mprp",
+     "5": "nkgz",
+     "7": "zkrb"
+    },
+    "WGBH-TV": {
+     "0": "rmnv",
+     "1": "wnfr",
+     "4": "qbdd",
+     "5": "fthx"
+    },
+    "WGBH_-LRB-FM-RRB-": {
+     "0": "hjpf",
+     "1": "qzrp",
+     "2": "jrrl",
+     "5": "cvjr",
+     "8": "zrwj",
+     "9": "zcvx",
+     "10": "lttl"
+    },
+    "WGBH_Educational_Foundation": {
+     "0": "vwtx",
+     "1": "mqcd"
+    },
+    "WGBX-TV": {
+     "0": "ptxn",
+     "1": "jwvz",
+     "2": "scbd",
+     "5": "fnsq",
+     "6": "hkkn",
+     "7": "btvk",
+     "8": "tfbd",
+     "9": "wlsm"
+    }
+   }
+  },
+  {
+   "id": 138114,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Julianne_Moore",
+      5
+     ]
+    ]
+   ],
+   "controlled": [
+    "Julianne_Moore",
+    "List_of_awards_and_nominations_received_by_Julianne_Moore",
+    "Sabrina_Hughes",
+    "1st_Daytime_Emmy_Awards",
+    "Daytime_Emmy_Award_for_Outstanding_Talk_Show_Host",
+    "Daytime_Emmy_Award_for_Outstanding_Talk_Show"
+   ],
+   "retrieved": [
+    "Daytime_Emmy_Award_for_Outstanding_Talk_Show",
+    "Daytime_Emmy_Award_for_Outstanding_Talk_Show_Host",
+    "List_of_awards_and_nominations_received_by_Julianne_Moore",
+    "1st_Daytime_Emmy_Awards",
+    "Sabrina_Hughes"
+   ],
+   "ids": {
+    "1st_Daytime_Emmy_Awards": {
+     "0": "chck",
+     "1": "zzdl",
+     "2": "rgrr",
+     "5": "hksn"
+    },
+    "Daytime_Emmy_Award_for_Outstanding_Talk_Show": {
+     "0": "nsgk",
+     "1": "gvfl",
+     "4": "jtld"
+    },
+    "Daytime_Emmy_Award_for_Outstanding_Talk_Show_Host": {
+     "0": "jrrz",
+     "3": "hqfh"
+    },
+    "Julianne_Moore": {
+     "0": "ztqt",
+     "1": "cqxs",
+     "4": "dnqj",
+     "5": "rjbh",
+     "6": "xwks",
+     "7": "msgb",
+     "8": "gxxl",
+     "11": "whwc",
+     "12": "rnfc",
+     "13": "nncr",
+     "14": "fqdr",
+     "17": "srqm",
+     "18": "dlgg"
+    },
+    "List_of_awards_and_nominations_received_by_Julianne_Moore": {
+     "0": "tljs",
+     "3": "hrck",
+     "4": "msxt"
+    },
+    "Sabrina_Hughes": {
+     "0": "mrvz",
+     "1": "sfvk"
+    }
+   }
+  },
+  {
+   "id": 12089,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Global_warming",
+      15
+     ]
+    ]
+   ],
+   "controlled": [
+    "Regional_effects_of_global_warming",
+    "Effects_of_global_warming_on_oceans",
+    "Global_warming",
+    "Global_warming_in_Antarctica",
+    "Global_warming_in_Russia",
+    "Global_warming_in_Tuvalu"
+   ],
+   "retrieved": [
+    "Regional_effects_of_global_warming",
+    "Global_warming",
+    "Effects_of_global_warming_on_oceans",
+    "Global_warming_in_Antarctica",
+    "Global_warming_in_Tuvalu"
+   ],
+   "ids": {
+    "Effects_of_global_warming_on_oceans": {
+     "0": "vdzs"
+    },
+    "Global_warming": {
+     "0": "zzzl",
+     "1": "qkmp",
+     "2": "whzb",
+     "5": "bnth",
+     "6": "mpkb",
+     "7": "zffv",
+     "8": "qwdw",
+     "11": "sxpc",
+     "12": "pmss",
+     "13": "hkhb",
+     "14": "njwr",
+     "15": "msgk",
+     "16": "dnbj",
+     "19": "gdfm",
+     "20": "zrln",
+     "22": "qbpg",
+     "23": "hhjc",
+     "26": "lkwl",
+     "27": "jzsx",
+     "28": "blch"
+    },
+    "Global_warming_in_Antarctica": {
+     "0": "sztr"
+    },
+    "Global_warming_in_Russia": {
+     "0": "glgz",
+     "1": "jgqz",
+     "2": "bwbg"
+    },
+    "Global_warming_in_Tuvalu": {
+     "0": "cnzg",
+     "1": "hxvs",
+     "2": "fshn"
+    },
+    "Regional_effects_of_global_warming": {
+     "0": "tcfj",
+     "1": "fsff",
+     "2": "sgsq",
+     "3": "pvsc",
+     "6": "fpkf",
+     "7": "twmb",
+     "8": "rdzq",
+     "9": "trcr",
+     "10": "lbwp",
+     "13": "ffgw",
+     "14": "svkc"
+    }
+   }
+  },
+  {
+   "id": 144589,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "The_Daily_Show",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "Vacationland_-LRB-comedy_show-RRB-",
+    "Comedy_Ka_Daily_Soap",
+    "List_of_The_Daily_Show_episodes",
+    "Comedy_Central's_Indecision_2008",
+    "The_Daily_Show",
+    "Focused_Daily"
+   ],
+   "retrieved": [
+    "The_Daily_Show",
+    "List_of_The_Daily_Show_episodes",
+    "Comedy_Central's_Indecision_2008",
+    "Vacationland_-LRB-comedy_show-RRB-",
+    "Comedy_Ka_Daily_Soap"
+   ],
+   "ids": {
+    "Comedy_Central's_Indecision_2008": {
+     "0": "fsll",
+     "3": "sftm",
+     "4": "kmgf"
+    },
+    "Comedy_Ka_Daily_Soap": {
+     "0": "jzlj",
+     "1": "wlnt",
+     "2": "tmpr"
+    },
+    "Focused_Daily": {
+     "0": "glst",
+     "1": "pmtc"
+    },
+    "List_of_The_Daily_Show_episodes": {
+     "0": "gfwl",
+     "1": "djjd",
+     "4": "bwsw",
+     "5": "tjhv",
+     "6": "kxkb",
+     "7": "mfbj",
+     "8": "txxg",
+     "11": "pjkd",
+     "12": "pqcf",
+     "13": "xxdm",
+     "14": "ppff"
+    },
+    "The_Daily_Show": {
+     "0": "dmhj",
+     "1": "bvnh",
+     "2": "bctl",
+     "5": "vmnc",
+     "6": "kpdc",
+     "7": "rhpd",
+     "8": "ctmd",
+     "9": "sjrm",
+     "12": "nthz",
+     "15": "jxqk",
+     "16": "srmb",
+     "17": "hdpb"
+    },
+    "Vacationland_-LRB-comedy_show-RRB-": {
+     "0": "zwlk",
+     "1": "zxvn"
+    }
+   }
+  },
+  {
+   "id": 175631,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Fabian_Nicieza",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Fabian_Nicieza",
+    "Skornn",
+    "Whip_-LRB-comics-RRB-",
+    "JLA-COLON-_Created_Equal",
+    "Six_Pack_-LRB-comics-RRB-",
+    "Revanche"
+   ],
+   "retrieved": [
+    "Fabian_Nicieza",
+    "Six_Pack_-LRB-comics-RRB-",
+    "JLA-COLON-_Created_Equal",
+    "Skornn",
+    "Whip_-LRB-comics-RRB-"
+   ],
+   "ids": {
+    "Fabian_Nicieza": {
+     "0": "jksq"
+    },
+    "JLA-COLON-_Created_Equal": {
+     "0": "glhl",
+     "1": "zwgx"
+    },
+    "Revanche": {
+     "0": "nmxr",
+     "1": "bzbv"
+    },
+    "Six_Pack_-LRB-comics-RRB-": {
+     "0": "sqpf",
+     "1": "jwwp"
+    },
+    "Skornn": {
+     "0": "jlbz"
+    },
+    "Whip_-LRB-comics-RRB-": {
+     "0": "wxcn",
+     "1": "nqlw",
+     "2": "bngb",
+     "3": "tcqt"
+    }
+   }
+  },
+  {
+   "id": 84858,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Janelle_Monáe",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Janelle_Monáe_discography",
+    "Yoga_-LRB-Janelle_Monáe_and_Jidenna_song-RRB-",
+    "Janelle_Monáe",
+    "Q.U.E.E.N._-LRB-Janelle_Monáe_song-RRB-",
+    "PrimeTime_-LRB-Janelle_Monáe_song-RRB-",
+    "Electric_Lady_-LRB-Janelle_Monáe_song-RRB-"
+   ],
+   "retrieved": [
+    "Yoga_-LRB-Janelle_Monáe_and_Jidenna_song-RRB-",
+    "Janelle_Monáe",
+    "PrimeTime_-LRB-Janelle_Monáe_song-RRB-",
+    "Electric_Lady_-LRB-Janelle_Monáe_song-RRB-",
+    "Janelle_Monáe_discography"
+   ],
+   "ids": {
+    "Electric_Lady_-LRB-Janelle_Monáe_song-RRB-": {
+     "0": "kztj",
+     "1": "cnjt"
+    },
+    "Janelle_Monáe": {
+     "0": "lklb",
+     "1": "csff",
+     "4": "zcpn",
+     "5": "rwvb",
+     "6": "vxxr",
+     "7": "pdww",
+     "10": "qqzk",
+     "11": "rxbd",
+     "12": "hxnb",
+     "13": "lrlt",
+     "14": "dhwk",
+     "15": "wpjj",
+     "16": "xcgc"
+    },
+    "Janelle_Monáe_discography": {
+     "0": "kkgr",
+     "1": "tfqp",
+     "2": "hgrn",
+     "4": "ptln",
+     "5": "jdcp",
+     "6": "jpmm",
+     "9": "cznl",
+     "10": "vfnw",
+     "11": "rjkp"
+    },
+    "PrimeTime_-LRB-Janelle_Monáe_song-RRB-": {
+     "0": "htcl",
+     "1": "xhhp",
+     "4": "nvds",
+     "7": "wnfb"
+    },
+    "Q.U.E.E.N._-LRB-Janelle_Monáe_song-RRB-": {
+     "0": "nrpd",
+     "1": "ljlh",
+     "2": "kjnq",
+     "3": "vfdp",
+     "4": "bvgf",
+     "5": "jmnw"
+    },
+    "Yoga_-LRB-Janelle_Monáe_and_Jidenna_song-RRB-": {
+     "0": "zmmw",
+     "1": "frfq",
+     "2": "njhh",
+     "3": "hgjp",
+     "4": "rpnt",
+     "5": "pcnd"
+    }
+   }
+  },
+  {
+   "id": 141613,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Washington_Wizards",
+      12
+     ]
+    ]
+   ],
+   "controlled": [
+    "List_of_Washington_Wizards_head_coaches",
+    "1997–98_Washington_Wizards_season",
+    "Washington_State_Cougars_baseball",
+    "Washington_Wizards",
+    "Southeast_Division_-LRB-NBA-RRB-",
+    "2003–04_Washington_Wizards_season"
+   ],
+   "retrieved": [
+    "List_of_Washington_Wizards_head_coaches",
+    "1997–98_Washington_Wizards_season",
+    "Washington_State_Cougars_baseball",
+    "Washington_Wizards",
+    "Southeast_Division_-LRB-NBA-RRB-"
+   ],
+   "ids": {
+    "1997–98_Washington_Wizards_season": {
+     "0": "jnkp",
+     "1": "szbk",
+     "2": "bkhf",
+     "3": "nhjf",
+     "4": "zpvh",
+     "5": "npqg",
+     "6": "ngvn",
+     "7": "qkcp"
+    },
+    "2003–04_Washington_Wizards_season": {
+     "0": "mmqz",
+     "1": "jrmf",
+     "2": "zdbt",
+     "3": "mkgw",
+     "4": "ccmg"
+    },
+    "List_of_Washington_Wizards_head_coaches": {
+     "0": "csxd",
+     "1": "xxxh",
+     "2": "zdsj",
+     "3": "ssmm",
+     "4": "thvd",
+     "5": "bskw",
+     "6": "qnnr",
+     "7": "swdt",
+     "8": "nnvq",
+     "9": "fxzt",
+     "12": "jvxc",
+     "13": "pxkv",
+     "14": "lmrv",
+     "15": "lkbd",
+     "16": "vjsb",
+     "17": "bctl",
+     "18": "vcxp",
+     "19": "nnhn",
+     "20": "jtcv"
+    },
+    "Southeast_Division_-LRB-NBA-RRB-": {
+     "0": "qqwr",
+     "1": "zwkh",
+     "4": "xznj",
+     "5": "mhnl",
+     "6": "rdms",
+     "7": "qkwz",
+     "8": "kdkq",
+     "9": "nxxw",
+     "12": "hmfz",
+     "13": "ljlm",
+     "14": "vmvk",
+     "15": "czwq"
+    },
+    "Washington_State_Cougars_baseball": {
+     "0": "hpmw",
+     "1": "gkfc",
+     "2": "fdqs",
+     "5": "wshd",
+     "6": "nxmm",
+     "7": "vkfw",
+     "8": "pfqs",
+     "9": "qptn"
+    },
+    "Washington_Wizards": {
+     "0": "psxx",
+     "1": "xwbs",
+     "2": "pprv",
+     "5": "ztbw",
+     "6": "fcvf",
+     "7": "hggw",
+     "8": "sfwf",
+     "11": "nfxr",
+     "12": "rqlh",
+     "13": "rtnq",
+     "14": "cjgc"
+    }
+   }
+  },
+  {
+   "id": 171086,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Lalla_Ward",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Lalla_-LRB-disambiguation-RRB-",
+    "St_Margaret's_Church,_Ward_End",
+    "St_Margaret_Ward_Catholic_Academy",
+    "Margaret_Ward_-LRB-journalist-RRB-",
+    "Margaret_Ward_-LRB-disambiguation-RRB-",
+    "Lalla_Ward"
+   ],
+   "retrieved": [
+    "Lalla_-LRB-disambiguation-RRB-",
+    "Margaret_Ward_-LRB-journalist-RRB-",
+    "St_Margaret_Ward_Catholic_Academy",
+    "Margaret_Ward_-LRB-disambiguation-RRB-",
+    "Lalla_Ward"
+   ],
+   "ids": {
+    "Lalla_-LRB-disambiguation-RRB-": {
+     "0": "chmb",
+     "2": "snrr",
+     "5": "tkgq",
+     "7": "pkhc",
+     "8": "czlx",
+     "10": "bbzf",
+     "12": "ljps",
+     "14": "ggbs",
+     "16": "klzn",
+     "18": "kmdb"
+    },
+    "Lalla_Ward": {
+     "0": "nwdm",
+     "1": "klcm"
+    },
+    "Margaret_Ward_-LRB-disambiguation-RRB-": {
+     "0": "rlqk",
+     "3": "qpbk"
+    },
+    "Margaret_Ward_-LRB-journalist-RRB-": {
+     "0": "pnhr",
+     "1": "xjfn"
+    },
+    "St_Margaret's_Church,_Ward_End": {
+     "0": "jqrb"
+    },
+    "St_Margaret_Ward_Catholic_Academy": {
+     "0": "kqkr",
+     "1": "zpwj",
+     "4": "vrrq",
+     "5": "lxjp",
+     "6": "tqvz",
+     "9": "dktg",
+     "10": "hrxh"
+    }
+   }
+  },
+  {
+   "id": 120319,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Shane_Black",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Shane_Black",
+    "Shane_Haboucha",
+    "Shane_Johnson_-LRB-actor-RRB-",
+    "Shane_Johnson",
+    "Shane_Diesel",
+    "Shane_Graham"
+   ],
+   "retrieved": [
+    "Shane_Black",
+    "Shane_Johnson_-LRB-actor-RRB-",
+    "Shane_Haboucha",
+    "Shane_Graham",
+    "Shane_Johnson"
+   ],
+   "ids": {
+    "Shane_Black": {
+     "0": "hgww",
+     "1": "jxwg",
+     "4": "mrbf"
+    },
+    "Shane_Diesel": {
+     "0": "dhpc"
+    },
+    "Shane_Graham": {
+     "0": "bmvx"
+    },
+    "Shane_Haboucha": {
+     "0": "sblq"
+    },
+    "Shane_Johnson": {
+     "0": "xdnl",
+     "2": "tcxx",
+     "4": "bbbg",
+     "6": "fqsh",
+     "8": "rmvf",
+     "10": "jfxl"
+    },
+    "Shane_Johnson_-LRB-actor-RRB-": {
+     "0": "hbfv",
+     "1": "bbgj",
+     "2": "gsnr"
+    }
+   }
+  },
+  {
+   "id": 129517,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Peking_University",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "List_of_Peking_University_people",
+    "Peking_University_HSBC_Business_School",
+    "Peking_University_Third_Hospital",
+    "Yantai_University",
+    "Peking_University_Library",
+    "Peking_University"
+   ],
+   "retrieved": [
+    "Peking_University_HSBC_Business_School",
+    "Peking_University_Library",
+    "Peking_University_Third_Hospital",
+    "Peking_University",
+    "Yantai_University"
+   ],
+   "ids": {
+    "List_of_Peking_University_people": {
+     "0": "prtx",
+     "1": "pclr"
+    },
+    "Peking_University": {
+     "0": "cvsn",
+     "1": "fxsh",
+     "2": "wrdh",
+     "3": "dftl",
+     "4": "kvjb",
+     "5": "jtzl",
+     "8": "nfgf",
+     "9": "lxjg"
+    },
+    "Peking_University_HSBC_Business_School": {
+     "0": "hwjb",
+     "1": "rnxr",
+     "2": "vjtw"
+    },
+    "Peking_University_Library": {
+     "0": "txzk"
+    },
+    "Peking_University_Third_Hospital": {
+     "0": "rdsf",
+     "1": "zpdw",
+     "2": "ndnm"
+    },
+    "Yantai_University": {
+     "0": "swjv"
+    }
+   }
+  },
+  {
+   "id": 103511,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Faroe_Islands",
+      1
+     ]
+    ],
+    [
+     [
+      "Faroe_Islands",
+      11
+     ]
+    ]
+   ],
+   "controlled": [
+    "Faroe_Islands_national_under-21_football_team",
+    "History_of_the_Faroe_Islands",
+    "Outline_of_the_Faroe_Islands",
+    "Faroe_Islands_and_the_European_Union",
+    "Faroe_Islands_at_the_2012_Summer_Paralympics",
+    "Faroe_Islands"
+   ],
+   "retrieved": [
+    "Outline_of_the_Faroe_Islands",
+    "Faroe_Islands_and_the_European_Union",
+    "Faroe_Islands_national_under-21_football_team",
+    "History_of_the_Faroe_Islands",
+    "Faroe_Islands_at_the_2012_Summer_Paralympics"
+   ],
+   "ids": {
+    "Faroe_Islands": {
+     "0": "sxcv",
+     "1": "bxft",
+     "2": "txgf",
+     "5": "zljm",
+     "6": "dvmf",
+     "9": "kqvl",
+     "10": "jxtk",
+     "11": "msfd",
+     "12": "npqp",
+     "13": "gxvx",
+     "14": "rsrj",
+     "15": "mtwx",
+     "16": "wwwm"
+    },
+    "Faroe_Islands_and_the_European_Union": {
+     "0": "dhph",
+     "3": "lplj",
+     "4": "rsqf"
+    },
+    "Faroe_Islands_at_the_2012_Summer_Paralympics": {
+     "0": "bwwp"
+    },
+    "Faroe_Islands_national_under-21_football_team": {
+     "0": "pqkp",
+     "1": "zdnk",
+     "2": "xvml"
+    },
+    "History_of_the_Faroe_Islands": {
+     "0": "wlgw",
+     "1": "qqhm",
+     "2": "qhkq",
+     "3": "wzck",
+     "4": "xjrd",
+     "5": "zrmt",
+     "8": "dpms",
+     "9": "zwfk",
+     "10": "vkpp"
+    },
+    "Outline_of_the_Faroe_Islands": {
+     "0": "czcv",
+     "3": "rgjq",
+     "4": "xljn"
+    }
+   }
+  },
+  {
+   "id": 128297,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Uranium-235",
+      6
+     ]
+    ]
+   ],
+   "controlled": [
+    "Isotopes_of_uranium",
+    "Uranium",
+    "Natural_uranium",
+    "Uranium-238",
+    "Uranium-235",
+    "Plutonium-239"
+   ],
+   "retrieved": [
+    "Plutonium-239",
+    "Uranium",
+    "Natural_uranium",
+    "Uranium-235",
+    "Uranium-238"
+   ],
+   "ids": {
+    "Isotopes_of_uranium": {
+     "0": "fnzs",
+     "1": "mpdh",
+     "2": "ddbs",
+     "5": "zxnk",
+     "6": "bhdt",
+     "9": "zchl",
+     "10": "mblv",
+     "11": "gzjk",
+     "12": "jbgq",
+     "15": "xqtm",
+     "16": "rknk"
+    },
+    "Natural_uranium": {
+     "0": "qdpp",
+     "1": "nfjk",
+     "2": "sqmm",
+     "5": "tvdz",
+     "6": "ndsc",
+     "7": "xfrl",
+     "10": "bdvf",
+     "11": "smrz",
+     "12": "srkq",
+     "15": "vgpd",
+     "16": "xlkg",
+     "17": "lwfh",
+     "20": "zbgf",
+     "21": "xhls",
+     "22": "dxpk"
+    },
+    "Plutonium-239": {
+     "0": "cdxg",
+     "1": "kxvc",
+     "2": "dcrn",
+     "3": "kgrq"
+    },
+    "Uranium": {
+     "0": "zjwz",
+     "1": "nqpc",
+     "2": "zrqx",
+     "3": "fpxn",
+     "4": "htjz",
+     "5": "sfjf",
+     "6": "tslt",
+     "7": "mdzw",
+     "10": "nzwb",
+     "11": "lqrg",
+     "12": "nbvr",
+     "15": "tkfn",
+     "16": "zjnl",
+     "17": "kxcc",
+     "18": "rzsp",
+     "19": "jzjg",
+     "20": "sgsc",
+     "21": "hskx",
+     "22": "sxpz",
+     "23": "tnft",
+     "24": "mxvd",
+     "25": "kqkv",
+     "26": "gfmm",
+     "29": "xvkn",
+     "30": "dqfl",
+     "31": "jnsb",
+     "32": "xksd",
+     "33": "mffk",
+     "34": "tpdf"
+    },
+    "Uranium-235": {
+     "0": "bdlt",
+     "1": "mvlm",
+     "2": "pvpt",
+     "5": "thkl",
+     "6": "nflr",
+     "7": "vszt",
+     "8": "tdpv",
+     "10": "mxdz"
+    },
+    "Uranium-238": {
+     "0": "bdpc",
+     "1": "vbvq",
+     "2": "tqlj",
+     "3": "rhlx",
+     "4": "fsjs",
+     "7": "rgdt",
+     "9": "dkps",
+     "10": "znkh"
+    }
+   }
+  },
+  {
+   "id": 66146,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Bloods",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Barriox13",
+    "Bridgeview/Greenlawn,_Baltimore",
+    "Dixon_Bloods",
+    "Grape_Street_Watts_Crips_-LRB-gang-RRB-",
+    "Bloods",
+    "United_Blood_Nation"
+   ],
+   "retrieved": [
+    "Dixon_Bloods",
+    "Bloods",
+    "Barriox13",
+    "Bridgeview/Greenlawn,_Baltimore",
+    "Grape_Street_Watts_Crips_-LRB-gang-RRB-"
+   ],
+   "ids": {
+    "Barriox13": {
+     "0": "srsl",
+     "1": "llhj",
+     "2": "fwjn",
+     "3": "cncs",
+     "4": "swvj",
+     "7": "fkpc",
+     "8": "bkvr",
+     "9": "vpvw",
+     "12": "csdb",
+     "13": "vzzg",
+     "14": "gmwt",
+     "15": "njvj",
+     "16": "knbt",
+     "17": "nzcl",
+     "20": "vjzk",
+     "22": "dtjl"
+    },
+    "Bloods": {
+     "0": "lrdj",
+     "1": "lkkk",
+     "2": "jprz",
+     "5": "vngz",
+     "6": "xqtk"
+    },
+    "Bridgeview/Greenlawn,_Baltimore": {
+     "0": "wkwr",
+     "1": "xdqq",
+     "2": "wpzc",
+     "3": "dsrl",
+     "4": "wqxd"
+    },
+    "Dixon_Bloods": {
+     "0": "vxhd"
+    },
+    "Grape_Street_Watts_Crips_-LRB-gang-RRB-": {
+     "0": "ltjx",
+     "1": "hvxh",
+     "2": "tpdp",
+     "3": "zstn",
+     "4": "frjc"
+    },
+    "United_Blood_Nation": {
+     "0": "sszs",
+     "1": "pwwn"
+    }
+   }
+  },
+  {
+   "id": 178159,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "World_Trade_Center_-LRB-1973–2001-RRB-",
+      0
+     ],
+     [
+      "World_Trade_Center_-LRB-1973–2001-RRB-",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "World_Trade_Center_-LRB-1973–2001-RRB-",
+    "The_Pile",
+    "World_Trade_Center_Asuncion",
+    "World_Trade_Center_station_-LRB-PATH-RRB-",
+    "World_Trade_Center_Chittagong",
+    "Bitcoin_Center_NYC"
+   ],
+   "retrieved": [
+    "World_Trade_Center_Chittagong",
+    "The_Pile",
+    "Bitcoin_Center_NYC",
+    "World_Trade_Center_Asuncion",
+    "World_Trade_Center_station_-LRB-PATH-RRB-"
+   ],
+   "ids": {
+    "Bitcoin_Center_NYC": {
+     "0": "bbts",
+     "1": "nrwj",
+     "2": "klqm",
+     "3": "ckkq"
+    },
+    "The_Pile": {
+     "0": "szbc",
+     "3": "qxjp",
+     "5": "dnrn"
+    },
+    "World_Trade_Center_-LRB-1973–2001-RRB-": {
+     "0": "wtvr",
+     "1": "kttj",
+     "2": "shfd",
+     "3": "zmzf",
+     "4": "bjnp",
+     "5": "spss",
+     "8": "skts",
+     "9": "rgkx",
+     "12": "gndb",
+     "13": "scwj",
+     "14": "skwr",
+     "15": "qzqq",
+     "18": "xrzx",
+     "19": "sllc",
+     "20": "xgqv"
+    },
+    "World_Trade_Center_Asuncion": {
+     "0": "rnlf",
+     "1": "jdlf"
+    },
+    "World_Trade_Center_Chittagong": {
+     "0": "wtzv",
+     "1": "zstm",
+     "4": "tnkk"
+    },
+    "World_Trade_Center_station_-LRB-PATH-RRB-": {
+     "0": "qpkz",
+     "1": "pkht",
+     "2": "ktwq",
+     "5": "schc",
+     "6": "xxgs",
+     "7": "lxgk"
+    }
+   }
+  },
+  {
+   "id": 180589,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Swordfish_-LRB-film-RRB-",
+      0
+     ],
+     [
+      "Swordfish_-LRB-film-RRB-",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Wrestling_Swordfish",
+    "The_Secret_History_of_Hacking",
+    "Swordfish_Translation_Editor",
+    "Jobson",
+    "Hacking_Democracy",
+    "Swordfish_-LRB-film-RRB-"
+   ],
+   "retrieved": [
+    "Swordfish_Translation_Editor",
+    "Wrestling_Swordfish",
+    "The_Secret_History_of_Hacking",
+    "Hacking_Democracy",
+    "Swordfish_-LRB-film-RRB-"
+   ],
+   "ids": {
+    "Hacking_Democracy": {
+     "0": "svmc",
+     "1": "gvcr",
+     "2": "jcsl",
+     "3": "jckr",
+     "6": "mwzw"
+    },
+    "Jobson": {
+     "0": "lbtb",
+     "1": "qrrd",
+     "4": "lsjs",
+     "6": "lgck",
+     "8": "vdlh",
+     "10": "zbdv",
+     "12": "vktb",
+     "14": "zjqt",
+     "16": "whfc",
+     "18": "tcmt",
+     "20": "pnpf",
+     "22": "nqng",
+     "24": "kgjg",
+     "26": "dhcr",
+     "28": "hdxz",
+     "30": "xggd"
+    },
+    "Swordfish_-LRB-film-RRB-": {
+     "0": "dglv",
+     "1": "kbpn",
+     "2": "kgzp"
+    },
+    "Swordfish_Translation_Editor": {
+     "0": "zbxr"
+    },
+    "The_Secret_History_of_Hacking": {
+     "0": "dthg",
+     "1": "mqkb",
+     "4": "nhtx",
+     "5": "pdqw",
+     "6": "kqgp",
+     "7": "xttw",
+     "10": "kkhp"
+    },
+    "Wrestling_Swordfish": {
+     "0": "pjzr",
+     "1": "lvcx"
+    }
+   }
+  },
+  {
+   "id": 112668,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "The_Bahamas",
+      0
+     ],
+     [
+      "The_Bahamas",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "List_of_companies_of_the_Bahamas",
+    "The_Bahamas",
+    "Lucayan_Archipelago",
+    "Archipelagic_state",
+    "Out_Islands",
+    "Lucayan"
+   ],
+   "retrieved": [
+    "Lucayan",
+    "Out_Islands",
+    "Lucayan_Archipelago",
+    "List_of_companies_of_the_Bahamas",
+    "Archipelagic_state"
+   ],
+   "ids": {
+    "Archipelagic_state": {
+     "0": "jmxs",
+     "1": "prqb",
+     "4": "mmbh",
+     "7": "cnvn",
+     "8": "tmjw",
+     "11": "jkfx",
+     "12": "kbsl",
+     "13": "dqsw"
+    },
+    "List_of_companies_of_the_Bahamas": {
+     "0": "tnpx",
+     "1": "hgck",
+     "2": "bdlm",
+     "3": "gdqn",
+     "6": "qflf",
+     "7": "lnqk"
+    },
+    "Lucayan": {
+     "0": "wrgt",
+     "3": "qtrh",
+     "5": "qpxk",
+     "7": "sgph",
+     "9": "hcbr",
+     "11": "xrld"
+    },
+    "Lucayan_Archipelago": {
+     "0": "kpfl",
+     "1": "vqsc",
+     "4": "qkcm",
+     "5": "jkjs",
+     "6": "tdmt"
+    },
+    "Out_Islands": {
+     "0": "ttdw",
+     "1": "mrjh",
+     "2": "fmgw",
+     "5": "wjln",
+     "8": "jvcm"
+    },
+    "The_Bahamas": {
+     "0": "zlpm",
+     "1": "pjhw",
+     "2": "bkbc",
+     "3": "dqpr",
+     "4": "wkbj",
+     "7": "wxlp",
+     "8": "rrrj",
+     "9": "htcl",
+     "10": "frpn",
+     "13": "rvsk",
+     "14": "mnvf",
+     "15": "vrkm",
+     "16": "bvbt",
+     "17": "wtgp",
+     "18": "rvhc",
+     "21": "fgcd",
+     "22": "krsx"
+    }
+   }
+  },
+  {
+   "id": 84409,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Hourglass_-LRB-James_Taylor_album-RRB-",
+      1
+     ],
+     [
+      "Hourglass_-LRB-James_Taylor_album-RRB-",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "Shine_On,_Harvest_Moon_-LRB-1944_film-RRB-",
+    "Does_That_Blue_Moon_Ever_Shine_on_You",
+    "Hourglass-COLON-_The_Anthology",
+    "Hourglass_-LRB-James_Taylor_album-RRB-",
+    "New_Moon_Shine",
+    "Shine_-LRB-Wale_album-RRB-"
+   ],
+   "retrieved": [
+    "New_Moon_Shine",
+    "Shine_-LRB-Wale_album-RRB-",
+    "Shine_On,_Harvest_Moon_-LRB-1944_film-RRB-",
+    "Does_That_Blue_Moon_Ever_Shine_on_You",
+    "Hourglass_-LRB-James_Taylor_album-RRB-"
+   ],
+   "ids": {
+    "Does_That_Blue_Moon_Ever_Shine_on_You": {
+     "0": "jslx",
+     "1": "kfjh",
+     "2": "kpdd"
+    },
+    "Hourglass-COLON-_The_Anthology": {
+     "0": "tzbq",
+     "1": "cmdp",
+     "2": "sjjp",
+     "3": "cjsp",
+     "4": "cpdc"
+    },
+    "Hourglass_-LRB-James_Taylor_album-RRB-": {
+     "0": "msvv",
+     "1": "cglg",
+     "2": "jwnd",
+     "5": "dfmb",
+     "6": "hlnk",
+     "7": "dzwg",
+     "8": "lbmf",
+     "9": "bjcq",
+     "10": "dpct",
+     "11": "vksh",
+     "12": "wjtf",
+     "15": "llxf"
+    },
+    "New_Moon_Shine": {
+     "0": "mzrx"
+    },
+    "Shine_-LRB-Wale_album-RRB-": {
+     "0": "zvpn",
+     "1": "rznp"
+    },
+    "Shine_On,_Harvest_Moon_-LRB-1944_film-RRB-": {
+     "0": "xlpl",
+     "1": "xwxh",
+     "2": "bhcx"
+    }
+   }
+  },
+  {
+   "id": 28702,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "The_Godfather_Part_II",
+      0
+     ],
+     [
+      "The_Godfather_Part_II",
+      7
+     ]
+    ]
+   ],
+   "controlled": [
+    "The_Godfather_Part_II",
+    "George_Hamilton_-LRB-actor-RRB-",
+    "List_of_awards_and_nominations_received_by_Eddie_Redmayne",
+    "BAFTA_Award_for_Best_Actor_in_a_Leading_Role",
+    "Nigel_Hawthorne",
+    "BAFTA_Award_for_Best_Actor_in_a_Supporting_Role"
+   ],
+   "retrieved": [
+    "George_Hamilton_-LRB-actor-RRB-",
+    "BAFTA_Award_for_Best_Actor_in_a_Supporting_Role",
+    "The_Godfather_Part_II",
+    "BAFTA_Award_for_Best_Actor_in_a_Leading_Role",
+    "Nigel_Hawthorne"
+   ],
+   "ids": {
+    "BAFTA_Award_for_Best_Actor_in_a_Leading_Role": {
+     "0": "xrss"
+    },
+    "BAFTA_Award_for_Best_Actor_in_a_Supporting_Role": {
+     "0": "tkvv",
+     "1": "cpcp",
+     "4": "dffw",
+     "6": "sfnx",
+     "8": "qmrj"
+    },
+    "George_Hamilton_-LRB-actor-RRB-": {
+     "0": "cgbs",
+     "1": "qsgs",
+     "2": "hrqt",
+     "3": "wfsn"
+    },
+    "List_of_awards_and_nominations_received_by_Eddie_Redmayne": {
+     "0": "lhbk",
+     "1": "smnc"
+    },
+    "Nigel_Hawthorne": {
+     "0": "rgck",
+     "1": "xpnk",
+     "2": "pknp",
+     "3": "nchx",
+     "4": "kxcl",
+     "5": "mkck"
+    },
+    "The_Godfather_Part_II": {
+     "0": "bnbp",
+     "1": "pgjs",
+     "4": "xdmg",
+     "5": "nmkn",
+     "6": "xxhl",
+     "7": "jmnb",
+     "10": "nxhw",
+     "11": "hnmq",
+     "12": "sjgt",
+     "13": "wstg",
+     "16": "hdmk"
+    }
+   }
+  },
+  {
+   "id": 49249,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Arizona",
+      0
+     ],
+     [
+      "Arizona",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "United_States_House_of_Representatives_elections_in_Arizona,_1992",
+    "USS_Arizona",
+    "Three_Points,_Arizona",
+    "Three_Way,_Arizona",
+    "United_States_House_of_Representatives_elections_in_Arizona,_1994",
+    "Arizona"
+   ],
+   "retrieved": [
+    "Three_Way,_Arizona",
+    "United_States_House_of_Representatives_elections_in_Arizona,_1992",
+    "USS_Arizona",
+    "Three_Points,_Arizona",
+    "United_States_House_of_Representatives_elections_in_Arizona,_1994"
+   ],
+   "ids": {
+    "Arizona": {
+     "0": "xzqw",
+     "1": "jxgb",
+     "2": "cwlj",
+     "3": "pnbx",
+     "4": "zvmb",
+     "5": "bjjn",
+     "6": "gljq",
+     "9": "dxbj",
+     "10": "dwmf",
+     "11": "mbld",
+     "12": "fmgk",
+     "15": "npzc",
+     "16": "tbqk",
+     "17": "cqmb",
+     "18": "gsfh",
+     "21": "lgtb",
+     "22": "cgcz"
+    },
+    "Three_Points,_Arizona": {
+     "0": "bpzt",
+     "1": "dmkz"
+    },
+    "Three_Way,_Arizona": {
+     "0": "nlrb",
+     "1": "xcgp"
+    },
+    "USS_Arizona": {
+     "0": "mmwq",
+     "3": "jhxz",
+     "5": "dfhl",
+     "6": "xmvn",
+     "8": "sclq",
+     "11": "tnkq",
+     "16": "sbpq",
+     "18": "kwbh"
+    },
+    "United_States_House_of_Representatives_elections_in_Arizona,_1992": {
+     "0": "lrcm",
+     "1": "bssd",
+     "2": "cmzq"
+    },
+    "United_States_House_of_Representatives_elections_in_Arizona,_1994": {
+     "0": "wlkk",
+     "1": "gnhr",
+     "2": "rhcc"
+    }
+   }
+  },
+  {
+   "id": 69152,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "David_Packouz",
+      0
+     ],
+     [
+      "David_Packouz",
+      5
+     ]
+    ]
+   ],
+   "controlled": [
+    "Efraim_Diveroli",
+    "Abhishek_Verma_-LRB-arms_dealer-RRB-",
+    "The_Arms_Dealer's_Daughter",
+    "Drebin",
+    "Kalman_Packouz",
+    "David_Packouz"
+   ],
+   "retrieved": [
+    "The_Arms_Dealer's_Daughter",
+    "David_Packouz",
+    "Kalman_Packouz",
+    "Abhishek_Verma_-LRB-arms_dealer-RRB-",
+    "Efraim_Diveroli"
+   ],
+   "ids": {
+    "Abhishek_Verma_-LRB-arms_dealer-RRB-": {
+     "0": "xgvc"
+    },
+    "David_Packouz": {
+     "0": "wlxm",
+     "3": "shnp",
+     "4": "fhkw",
+     "5": "bftz",
+     "6": "mksd",
+     "7": "hgdg",
+     "8": "crdl",
+     "11": "gcbn",
+     "12": "gvcc",
+     "13": "jkvn",
+     "16": "rlds"
+    },
+    "Drebin": {
+     "0": "trgc",
+     "3": "lmgq",
+     "5": "nsjh",
+     "7": "mjxf"
+    },
+    "Efraim_Diveroli": {
+     "0": "vmvr",
+     "1": "shtt",
+     "2": "mmlh",
+     "3": "hxpp",
+     "6": "wqjx",
+     "7": "vsjc"
+    },
+    "Kalman_Packouz": {
+     "0": "nfmd"
+    },
+    "The_Arms_Dealer's_Daughter": {
+     "0": "whkl"
+    }
+   }
+  },
+  {
+   "id": 31167,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "The_100_-LRB-TV_series-RRB-",
+      0
+     ],
+     [
+      "The_100_-LRB-TV_series-RRB-",
+      4
+     ]
+    ]
+   ],
+   "controlled": [
+    "Interstellar_ark",
+    "The_Ark_in_Space",
+    "Space_Battleship_Yamato_2199-COLON-_Odyssey_of_the_Celestial_Ark",
+    "Ark_Megaforms",
+    "The_100_-LRB-TV_series-RRB-",
+    "Space_Ark"
+   ],
+   "retrieved": [
+    "Ark_Megaforms",
+    "The_100_-LRB-TV_series-RRB-",
+    "The_Ark_in_Space",
+    "Interstellar_ark",
+    "Space_Ark"
+   ],
+   "ids": {
+    "Ark_Megaforms": {
+     "0": "dsxj",
+     "1": "xfvh",
+     "4": "rbsl"
+    },
+    "Interstellar_ark": {
+     "0": "vnkf",
+     "1": "wqzk",
+     "2": "fnbm",
+     "5": "zlbq",
+     "6": "dxtk",
+     "7": "thzx",
+     "8": "bwmk"
+    },
+    "Space_Ark": {
+     "0": "rfhh",
+     "1": "cdrd"
+    },
+    "Space_Battleship_Yamato_2199-COLON-_Odyssey_of_the_Celestial_Ark": {
+     "0": "ppsh",
+     "1": "xxrv"
+    },
+    "The_100_-LRB-TV_series-RRB-": {
+     "0": "qndn",
+     "1": "hfjg",
+     "4": "dtzr",
+     "7": "mbmp",
+     "8": "qwmj"
+    },
+    "The_Ark_in_Space": {
+     "0": "rldl"
+    }
+   }
+  },
+  {
+   "id": 65268,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Bloods",
+      0
+     ],
+     [
+      "Bloods",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Grape_Street_Watts_Crips_-LRB-gang-RRB-",
+    "Bloods",
+    "Bloods_&_Crips",
+    "Crips",
+    "Tweedy_Bird_Loc",
+    "Crips_and_Bloods-COLON-_Made_in_America"
+   ],
+   "retrieved": [
+    "Bloods",
+    "Bloods_&_Crips",
+    "Crips",
+    "Crips_and_Bloods-COLON-_Made_in_America",
+    "Grape_Street_Watts_Crips_-LRB-gang-RRB-"
+   ],
+   "ids": {
+    "Bloods": {
+     "0": "qkxh",
+     "1": "vpxd",
+     "2": "klwn",
+     "5": "xtgk",
+     "6": "njbz"
+    },
+    "Bloods_&_Crips": {
+     "0": "gtcl"
+    },
+    "Crips": {
+     "0": "fkjb",
+     "3": "qlbj",
+     "4": "rvzr",
+     "5": "dgjr",
+     "6": "lfhh",
+     "9": "vkbw",
+     "10": "xsdt",
+     "13": "pvzm"
+    },
+    "Crips_and_Bloods-COLON-_Made_in_America": {
+     "0": "mgdj",
+     "1": "wvxk"
+    },
+    "Grape_Street_Watts_Crips_-LRB-gang-RRB-": {
+     "0": "hpps",
+     "1": "wjpj",
+     "2": "lncw",
+     "3": "nnkb",
+     "4": "drcd"
+    },
+    "Tweedy_Bird_Loc": {
+     "0": "plmd",
+     "1": "hgpn",
+     "2": "sfgc"
+    }
+   }
+  },
+  {
+   "id": 136946,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Off_the_Wall",
+      14
+     ],
+     [
+      "Off_the_Wall",
+      16
+     ]
+    ]
+   ],
+   "controlled": [
+    "Fame,_Fortune_and_Romance",
+    "Off_the_Wall",
+    "Fame_and_Fortune_-LRB-TV_series-RRB-",
+    "Fame_and_Fortune_Weekly",
+    "Fame_and_Fortune_-LRB-disambiguation-RRB-",
+    "Fame_and_Fortune_-LRB-US-RRB-"
+   ],
+   "retrieved": [
+    "Fame_and_Fortune_-LRB-TV_series-RRB-",
+    "Fame_and_Fortune_-LRB-US-RRB-",
+    "Fame_and_Fortune_Weekly",
+    "Fame,_Fortune_and_Romance",
+    "Fame_and_Fortune_-LRB-disambiguation-RRB-"
+   ],
+   "ids": {
+    "Fame,_Fortune_and_Romance": {
+     "0": "jjxg",
+     "3": "fkgs"
+    },
+    "Fame_and_Fortune_-LRB-TV_series-RRB-": {
+     "0": "hhzs",
+     "1": "xrrt",
+     "2": "fwkt",
+     "3": "qbrs",
+     "4": "txrj",
+     "5": "nnbd",
+     "6": "drpb",
+     "7": "hjdf",
+     "8": "xshz"
+    },
+    "Fame_and_Fortune_-LRB-US-RRB-": {
+     "0": "dtvb",
+     "1": "vdgr",
+     "2": "jvgt",
+     "5": "krbf",
+     "6": "xmxt",
+     "9": "pfns",
+     "10": "vgjt"
+    },
+    "Fame_and_Fortune_-LRB-disambiguation-RRB-": {
+     "0": "xxfz",
+     "3": "twpq",
+     "5": "vbrs",
+     "7": "lkcl",
+     "9": "vxqj",
+     "11": "mmmm"
+    },
+    "Fame_and_Fortune_Weekly": {
+     "0": "vfzs"
+    },
+    "Off_the_Wall": {
+     "0": "hhpb",
+     "1": "vgkb",
+     "2": "klxk",
+     "3": "lqcw",
+     "4": "hxxj",
+     "5": "cpcr",
+     "6": "bhrv",
+     "7": "srqh",
+     "10": "cvlb",
+     "11": "vcrh",
+     "12": "wrmk",
+     "13": "ntvv",
+     "14": "kgzp",
+     "15": "zdjz",
+     "16": "tfwf",
+     "17": "jwrn",
+     "18": "dclg",
+     "19": "rfjv",
+     "20": "mplg",
+     "21": "nglb",
+     "22": "mcxx"
+    }
+   }
+  },
+  {
+   "id": 64440,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Wildfang",
+      0
+     ],
+     [
+      "Wildfang",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Alice_-LRB-Tom_Waits_song-RRB-",
+    "Wildfang",
+    "Small_Change_-LRB-Tom_Waits_album-RRB-",
+    "Foreign_Affairs_-LRB-Tom_Waits_album-RRB-",
+    "Step_Right_Up-COLON-_The_Songs_of_Tom_Waits",
+    "Anthology_of_Tom_Waits"
+   ],
+   "retrieved": [
+    "Wildfang",
+    "Step_Right_Up-COLON-_The_Songs_of_Tom_Waits",
+    "Alice_-LRB-Tom_Waits_song-RRB-",
+    "Anthology_of_Tom_Waits",
+    "Small_Change_-LRB-Tom_Waits_album-RRB-"
+   ],
+   "ids": {
+    "Alice_-LRB-Tom_Waits_song-RRB-": {
+     "0": "ftbj"
+    },
+    "Anthology_of_Tom_Waits": {
+     "0": "nwnl"
+    },
+    "Foreign_Affairs_-LRB-Tom_Waits_album-RRB-": {
+     "0": "mfvj",
+     "1": "xjnf"
+    },
+    "Small_Change_-LRB-Tom_Waits_album-RRB-": {
+     "0": "xczn",
+     "1": "nqtb"
+    },
+    "Step_Right_Up-COLON-_The_Songs_of_Tom_Waits": {
+     "0": "hpwz",
+     "1": "ftjf"
+    },
+    "Wildfang": {
+     "0": "lfvg",
+     "1": "kxgg"
+    }
+   }
+  },
+  {
+   "id": 215493,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Weekly_Idol",
+      0
+     ],
+     [
+      "Weekly_Idol",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Jung_Il-hoon",
+    "Jim_Cantiello",
+    "Peter_Jihde",
+    "Idol_Show",
+    "Weekly_Idol",
+    "Idol_Renaissance"
+   ],
+   "retrieved": [
+    "Jung_Il-hoon",
+    "Idol_Renaissance",
+    "Jim_Cantiello",
+    "Idol_Show",
+    "Weekly_Idol"
+   ],
+   "ids": {
+    "Idol_Renaissance": {
+     "0": "svcp",
+     "1": "stcx",
+     "2": "vxfh"
+    },
+    "Idol_Show": {
+     "0": "bxzp",
+     "1": "dtlr",
+     "2": "zszg"
+    },
+    "Jim_Cantiello": {
+     "0": "vnsq",
+     "1": "gsdx",
+     "2": "dbdv",
+     "5": "zhbr",
+     "6": "fswc",
+     "7": "cdhf"
+    },
+    "Jung_Il-hoon": {
+     "0": "rbfz",
+     "1": "gpld",
+     "2": "gckf",
+     "3": "zfmk",
+     "4": "qvgv"
+    },
+    "Peter_Jihde": {
+     "0": "hmpn",
+     "3": "rlvk",
+     "4": "sfcm",
+     "5": "mctl",
+     "6": "nvpr",
+     "9": "zxjq"
+    },
+    "Weekly_Idol": {
+     "0": "grhh",
+     "1": "plkv",
+     "2": "mvqs"
+    }
+   }
+  },
+  {
+   "id": 225288,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Michaela_Watkins",
+      0
+     ],
+     [
+      "Michaela_Watkins",
+      1
+     ],
+     [
+      "Michaela_Watkins",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "David_Oliver_Watkins",
+    "Tommy_Dewey",
+    "Michaela_Hrbková",
+    "Michaela_Watkins",
+    "Harvey_Watkins",
+    "Eric_Watkins"
+   ],
+   "retrieved": [
+    "Michaela_Hrbková",
+    "Eric_Watkins",
+    "David_Oliver_Watkins",
+    "Michaela_Watkins",
+    "Tommy_Dewey"
+   ],
+   "ids": {
+    "David_Oliver_Watkins": {
+     "0": "ggjk",
+     "1": "prsj",
+     "2": "lcsg",
+     "3": "dfkt",
+     "4": "hcwb"
+    },
+    "Eric_Watkins": {
+     "0": "kswj"
+    },
+    "Harvey_Watkins": {
+     "0": "dkwb",
+     "1": "vtth",
+     "2": "qsdv",
+     "5": "ctjg",
+     "6": "lpwt",
+     "7": "sqtv"
+    },
+    "Michaela_Hrbková": {
+     "0": "mzgz"
+    },
+    "Michaela_Watkins": {
+     "0": "dnsc",
+     "1": "lvtt",
+     "2": "mlsx"
+    },
+    "Tommy_Dewey": {
+     "0": "hkvr",
+     "1": "tfbx"
+    }
+   }
+  },
+  {
+   "id": 59707,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Nuuk",
+      0
+     ],
+     [
+      "Nuuk",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Nuuk",
+    "Nuuk_Idraetslag",
+    "Nuuk_Marathon",
+    "Nuuk_Centrum",
+    "Katuaq",
+    "Nuuk_Posse"
+   ],
+   "retrieved": [
+    "Nuuk_Idraetslag",
+    "Nuuk_Centrum",
+    "Nuuk_Marathon",
+    "Nuuk_Posse",
+    "Nuuk"
+   ],
+   "ids": {
+    "Katuaq": {
+     "0": "rrlm",
+     "1": "tjft",
+     "2": "zgbj"
+    },
+    "Nuuk": {
+     "0": "kgxc",
+     "1": "bjnx",
+     "2": "pjqf",
+     "3": "vczr",
+     "4": "flwq",
+     "5": "zqrw",
+     "8": "spmn",
+     "9": "hkjf",
+     "10": "dptn",
+     "11": "tbsr",
+     "12": "cwcc",
+     "13": "nfft",
+     "16": "zqzx"
+    },
+    "Nuuk_Centrum": {
+     "0": "rbkp",
+     "1": "nkhx",
+     "2": "zqhd"
+    },
+    "Nuuk_Idraetslag": {
+     "0": "jsvp",
+     "1": "bbqr"
+    },
+    "Nuuk_Marathon": {
+     "0": "hkjg",
+     "1": "wwnc"
+    },
+    "Nuuk_Posse": {
+     "0": "rfzp",
+     "1": "jvtd",
+     "2": "cfhw",
+     "5": "vgvb",
+     "6": "dwqz",
+     "7": "tpfb",
+     "8": "qzvt",
+     "11": "rlxg",
+     "13": "wknn"
+    }
+   }
+  },
+  {
+   "id": 126823,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "French_Indochina",
+      0
+     ],
+     [
+      "French_Indochina",
+      9
+     ],
+     [
+      "French_Indochina",
+      16
+     ]
+    ]
+   ],
+   "controlled": [
+    "French_Indochina",
+    "Indochine",
+    "Insulindia",
+    "French_Protectorate_of_Laos",
+    "Indochina",
+    "Order_of_battle_for_the_Japanese_invasion_of_French_Indochina"
+   ],
+   "retrieved": [
+    "Insulindia",
+    "Indochine",
+    "French_Protectorate_of_Laos",
+    "Order_of_battle_for_the_Japanese_invasion_of_French_Indochina",
+    "French_Indochina"
+   ],
+   "ids": {
+    "French_Indochina": {
+     "0": "hbsx",
+     "3": "nrlw",
+     "4": "hnkz",
+     "5": "lkmw",
+     "6": "nlbr",
+     "9": "hhhk",
+     "10": "hjfh",
+     "11": "bkvw",
+     "14": "vxlp",
+     "15": "mkcd",
+     "16": "xsks"
+    },
+    "French_Protectorate_of_Laos": {
+     "0": "vhzs",
+     "1": "lbvs",
+     "2": "tlfn",
+     "3": "zwvt"
+    },
+    "Indochina": {
+     "0": "sfjq",
+     "1": "vgdc",
+     "2": "vfmd",
+     "3": "rxqv"
+    },
+    "Indochine": {
+     "0": "gwfv",
+     "3": "kspx",
+     "5": "ldhx",
+     "7": "wjvs",
+     "9": "pzjj"
+    },
+    "Insulindia": {
+     "0": "trcq",
+     "1": "grzw",
+     "4": "dxwh",
+     "5": "tcjc"
+    },
+    "Order_of_battle_for_the_Japanese_invasion_of_French_Indochina": {
+     "0": "fpng"
+    }
+   }
+  },
+  {
+   "id": 166487,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Roswell_-LRB-TV_series-RRB-",
+      0
+     ],
+     [
+      "Roswell_-LRB-TV_series-RRB-",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Minority_Report_-LRB-TV_series-RRB-",
+    "Almost_Human_-LRB-TV_series-RRB-",
+    "Roswell_High",
+    "John_Doe_-LRB-TV_series-RRB-",
+    "Roswell_-LRB-TV_series-RRB-",
+    "Max_Evans_-LRB-Roswell-RRB-"
+   ],
+   "retrieved": [
+    "Max_Evans_-LRB-Roswell-RRB-",
+    "Roswell_High",
+    "John_Doe_-LRB-TV_series-RRB-",
+    "Minority_Report_-LRB-TV_series-RRB-",
+    "Roswell_-LRB-TV_series-RRB-"
+   ],
+   "ids": {
+    "Almost_Human_-LRB-TV_series-RRB-": {
+     "0": "mxtm",
+     "1": "frmq",
+     "2": "zdvm",
+     "3": "lmms",
+     "4": "fwns"
+    },
+    "John_Doe_-LRB-TV_series-RRB-": {
+     "0": "gzgw"
+    },
+    "Max_Evans_-LRB-Roswell-RRB-": {
+     "0": "knfn",
+     "1": "dmwf",
+     "4": "tnmv"
+    },
+    "Minority_Report_-LRB-TV_series-RRB-": {
+     "0": "tjsq",
+     "1": "ftvv",
+     "2": "hbfc",
+     "3": "hprt",
+     "6": "hrxw",
+     "7": "pvmj"
+    },
+    "Roswell_-LRB-TV_series-RRB-": {
+     "0": "cdhn",
+     "1": "rwbv",
+     "2": "vrmv",
+     "5": "bsxt"
+    },
+    "Roswell_High": {
+     "0": "mbcx",
+     "1": "hcvt",
+     "2": "mndn"
+    }
+   }
+  },
+  {
+   "id": 127118,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "A_View_to_a_Kill",
+      0
+     ],
+     [
+      "A_View_to_a_Kill",
+      6
+     ]
+    ]
+   ],
+   "controlled": [
+    "A_View_to_a_Kill",
+    "John_Glen_-LRB-director-RRB-",
+    "A_View_to_a_Kill_-LRB-disambiguation-RRB-",
+    "Licence_to_Kill",
+    "A_View_to_a_Kill_-LRB-soundtrack-RRB-",
+    "A_View_to_a_Kill_-LRB-video_game-RRB-"
+   ],
+   "retrieved": [
+    "Licence_to_Kill",
+    "A_View_to_a_Kill",
+    "A_View_to_a_Kill_-LRB-disambiguation-RRB-",
+    "A_View_to_a_Kill_-LRB-video_game-RRB-",
+    "A_View_to_a_Kill_-LRB-soundtrack-RRB-"
+   ],
+   "ids": {
+    "A_View_to_a_Kill": {
+     "0": "wvzq",
+     "1": "wnpr",
+     "2": "mnwp",
+     "5": "kxqs",
+     "6": "fmfd",
+     "9": "rsmh",
+     "10": "xwxm"
+    },
+    "A_View_to_a_Kill_-LRB-disambiguation-RRB-": {
+     "0": "hjkt",
+     "3": "ftwp",
+     "6": "cpgp",
+     "8": "bxqx",
+     "10": "tvvp",
+     "12": "jgmj",
+     "14": "wwnc"
+    },
+    "A_View_to_a_Kill_-LRB-soundtrack-RRB-": {
+     "0": "pglx"
+    },
+    "A_View_to_a_Kill_-LRB-video_game-RRB-": {
+     "0": "mljp",
+     "1": "flxl",
+     "2": "qgql",
+     "3": "rjbg",
+     "4": "rghg"
+    },
+    "John_Glen_-LRB-director-RRB-": {
+     "0": "rpqs",
+     "1": "rcgn"
+    },
+    "Licence_to_Kill": {
+     "0": "lgrw",
+     "1": "vmmq",
+     "2": "lqxg",
+     "3": "kscj",
+     "4": "slxc",
+     "5": "sqbr",
+     "8": "mwbw",
+     "9": "pwqh",
+     "12": "vlhq",
+     "13": "qszq"
+    }
+   }
+  },
+  {
+   "id": 8429,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Make_It_or_Break_It",
+      8
+     ],
+     [
+      "Make_It_or_Break_It",
+      9
+     ]
+    ]
+   ],
+   "controlled": [
+    "Season_finale",
+    "Prison_Break_-LRB-season_4-RRB-",
+    "Make_It_or_Break_It",
+    "Die_Me,_Dichotomy",
+    "Introduction_to_Finality",
+    "List_of_Make_It_or_Break_It_episodes"
+   ],
+   "retrieved": [
+    "Prison_Break_-LRB-season_4-RRB-",
+    "Die_Me,_Dichotomy",
+    "List_of_Make_It_or_Break_It_episodes",
+    "Make_It_or_Break_It",
+    "Season_finale"
+   ],
+   "ids": {
+    "Die_Me,_Dichotomy": {
+     "0": "zmgz",
+     "1": "zcrt"
+    },
+    "Introduction_to_Finality": {
+     "0": "mdng",
+     "1": "pnzd",
+     "2": "kkln"
+    },
+    "List_of_Make_It_or_Break_It_episodes": {
+     "0": "smnh",
+     "1": "hxml",
+     "2": "gttl",
+     "5": "lxgq",
+     "6": "kkgl",
+     "7": "plxr",
+     "8": "dtxw",
+     "9": "qfvx",
+     "12": "bjrk"
+    },
+    "Make_It_or_Break_It": {
+     "0": "bssk",
+     "1": "xwzm",
+     "2": "slqx",
+     "3": "mnwm",
+     "4": "wgps",
+     "5": "ldlq",
+     "6": "jcks",
+     "7": "pnbz",
+     "8": "zfsf",
+     "9": "rhnx",
+     "12": "vwqx",
+     "15": "dsnq",
+     "16": "szkv"
+    },
+    "Prison_Break_-LRB-season_4-RRB-": {
+     "0": "bslv",
+     "1": "sbjz",
+     "2": "qjrm",
+     "3": "knfn"
+    },
+    "Season_finale": {
+     "0": "rntj",
+     "1": "hbmk",
+     "4": "vlkz",
+     "5": "gmmb",
+     "8": "fzld"
+    }
+   }
+  },
+  {
+   "id": 110205,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "The_Mighty_Ducks",
+      0
+     ],
+     [
+      "The_Mighty_Ducks",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "D2-COLON-_The_Mighty_Ducks",
+    "The_Mighty_Ducks",
+    "Kerner",
+    "Avnet–Kerner_Productions",
+    "The_Mighty_Ducks_-LRB-disambiguation-RRB-",
+    "D3-COLON-_The_Mighty_Ducks"
+   ],
+   "retrieved": [
+    "The_Mighty_Ducks",
+    "Avnet–Kerner_Productions",
+    "D2-COLON-_The_Mighty_Ducks",
+    "Kerner",
+    "D3-COLON-_The_Mighty_Ducks"
+   ],
+   "ids": {
+    "Avnet–Kerner_Productions": {
+     "0": "tqvh"
+    },
+    "D2-COLON-_The_Mighty_Ducks": {
+     "0": "sfcw",
+     "1": "tspk",
+     "2": "hrhd"
+    },
+    "D3-COLON-_The_Mighty_Ducks": {
+     "0": "xvld",
+     "1": "jhff"
+    },
+    "Kerner": {
+     "0": "cwvz",
+     "1": "sdgs",
+     "4": "fxwc",
+     "7": "bnzg",
+     "9": "bhqj",
+     "12": "tjss",
+     "15": "qxsr",
+     "17": "mdnh",
+     "19": "bhfd",
+     "21": "zjsp",
+     "24": "mlbp",
+     "27": "tmbb",
+     "29": "wlzt",
+     "31": "rtmk",
+     "33": "qdwb",
+     "35": "wjkj",
+     "37": "lntg",
+     "39": "bfsc",
+     "42": "plqf",
+     "45": "prtw",
+     "47": "tnwx",
+     "50": "pbbd",
+     "53": "pkmj",
+     "55": "tmwg",
+     "57": "vjdn",
+     "60": "dnqj",
+     "63": "hhkl"
+    },
+    "The_Mighty_Ducks": {
+     "0": "qfrx",
+     "1": "wmdv",
+     "2": "swpz",
+     "5": "dktj",
+     "6": "qwnx",
+     "7": "nmjc"
+    },
+    "The_Mighty_Ducks_-LRB-disambiguation-RRB-": {
+     "0": "zvwq",
+     "3": "gjpz",
+     "5": "hsrd",
+     "7": "jstj",
+     "9": "wrwl",
+     "11": "pdfd",
+     "13": "qcvr"
+    }
+   }
+  },
+  {
+   "id": 215497,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Weekly_Idol",
+      0
+     ],
+     [
+      "Weekly_Idol",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Super_Idol_-LRB-Greek_TV_series-RRB-",
+    "CRM_Idol",
+    "Weekly_Idol",
+    "Greek_Idol",
+    "Singapore_Idol",
+    "Pakistan_Idol_-LRB-season_1-RRB-"
+   ],
+   "retrieved": [
+    "Singapore_Idol",
+    "Pakistan_Idol_-LRB-season_1-RRB-",
+    "Weekly_Idol",
+    "Greek_Idol",
+    "CRM_Idol"
+   ],
+   "ids": {
+    "CRM_Idol": {
+     "0": "fqhx",
+     "1": "bvrk"
+    },
+    "Greek_Idol": {
+     "0": "zgxd",
+     "1": "gqkc",
+     "2": "gpfp",
+     "3": "xkbf",
+     "4": "rzts",
+     "7": "pxgn",
+     "8": "pjff",
+     "11": "hrcz",
+     "12": "xknp",
+     "13": "dvhh",
+     "14": "kfnm"
+    },
+    "Pakistan_Idol_-LRB-season_1-RRB-": {
+     "0": "fqfw",
+     "1": "qvnr",
+     "2": "xlfz",
+     "3": "wjsx",
+     "6": "gjkx",
+     "7": "cjjg"
+    },
+    "Singapore_Idol": {
+     "0": "hxrd",
+     "1": "ghbp",
+     "4": "kzlp",
+     "5": "tpnb",
+     "8": "crdc",
+     "9": "swbj",
+     "10": "tjwn",
+     "11": "gzbq",
+     "12": "btms",
+     "13": "pjfr"
+    },
+    "Super_Idol_-LRB-Greek_TV_series-RRB-": {
+     "0": "jhgn",
+     "1": "rpnv",
+     "2": "djpn",
+     "5": "brzw",
+     "6": "gfhv"
+    },
+    "Weekly_Idol": {
+     "0": "cjxt",
+     "1": "spbr",
+     "2": "wglm"
+    }
+   }
+  },
+  {
+   "id": 85766,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Henry_VIII_-LRB-TV_serial-RRB-",
+      8
+     ],
+     [
+      "Sean_Bean",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Henry_VIII_-LRB-TV_serial-RRB-",
+    "Henry_VIII_and_His_Six_Wives_-LRB-TV_Mini-Series-RRB-",
+    "Henry_VIII_and_His_Six_Wives",
+    "Nanhi",
+    "The_Six_Wives_of_Henry_VIII",
+    "Sean_Bean"
+   ],
+   "retrieved": [
+    "The_Six_Wives_of_Henry_VIII",
+    "Nanhi",
+    "Henry_VIII_and_His_Six_Wives",
+    "Henry_VIII_and_His_Six_Wives_-LRB-TV_Mini-Series-RRB-",
+    "Henry_VIII_-LRB-TV_serial-RRB-"
+   ],
+   "ids": {
+    "Henry_VIII_-LRB-TV_serial-RRB-": {
+     "0": "rstz",
+     "1": "bjsp",
+     "2": "scmr",
+     "5": "clhn",
+     "6": "qvsc",
+     "7": "prkw",
+     "8": "bfwj"
+    },
+    "Henry_VIII_and_His_Six_Wives": {
+     "0": "qrlm",
+     "1": "fvtd",
+     "2": "krbq",
+     "3": "hpsw"
+    },
+    "Henry_VIII_and_His_Six_Wives_-LRB-TV_Mini-Series-RRB-": {
+     "0": "ptln",
+     "3": "qjln"
+    },
+    "Nanhi": {
+     "0": "zcfd",
+     "1": "bjzj",
+     "2": "cthr",
+     "3": "bkjl",
+     "6": "vgrc",
+     "7": "zrln",
+     "8": "qvmw",
+     "9": "lmnc",
+     "12": "rjwm"
+    },
+    "Sean_Bean": {
+     "0": "wqbc",
+     "1": "gtzb",
+     "2": "jqnf",
+     "3": "pgpl",
+     "4": "pkzv",
+     "7": "gjbz",
+     "8": "pqtz",
+     "9": "ccqv",
+     "10": "drcv"
+    },
+    "The_Six_Wives_of_Henry_VIII": {
+     "0": "dlmr",
+     "2": "ggmv",
+     "4": "ldsm",
+     "6": "dwqh",
+     "8": "rknl",
+     "10": "mlhd",
+     "12": "pmms",
+     "14": "nspr",
+     "16": "hfmn"
+    }
+   }
+  },
+  {
+   "id": 21204,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Luis_Fonsi",
+      0
+     ],
+     [
+      "Stage_name",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Stage_name",
+    "Luis_Fonsi_discography",
+    "Tu_amor_-LRB-Luis_Fonsi_song-RRB-",
+    "8_-LRB-Luis_Fonsi_album-RRB-",
+    "Remixes_-LRB-Luis_Fonsi_album-RRB-",
+    "Luis_Fonsi"
+   ],
+   "retrieved": [
+    "Remixes_-LRB-Luis_Fonsi_album-RRB-",
+    "Tu_amor_-LRB-Luis_Fonsi_song-RRB-",
+    "8_-LRB-Luis_Fonsi_album-RRB-",
+    "Luis_Fonsi_discography",
+    "Luis_Fonsi"
+   ],
+   "ids": {
+    "8_-LRB-Luis_Fonsi_album-RRB-": {
+     "0": "xxbz",
+     "1": "jscb",
+     "2": "ccsb"
+    },
+    "Luis_Fonsi": {
+     "0": "prnq"
+    },
+    "Luis_Fonsi_discography": {
+     "0": "pdsn"
+    },
+    "Remixes_-LRB-Luis_Fonsi_album-RRB-": {
+     "0": "gwrc"
+    },
+    "Stage_name": {
+     "0": "pqrz"
+    },
+    "Tu_amor_-LRB-Luis_Fonsi_song-RRB-": {
+     "0": "wlzz",
+     "1": "fblw",
+     "2": "zsdc",
+     "3": "tnsg",
+     "4": "ckdz",
+     "5": "bmfj"
+    }
+   }
+  },
+  {
+   "id": 13312,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "At_Close_Range",
+      0
+     ],
+     [
+      "Sean_Penn",
+      5
+     ],
+     [
+      "State_of_Grace_-LRB-film-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Dead_Man_Walking_-LRB-film-RRB-",
+    "The_Indian_Runner",
+    "Sean_Penn",
+    "State_of_Grace_-LRB-film-RRB-",
+    "Arthur_Penn",
+    "At_Close_Range"
+   ],
+   "retrieved": [
+    "Dead_Man_Walking_-LRB-film-RRB-",
+    "Bad_Boys_-LRB-1983_film-RRB-",
+    "At_Close_Range",
+    "The_Indian_Runner",
+    "Arthur_Penn"
+   ],
+   "ids": {
+    "Arthur_Penn": {
+     "0": "ghzj",
+     "1": "zcnl",
+     "2": "xgfz",
+     "5": "vdrx",
+     "6": "bnjl"
+    },
+    "At_Close_Range": {
+     "0": "smzt",
+     "1": "hshm",
+     "4": "bzcf"
+    },
+    "Bad_Boys_-LRB-1983_film-RRB-": {
+     "0": "kvqc",
+     "1": "tbbx",
+     "2": "snws"
+    },
+    "Dead_Man_Walking_-LRB-film-RRB-": {
+     "0": "pmzw",
+     "1": "scbq"
+    },
+    "Sean_Penn": {
+     "0": "mpwp",
+     "1": "wxzx",
+     "4": "clfh",
+     "5": "bpzt",
+     "6": "xghs",
+     "7": "wzbz",
+     "8": "qrmc",
+     "11": "qlzh",
+     "12": "fpwh",
+     "13": "pnhd",
+     "16": "szcm",
+     "17": "tctx",
+     "18": "ndkm"
+    },
+    "State_of_Grace_-LRB-film-RRB-": {
+     "0": "cjtn",
+     "1": "xpmw",
+     "4": "cfkx",
+     "5": "fpvz"
+    },
+    "The_Indian_Runner": {
+     "0": "pxvw",
+     "1": "clgw"
+    }
+   }
+  },
+  {
+   "id": 58178,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Moonlight_-LRB-2016_film-RRB-",
+      6
+     ],
+     [
+      "Telluride_Film_Festival",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Moonlight_-LRB-2002_film-RRB-",
+    "Moonlight_Over_Baler",
+    "Moonlight_Serenade_-LRB-1997_film-RRB-",
+    "Escanaba_in_da_Moonlight",
+    "Telluride_Film_Festival",
+    "Moonlight_-LRB-2016_film-RRB-"
+   ],
+   "retrieved": [
+    "Escanaba_in_da_Moonlight",
+    "Moonlight_Over_Baler",
+    "Moonlight_-LRB-2016_film-RRB-",
+    "Moonlight_Serenade_-LRB-1997_film-RRB-",
+    "Moonlight_-LRB-2002_film-RRB-"
+   ],
+   "ids": {
+    "Escanaba_in_da_Moonlight": {
+     "0": "jdmt",
+     "1": "hrqf",
+     "2": "pkgx"
+    },
+    "Moonlight_-LRB-2002_film-RRB-": {
+     "0": "shdk",
+     "1": "cspb"
+    },
+    "Moonlight_-LRB-2016_film-RRB-": {
+     "0": "vfgd",
+     "1": "tchs",
+     "4": "bnrw",
+     "5": "skcb",
+     "6": "mfhz",
+     "7": "sgtn",
+     "10": "sxgm",
+     "11": "sbzt",
+     "12": "vsrf",
+     "15": "wgqz",
+     "16": "qbfc"
+    },
+    "Moonlight_Over_Baler": {
+     "0": "zcvm",
+     "1": "hgwl",
+     "4": "twmx",
+     "7": "qkcj"
+    },
+    "Moonlight_Serenade_-LRB-1997_film-RRB-": {
+     "0": "kpmp",
+     "1": "prtp"
+    },
+    "Telluride_Film_Festival": {
+     "0": "zlhl"
+    }
+   }
+  },
+  {
+   "id": 79322,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Bolt_-LRB-2008_film-RRB-",
+      0
+     ],
+     [
+      "Byron_Howard",
+      1
+     ]
+    ],
+    [
+     [
+      "Byron_Howard",
+      2
+     ],
+     [
+      "Zootopia",
+      0
+     ],
+     [
+      "Zootopia",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "A_Prince_of_Lovers",
+    "Case_Closed_-LRB-film-RRB-",
+    "Bolt_-LRB-2008_film-RRB-",
+    "Byron_Howard",
+    "Armored_Command",
+    "Zootopia"
+   ],
+   "retrieved": [
+    "Case_Closed_-LRB-film-RRB-",
+    "Byron_Howard",
+    "Armored_Command",
+    "Zootopia",
+    "A_Prince_of_Lovers"
+   ],
+   "ids": {
+    "A_Prince_of_Lovers": {
+     "0": "lfbb",
+     "1": "fxsq"
+    },
+    "Armored_Command": {
+     "0": "mvlv",
+     "1": "shkv",
+     "4": "vbvw",
+     "5": "bvtx"
+    },
+    "Bolt_-LRB-2008_film-RRB-": {
+     "0": "rkpq",
+     "1": "sljz",
+     "2": "jldt",
+     "3": "bstj",
+     "4": "blqh",
+     "7": "jncw",
+     "8": "rbws",
+     "11": "tsbw"
+    },
+    "Byron_Howard": {
+     "0": "snpp",
+     "1": "fmcp",
+     "2": "qxjj"
+    },
+    "Case_Closed_-LRB-film-RRB-": {
+     "0": "hpsg",
+     "1": "lwvd",
+     "2": "cnrv",
+     "3": "kccv",
+     "4": "bgrf"
+    },
+    "Zootopia": {
+     "0": "gjns",
+     "1": "jzzx",
+     "2": "jwqx",
+     "3": "bcln",
+     "6": "cgkb",
+     "7": "vtzn",
+     "8": "hqbj",
+     "9": "svnz"
+    }
+   }
+  },
+  {
+   "id": 185212,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Holly_Hunter",
+      0
+     ],
+     [
+      "Home_for_the_Holidays_-LRB-1995_film-RRB-",
+      5
+     ]
+    ]
+   ],
+   "controlled": [
+    "Home_for_the_Holidays_-LRB-1995_film-RRB-",
+    "Public_holidays_in_the_United_States_Virgin_Islands",
+    "Holly_Hunter",
+    "Home_for_the_Holidays_-LRB-Point_of_Grace_album-RRB-",
+    "Federal_holiday",
+    "Public_holidays_in_the_United_States_-LRB-disambiguation-RRB-"
+   ],
+   "retrieved": [
+    "Home_for_the_Holidays_-LRB-1995_film-RRB-",
+    "Public_holidays_in_the_United_States_-LRB-disambiguation-RRB-",
+    "Public_holidays_in_the_United_States_Virgin_Islands",
+    "Federal_holiday",
+    "Home_for_the_Holidays_-LRB-Point_of_Grace_album-RRB-"
+   ],
+   "ids": {
+    "Federal_holiday": {
+     "0": "mskg",
+     "1": "glwv",
+     "2": "cvlg",
+     "5": "drbt",
+     "8": "lzjn",
+     "10": "xjdx",
+     "12": "gffb",
+     "14": "mgxq",
+     "16": "hcbp"
+    },
+    "Holly_Hunter": {
+     "0": "btqd",
+     "1": "xxtz",
+     "2": "ldlt",
+     "5": "rtfh",
+     "6": "gmrr",
+     "7": "nglb",
+     "8": "bdvg"
+    },
+    "Home_for_the_Holidays_-LRB-1995_film-RRB-": {
+     "0": "nlxq",
+     "1": "sflf",
+     "2": "pzrm",
+     "5": "bfsn"
+    },
+    "Home_for_the_Holidays_-LRB-Point_of_Grace_album-RRB-": {
+     "0": "ftqw",
+     "1": "xnhx",
+     "2": "qwcj",
+     "3": "wfgr",
+     "4": "vzkp"
+    },
+    "Public_holidays_in_the_United_States_-LRB-disambiguation-RRB-": {
+     "0": "zqvv",
+     "3": "ghqk",
+     "5": "pxsm",
+     "7": "qfkd",
+     "9": "tbdx",
+     "11": "hwmz",
+     "13": "xqhv"
+    },
+    "Public_holidays_in_the_United_States_Virgin_Islands": {
+     "0": "wzwk"
+    }
+   }
+  },
+  {
+   "id": 94231,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Political_Animals_-LRB-miniseries-RRB-",
+      0
+     ],
+     [
+      "Sebastian_Stan",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Stan_-LRB-surname-RRB-",
+    "Sebastian_Stan",
+    "Sebastian_J.",
+    "Labyrinth_-LRB-miniseries-RRB-",
+    "Por_siempre_Joan_Sebastian",
+    "Political_Animals_-LRB-miniseries-RRB-"
+   ],
+   "retrieved": [
+    "Labyrinth_-LRB-miniseries-RRB-",
+    "Stan_-LRB-surname-RRB-",
+    "Sebastian_Stan",
+    "Por_siempre_Joan_Sebastian",
+    "Sebastian_J."
+   ],
+   "ids": {
+    "Labyrinth_-LRB-miniseries-RRB-": {
+     "0": "bnjd",
+     "1": "dcph",
+     "2": "shgx",
+     "3": "vhhw",
+     "6": "cnrh",
+     "7": "tzlk",
+     "10": "flhn",
+     "11": "cwnq",
+     "12": "xxnv"
+    },
+    "Political_Animals_-LRB-miniseries-RRB-": {
+     "0": "gpgw",
+     "1": "jcdg",
+     "2": "qlvr",
+     "3": "jxrh",
+     "4": "bbvc",
+     "7": "qsvs"
+    },
+    "Por_siempre_Joan_Sebastian": {
+     "0": "zqdr",
+     "1": "sbxg"
+    },
+    "Sebastian_J.": {
+     "0": "nmwr",
+     "2": "jswt",
+     "5": "ggtq"
+    },
+    "Sebastian_Stan": {
+     "0": "wrqb",
+     "1": "mvpm",
+     "2": "hfcr",
+     "3": "wtjg"
+    },
+    "Stan_-LRB-surname-RRB-": {
+     "0": "ssrr",
+     "1": "dqhs",
+     "4": "frtj",
+     "6": "qpmb",
+     "8": "gmck",
+     "10": "cvbw",
+     "12": "fcdc",
+     "14": "dvnd",
+     "16": "hvbs",
+     "18": "nzbd",
+     "20": "nxnj",
+     "22": "zswm",
+     "24": "bwdz",
+     "26": "rspt"
+    }
+   }
+  },
+  {
+   "id": 202461,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Gary_Oldman",
+      0
+     ],
+     [
+      "Tinker_Tailor_Soldier_Spy_-LRB-film-RRB-",
+      2
+     ]
+    ],
+    [
+     [
+      "Tinker_Tailor_Soldier_Spy_-LRB-film-RRB-",
+      2
+     ],
+     [
+      "Toby_Jones",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Tinker_Tailor_Soldier_Spy_-LRB-film-RRB-",
+    "Toby_Jones",
+    "Tinker_Tailor_Soldier_Spy_-LRB-miniseries-RRB-",
+    "Gary_Oldman",
+    "Tinker_Tailor_Soldier_Spy",
+    "TTSS"
+   ],
+   "retrieved": [
+    "Tinker_Tailor_Soldier_Spy_-LRB-film-RRB-",
+    "TTSS",
+    "Tinker_Tailor_Soldier_Spy",
+    "Tinker_Tailor_Soldier_Spy_-LRB-miniseries-RRB-",
+    "Tinker,_Tenor,_Doctor,_Spy"
+   ],
+   "ids": {
+    "Gary_Oldman": {
+     "0": "srpv",
+     "1": "rcmm",
+     "4": "vcjp",
+     "5": "mvzq",
+     "6": "pvhw",
+     "7": "kcfh",
+     "8": "tgrb",
+     "11": "wxtw",
+     "12": "dpbr",
+     "13": "zdhd",
+     "14": "hzph",
+     "15": "zkgx",
+     "16": "bllq",
+     "19": "xdrt"
+    },
+    "TTSS": {
+     "0": "kpdj",
+     "3": "dxsx",
+     "5": "hzpg",
+     "7": "zbxm",
+     "9": "kcgc",
+     "11": "pffc"
+    },
+    "Tinker,_Tenor,_Doctor,_Spy": {
+     "0": "pjvb",
+     "2": "fzfw",
+     "3": "kkcw"
+    },
+    "Tinker_Tailor_Soldier_Spy": {
+     "0": "hczb",
+     "1": "clkt",
+     "2": "xwzk"
+    },
+    "Tinker_Tailor_Soldier_Spy_-LRB-film-RRB-": {
+     "0": "ccps",
+     "1": "kmmf",
+     "2": "hbpv",
+     "5": "blqh",
+     "6": "nbrb",
+     "7": "ntxr",
+     "8": "flhj",
+     "9": "jgcf",
+     "12": "wvnh"
+    },
+    "Tinker_Tailor_Soldier_Spy_-LRB-miniseries-RRB-": {
+     "0": "rnlw",
+     "1": "wcnb",
+     "2": "gvjs",
+     "5": "bjqn",
+     "6": "dfrz"
+    },
+    "Toby_Jones": {
+     "0": "xszg",
+     "3": "gmnv",
+     "4": "wclf",
+     "5": "vhvt",
+     "8": "fpqj",
+     "9": "fswc",
+     "10": "rpkn"
+    }
+   }
+  },
+  {
+   "id": 14449,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Human_trafficking",
+      0
+     ],
+     [
+      "Sexual_slavery",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Contemporary_slavery_in_the_United_States",
+    "Sexual_slavery",
+    "Human_trafficking_in_the_Philippines",
+    "Human_trafficking",
+    "Sexual_slavery_-LRB-disambiguation-RRB-",
+    "Human_trafficking_in_Ohio"
+   ],
+   "retrieved": [
+    "Human_trafficking_in_the_Philippines",
+    "Contemporary_slavery_in_the_United_States",
+    "Sexual_slavery_-LRB-disambiguation-RRB-",
+    "Human_trafficking_in_Ohio",
+    "Siddharth_Kara"
+   ],
+   "ids": {
+    "Contemporary_slavery_in_the_United_States": {
+     "0": "xhls",
+     "1": "xvbf",
+     "2": "tkzh",
+     "3": "qqvk",
+     "4": "xxjn"
+    },
+    "Human_trafficking": {
+     "0": "zwnw",
+     "1": "slwx",
+     "2": "xbwf",
+     "3": "mmkw",
+     "4": "rjpx",
+     "7": "hkhq",
+     "8": "gkwz",
+     "9": "smzr",
+     "12": "sshw",
+     "15": "dclw",
+     "16": "jtfc"
+    },
+    "Human_trafficking_in_Ohio": {
+     "0": "wsff",
+     "1": "gfth",
+     "2": "vzzt",
+     "5": "ksqc",
+     "6": "wxrw",
+     "7": "bkxb",
+     "8": "fwzx",
+     "9": "vbpq"
+    },
+    "Human_trafficking_in_the_Philippines": {
+     "0": "lxst",
+     "2": "bnff",
+     "5": "znvs",
+     "7": "hzpd"
+    },
+    "Sexual_slavery": {
+     "0": "zdlr",
+     "1": "lbhr",
+     "2": "mckp",
+     "3": "gdbj",
+     "6": "czzm",
+     "7": "gdcx"
+    },
+    "Sexual_slavery_-LRB-disambiguation-RRB-": {
+     "0": "mqmj",
+     "3": "lmxp",
+     "5": "kssq",
+     "7": "pbsb",
+     "9": "pdsg"
+    },
+    "Siddharth_Kara": {
+     "0": "vfnr",
+     "1": "kxww",
+     "2": "zgrk"
+    }
+   }
+  },
+  {
+   "id": 85172,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Alan_Metter",
+      1
+     ],
+     [
+      "Billboard_Dad",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Billboard_Dad",
+    "I_Am_a_Dad",
+    "Dad_Loves_His_Work",
+    "Dad_Man_Cat",
+    "Man_Hunt_-LRB-Dad's_Army-RRB-",
+    "Alan_Metter"
+   ],
+   "retrieved": [
+    "Dad_Loves_His_Work",
+    "Dad_Man_Cat",
+    "Billboard_Dad",
+    "I_Am_a_Dad",
+    "Man_Hunt_-LRB-Dad's_Army-RRB-"
+   ],
+   "ids": {
+    "Alan_Metter": {
+     "0": "wlnk",
+     "1": "nkbh"
+    },
+    "Billboard_Dad": {
+     "0": "vwnm",
+     "1": "nkps"
+    },
+    "Dad_Loves_His_Work": {
+     "0": "gnlr",
+     "1": "jkgc",
+     "2": "rptw"
+    },
+    "Dad_Man_Cat": {
+     "0": "gdbp",
+     "1": "bsvr"
+    },
+    "I_Am_a_Dad": {
+     "0": "xdbx",
+     "1": "xhln",
+     "2": "vgbn"
+    },
+    "Man_Hunt_-LRB-Dad's_Army-RRB-": {
+     "0": "fmxj"
+    }
+   }
+  },
+  {
+   "id": 184073,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Kenneth_Lonergan",
+      0
+     ],
+     [
+      "Pacific_Rim_-LRB-film-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Arthur_Lonergan",
+    "Lobby_Hero",
+    "Lonergan_-LRB-surname-RRB-",
+    "Kenneth_Lonergan",
+    "Pacific_Rim_-LRB-film-RRB-",
+    "Jennifer_Lonergan"
+   ],
+   "retrieved": [
+    "Arthur_Lonergan",
+    "Kenneth_Lonergan",
+    "Lonergan_-LRB-surname-RRB-",
+    "Jennifer_Lonergan",
+    "Lobby_Hero"
+   ],
+   "ids": {
+    "Arthur_Lonergan": {
+     "0": "gqtw",
+     "1": "qtwd",
+     "2": "lwlc"
+    },
+    "Jennifer_Lonergan": {
+     "0": "wcrs",
+     "1": "xnrd",
+     "2": "xwrb"
+    },
+    "Kenneth_Lonergan": {
+     "0": "fnhl",
+     "1": "qgpx",
+     "2": "rwrr",
+     "3": "cwxt"
+    },
+    "Lobby_Hero": {
+     "0": "dcmn",
+     "1": "sgnv"
+    },
+    "Lonergan_-LRB-surname-RRB-": {
+     "0": "rxqt",
+     "1": "fqcb",
+     "4": "lctf",
+     "6": "ltkf",
+     "8": "wjph",
+     "10": "jzgn",
+     "12": "lfsw",
+     "14": "jrwv",
+     "16": "mgds",
+     "18": "fktv",
+     "20": "fgtb",
+     "22": "gtsq",
+     "24": "vdfs",
+     "26": "wvbw",
+     "28": "jnnk",
+     "30": "cpxc",
+     "32": "thnd",
+     "34": "mpnb",
+     "36": "tbgs",
+     "38": "zbbd"
+    },
+    "Pacific_Rim_-LRB-film-RRB-": {
+     "0": "pqdb",
+     "1": "qrlv",
+     "4": "mjct",
+     "5": "csvl",
+     "6": "lrwz",
+     "9": "hbxj",
+     "10": "vcjz",
+     "11": "lmxq",
+     "12": "pwrb",
+     "13": "jssh",
+     "16": "dbhw"
+    }
+   }
+  },
+  {
+   "id": 194344,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Broken_-LRB-EP-RRB-",
+      0
+     ],
+     [
+      "Happiness_in_Slavery",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Happiness_-LRB-Elliott_Smith_song-RRB-",
+    "Happiness_in_Slavery",
+    "Broken_-LRB-EP-RRB-",
+    "Pursuit_of_Happiness_-LRB-song-RRB-",
+    "The_Pursuit_of_Happiness_-LRB-band-RRB-",
+    "Happiness_-LRB-Arashi_song-RRB-"
+   ],
+   "retrieved": [
+    "Happiness_-LRB-Elliott_Smith_song-RRB-",
+    "Happiness_-LRB-Arashi_song-RRB-",
+    "Happiness_in_Slavery",
+    "The_Pursuit_of_Happiness_-LRB-band-RRB-",
+    "Pursuit_of_Happiness_-LRB-song-RRB-"
+   ],
+   "ids": {
+    "Broken_-LRB-EP-RRB-": {
+     "0": "tmms",
+     "1": "rmnb",
+     "2": "xxth",
+     "5": "lwkv",
+     "6": "ntdr",
+     "7": "bhgv",
+     "8": "tlhg"
+    },
+    "Happiness_-LRB-Arashi_song-RRB-": {
+     "0": "jgxn",
+     "1": "jmcd",
+     "2": "sdfz"
+    },
+    "Happiness_-LRB-Elliott_Smith_song-RRB-": {
+     "0": "jhgw",
+     "1": "ksnl",
+     "2": "qkxh"
+    },
+    "Happiness_in_Slavery": {
+     "0": "hfpk",
+     "1": "ntks",
+     "2": "xqjr",
+     "5": "hplx",
+     "6": "fkqz",
+     "9": "lpwb"
+    },
+    "Pursuit_of_Happiness_-LRB-song-RRB-": {
+     "0": "tpdd",
+     "1": "tdbn"
+    },
+    "The_Pursuit_of_Happiness_-LRB-band-RRB-": {
+     "0": "zqgs"
+    }
+   }
+  },
+  {
+   "id": 34034,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Byron_Howard",
+      1
+     ],
+     [
+      "Zootopia",
+      0
+     ],
+     [
+      "Zootopia",
+      2
+     ]
+    ],
+    [
+     [
+      "Byron_Howard",
+      2
+     ],
+     [
+      "Zootopia",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "List_of_accolades_received_by_Zootopia",
+    "Jill_Stein",
+    "Zootopia",
+    "Jill_Stein_presidential_campaign,_2016",
+    "List_of_Jill_Stein_presidential_campaign_endorsements,_2016",
+    "Byron_Howard"
+   ],
+   "retrieved": [
+    "Zootopia",
+    "List_of_accolades_received_by_Zootopia",
+    "List_of_Jill_Stein_presidential_campaign_endorsements,_2016",
+    "Jill_Stein",
+    "Byron_Howard"
+   ],
+   "ids": {
+    "Byron_Howard": {
+     "0": "bczp",
+     "1": "jvfq",
+     "2": "mpmj"
+    },
+    "Jill_Stein": {
+     "0": "pnbh",
+     "1": "thqd",
+     "2": "xzln"
+    },
+    "Jill_Stein_presidential_campaign,_2016": {
+     "0": "rbbd",
+     "1": "mlnb",
+     "2": "zgfw",
+     "5": "scwg",
+     "6": "txkh",
+     "9": "cmwk",
+     "10": "vpdt",
+     "13": "gzrk"
+    },
+    "List_of_Jill_Stein_presidential_campaign_endorsements,_2016": {
+     "0": "vgsb"
+    },
+    "List_of_accolades_received_by_Zootopia": {
+     "0": "gslc",
+     "1": "qfwp",
+     "2": "kjqt",
+     "3": "nfwq",
+     "4": "rpqr",
+     "5": "zdrb"
+    },
+    "Zootopia": {
+     "0": "bmpz",
+     "1": "lgxt",
+     "2": "bspl",
+     "3": "rxjf",
+     "6": "gknd",
+     "7": "whsj",
+     "8": "bnpl",
+     "9": "hfhk"
+    }
+   }
+  },
+  {
+   "id": 55398,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Nicholas_Brody",
+      1
+     ],
+     [
+      "Showtime_-LRB-TV_network-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Pilot_-LRB-Homeland-RRB-",
+    "Basic_programming",
+    "Nicholas_Brody",
+    "Showtime_-LRB-TV_network-RRB-",
+    "Jane_Brody",
+    "Brody,_Zielona_Góra_County"
+   ],
+   "retrieved": [
+    "Nicholas_Brody",
+    "Basic_programming",
+    "Jane_Brody",
+    "Brody,_Zielona_Góra_County",
+    "Pilot_-LRB-Homeland-RRB-"
+   ],
+   "ids": {
+    "Basic_programming": {
+     "0": "qdzg",
+     "3": "nwdx",
+     "5": "pkns",
+     "7": "vmkv"
+    },
+    "Brody,_Zielona_Góra_County": {
+     "0": "xdzm",
+     "1": "kgxm",
+     "4": "lhzd",
+     "7": "nkzp"
+    },
+    "Jane_Brody": {
+     "0": "ptkl",
+     "1": "fcrz"
+    },
+    "Nicholas_Brody": {
+     "0": "kphf",
+     "1": "mffw",
+     "2": "jkvv",
+     "3": "vgfp",
+     "4": "tltg",
+     "5": "llsv",
+     "6": "jcpr"
+    },
+    "Pilot_-LRB-Homeland-RRB-": {
+     "0": "wgnt",
+     "1": "qxgg",
+     "4": "wvcv",
+     "5": "hdjk",
+     "8": "ldst"
+    },
+    "Showtime_-LRB-TV_network-RRB-": {
+     "0": "vvms",
+     "1": "zzlj",
+     "4": "xfdb",
+     "5": "pzpx",
+     "6": "drcs"
+    }
+   }
+  },
+  {
+   "id": 13362,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Sophia_Bush",
+      2
+     ],
+     [
+      "The_Narrows_-LRB-film-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Sophia_Fowler_Gallaudet",
+    "Sophia_Wayne_Capwell",
+    "Anna_Sophia_Folch",
+    "Sophia_Bush",
+    "The_Narrows_-LRB-film-RRB-",
+    "Sophia_Kiely"
+   ],
+   "retrieved": [
+    "Sophia_Kiely",
+    "Anna_Sophia_Folch",
+    "Sophia_Bush",
+    "Sophia_Wayne_Capwell",
+    "The_Narrows_-LRB-film-RRB-"
+   ],
+   "ids": {
+    "Anna_Sophia_Folch": {
+     "0": "lpnl",
+     "1": "dbth"
+    },
+    "Sophia_Bush": {
+     "0": "ncqv",
+     "1": "tpvw",
+     "2": "kjrp",
+     "3": "wrxp"
+    },
+    "Sophia_Fowler_Gallaudet": {
+     "0": "phzf",
+     "1": "pqmz",
+     "2": "ktdw"
+    },
+    "Sophia_Kiely": {
+     "0": "kpwr",
+     "1": "crqv"
+    },
+    "Sophia_Wayne_Capwell": {
+     "0": "xxpn",
+     "1": "xdpk",
+     "2": "gjms"
+    },
+    "The_Narrows_-LRB-film-RRB-": {
+     "0": "vmfl"
+    }
+   }
+  },
+  {
+   "id": 103872,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Arthur_Jeffrey_Dempster",
+      0
+     ],
+     [
+      "Uranium-235",
+      6
+     ]
+    ]
+   ],
+   "controlled": [
+    "Isotopes_of_uranium",
+    "Uranium",
+    "Natural_uranium",
+    "Uranium-238",
+    "Arthur_Jeffrey_Dempster",
+    "Uranium-235"
+   ],
+   "retrieved": [
+    "Isotopes_of_uranium",
+    "Uranium",
+    "Uranium-235",
+    "Uranium-238",
+    "Natural_uranium"
+   ],
+   "ids": {
+    "Arthur_Jeffrey_Dempster": {
+     "0": "pprj"
+    },
+    "Isotopes_of_uranium": {
+     "0": "qscm",
+     "1": "gxsq",
+     "2": "qhpp",
+     "5": "lxcz",
+     "6": "lpjr",
+     "9": "tcxd",
+     "10": "lrkx",
+     "11": "svvf",
+     "12": "mqdr",
+     "15": "ptrh",
+     "16": "flvf"
+    },
+    "Natural_uranium": {
+     "0": "wsvr",
+     "1": "lfmp",
+     "2": "nkqr",
+     "5": "hgck",
+     "6": "tqnn",
+     "7": "clpk",
+     "10": "xfxt",
+     "11": "spks",
+     "12": "bnzz",
+     "15": "lkxp",
+     "16": "dvtk",
+     "17": "lnbl",
+     "20": "kbzh",
+     "21": "clkx",
+     "22": "txps"
+    },
+    "Uranium": {
+     "0": "hkxw",
+     "1": "rvwj",
+     "2": "rnhm",
+     "3": "xvqb",
+     "4": "vzrs",
+     "5": "bffj",
+     "6": "hqwx",
+     "7": "bhrp",
+     "10": "knxt",
+     "11": "lhfc",
+     "12": "ctmf",
+     "15": "nvzq",
+     "16": "tdcw",
+     "17": "zxln",
+     "18": "sgnh",
+     "19": "zrlj",
+     "20": "pcwj",
+     "21": "sdfm",
+     "22": "schd",
+     "23": "wtbj",
+     "24": "vdrb",
+     "25": "bvqv",
+     "26": "xzdz",
+     "29": "jntz",
+     "30": "cvkd",
+     "31": "kqsv",
+     "32": "qfkn",
+     "33": "mzjl",
+     "34": "dpnn"
+    },
+    "Uranium-235": {
+     "0": "bqff",
+     "1": "fhnp",
+     "2": "nqzg",
+     "5": "nhrc",
+     "6": "gvxk",
+     "7": "njlk",
+     "8": "sdwz",
+     "10": "bznm"
+    },
+    "Uranium-238": {
+     "0": "tnzc",
+     "1": "ztdp",
+     "2": "mfql",
+     "3": "xzkc",
+     "4": "nnpz",
+     "7": "kpwg",
+     "9": "xjsx",
+     "10": "lqvl"
+    }
+   }
+  },
+  {
+   "id": 227356,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Food_Network",
+      0
+     ],
+     [
+      "Giada_at_Home",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Food_Network",
+    "Giada",
+    "Giada_-LRB-disambiguation-RRB-",
+    "Giada_De_Laurentiis",
+    "Giada_at_Home",
+    "TotalTV"
+   ],
+   "retrieved": [
+    "TotalTV",
+    "Giada_at_Home",
+    "Giada",
+    "Giada_De_Laurentiis",
+    "Giada_-LRB-disambiguation-RRB-"
+   ],
+   "ids": {
+    "Food_Network": {
+     "0": "nllg",
+     "1": "ccqc",
+     "2": "dxzb",
+     "5": "cjwd",
+     "8": "vjdf"
+    },
+    "Giada": {
+     "0": "whsb"
+    },
+    "Giada_-LRB-disambiguation-RRB-": {
+     "0": "njtn",
+     "2": "kfxp",
+     "4": "gdtg",
+     "6": "xpvn"
+    },
+    "Giada_De_Laurentiis": {
+     "0": "rqkb",
+     "1": "kztb",
+     "2": "hpcn",
+     "3": "zhwm"
+    },
+    "Giada_at_Home": {
+     "0": "tklz",
+     "1": "nbtt",
+     "4": "lbpl",
+     "7": "tncf",
+     "8": "nlrs",
+     "11": "rrns"
+    },
+    "TotalTV": {
+     "0": "qrvl",
+     "1": "wrmv",
+     "4": "tvts",
+     "5": "xvvx",
+     "6": "rzqf"
+    }
+   }
+  },
+  {
+   "id": 89229,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Ashton_Kutcher",
+      8
+     ],
+     [
+      "What_Happens_in_Vegas",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "List_of_awards_and_nominations_received_by_Cameron_Diaz",
+    "What_Happens_in_Vegas",
+    "List_of_awards_and_nominations_received_by_Ashton_Kutcher",
+    "Kutcher",
+    "Vanilla_Sky",
+    "Ashton_Kutcher"
+   ],
+   "retrieved": [
+    "List_of_awards_and_nominations_received_by_Ashton_Kutcher",
+    "What_Happens_in_Vegas",
+    "Ashton_Kutcher",
+    "Kutcher",
+    "List_of_awards_and_nominations_received_by_Cameron_Diaz"
+   ],
+   "ids": {
+    "Ashton_Kutcher": {
+     "0": "mfhf",
+     "1": "cbsj",
+     "2": "gtpr",
+     "3": "tjwp",
+     "4": "psgq",
+     "5": "rckv",
+     "8": "clgg",
+     "9": "vczj",
+     "10": "rrvm"
+    },
+    "Kutcher": {
+     "0": "pxjw",
+     "3": "nplf",
+     "5": "cbdw",
+     "7": "xzpc",
+     "9": "jhmv"
+    },
+    "List_of_awards_and_nominations_received_by_Ashton_Kutcher": {
+     "0": "rvdl"
+    },
+    "List_of_awards_and_nominations_received_by_Cameron_Diaz": {
+     "0": "ffjp"
+    },
+    "Vanilla_Sky": {
+     "0": "jzcg",
+     "1": "njdf",
+     "2": "ccsp",
+     "5": "cfjj",
+     "6": "pmqs",
+     "7": "hzlh",
+     "8": "jtqt"
+    },
+    "What_Happens_in_Vegas": {
+     "0": "ngns",
+     "1": "ntkf"
+    }
+   }
+  },
+  {
+   "id": 92505,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Arthur_Jeffrey_Dempster",
+      0
+     ],
+     [
+      "Uranium-235",
+      6
+     ]
+    ]
+   ],
+   "controlled": [
+    "Uranium-235",
+    "Plutonium-239",
+    "Uranium-238",
+    "Arthur_Jeffrey_Dempster",
+    "Natural_uranium",
+    "Becquerelite"
+   ],
+   "retrieved": [
+    "Natural_uranium",
+    "Becquerelite",
+    "Plutonium-239",
+    "Uranium-235",
+    "Uranium-238"
+   ],
+   "ids": {
+    "Arthur_Jeffrey_Dempster": {
+     "0": "zjqj"
+    },
+    "Becquerelite": {
+     "0": "bgsc",
+     "1": "dmjx",
+     "2": "glrx",
+     "5": "hfwn",
+     "6": "kjgb",
+     "9": "zkfq"
+    },
+    "Natural_uranium": {
+     "0": "ckfv",
+     "1": "xjjd",
+     "2": "dwkj",
+     "5": "mkgt",
+     "6": "gxgm",
+     "7": "dkwr",
+     "10": "xxvz",
+     "11": "dmpq",
+     "12": "tpdj",
+     "15": "tmqv",
+     "16": "brrk",
+     "17": "qmlw",
+     "20": "jlmh",
+     "21": "xcxd",
+     "22": "qgwl"
+    },
+    "Plutonium-239": {
+     "0": "tsvd",
+     "1": "xxwk",
+     "2": "bhbk",
+     "3": "vmld"
+    },
+    "Uranium-235": {
+     "0": "gfdz",
+     "1": "kpdd",
+     "2": "bfts",
+     "5": "jhxp",
+     "6": "bljv",
+     "7": "gfsr",
+     "8": "fjlk",
+     "10": "bmkq"
+    },
+    "Uranium-238": {
+     "0": "sxrb",
+     "1": "vsgq",
+     "2": "mwqc",
+     "3": "pgkp",
+     "4": "lbqr",
+     "7": "mblb",
+     "9": "krtp",
+     "10": "fxdc"
+    }
+   }
+  },
+  {
+   "id": 204653,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Rio_-LRB-2011_film-RRB-",
+      20
+     ],
+     [
+      "Rio_2",
+      0
+     ],
+     [
+      "Rio_2",
+      1
+     ],
+     [
+      "Rio_2",
+      3
+     ]
+    ]
+   ],
+   "controlled": [
+    "Rio_Rita_-LRB-1942_film-RRB-",
+    "Rio_Rita_-LRB-1929_film-RRB-",
+    "Stefanie_in_Rio",
+    "Show_Girl_-LRB-1928_film-RRB-",
+    "Rio_2",
+    "Rio_-LRB-2011_film-RRB-"
+   ],
+   "retrieved": [
+    "Rio_2",
+    "Show_Girl_-LRB-1928_film-RRB-",
+    "Stefanie_in_Rio",
+    "Rio_Rita_-LRB-1942_film-RRB-",
+    "Rio_Rita_-LRB-1929_film-RRB-"
+   ],
+   "ids": {
+    "Rio_-LRB-2011_film-RRB-": {
+     "0": "qcmk",
+     "1": "kbxn",
+     "2": "xcsc",
+     "3": "xtcf",
+     "4": "wzdt",
+     "5": "whqr",
+     "8": "qvqj",
+     "9": "kfqn",
+     "10": "cscf",
+     "11": "xnxd",
+     "12": "qzfm",
+     "15": "xfvx",
+     "16": "fzpw",
+     "17": "xjlv",
+     "18": "dqfl",
+     "19": "wjmq",
+     "20": "dmdm"
+    },
+    "Rio_2": {
+     "0": "dtvm",
+     "1": "rtrk",
+     "2": "mvdx",
+     "3": "jfzw"
+    },
+    "Rio_Rita_-LRB-1929_film-RRB-": {
+     "0": "wwpp",
+     "1": "pfrp",
+     "2": "txlk",
+     "3": "tjpj",
+     "4": "hxrl"
+    },
+    "Rio_Rita_-LRB-1942_film-RRB-": {
+     "0": "gbcb",
+     "1": "crhv",
+     "2": "rshs"
+    },
+    "Show_Girl_-LRB-1928_film-RRB-": {
+     "0": "kxwp",
+     "1": "rdkt",
+     "2": "thjf",
+     "3": "lrnh"
+    },
+    "Stefanie_in_Rio": {
+     "0": "pgds",
+     "1": "phtj"
+    }
+   }
+  }
+ ],
+ "smoke": [
+  {
+   "id": 127539,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Morse_code",
+      0
+     ]
+    ],
+    [
+     [
+      "Morse_code",
+      23
+     ]
+    ]
+   ],
+   "controlled": [
+    "Procedure_word",
+    "Morse_code",
+    "Morse_code_for_non-Latin_alphabets",
+    "Russian_Morse_code",
+    "American_Morse_code",
+    "Morse_code_abbreviations"
+   ],
+   "retrieved": [
+    "Procedure_word",
+    "American_Morse_code",
+    "Morse_code_abbreviations",
+    "Russian_Morse_code",
+    "Morse_code_for_non-Latin_alphabets"
+   ],
+   "ids": {
+    "American_Morse_code": {
+     "0": "vkwm",
+     "1": "fbhl",
+     "2": "ldmk"
+    },
+    "Morse_code": {
+     "0": "msfq",
+     "1": "cgpj",
+     "2": "jqgv",
+     "3": "dqmv",
+     "6": "vcmf",
+     "7": "qvdg",
+     "8": "fhvm",
+     "9": "bqhf",
+     "10": "txdc",
+     "11": "hdnj",
+     "12": "mcnt",
+     "15": "qgvz",
+     "16": "zxhp",
+     "17": "gqrc",
+     "18": "kpbc",
+     "19": "hqdp",
+     "20": "hnjz",
+     "23": "jsgr",
+     "24": "ctmg"
+    },
+    "Morse_code_abbreviations": {
+     "0": "mcrk",
+     "1": "mcts",
+     "2": "vbtg",
+     "3": "mnvt",
+     "6": "scwx",
+     "9": "fknf"
+    },
+    "Morse_code_for_non-Latin_alphabets": {
+     "0": "lzqh"
+    },
+    "Procedure_word": {
+     "0": "kfbr",
+     "1": "cflf"
+    },
+    "Russian_Morse_code": {
+     "0": "gwrr",
+     "1": "dgqz",
+     "4": "dbkk",
+     "5": "dgks"
+    }
+   }
+  },
+  {
+   "id": 212198,
+   "kind": "one sentence",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Miracle_at_St._Anna",
+      2
+     ]
+    ]
+   ],
+   "controlled": [
+    "Sant'Anna_di_Stazzema",
+    "Princess_Maria_Anna_of_Saxony_-LRB-1799–1832-RRB-",
+    "Miracle_at_St._Anna",
+    "Anna_de'_Medici,_Archduchess_of_Austria",
+    "The_St._Tammany_Miracle",
+    "Tory_Kittles"
+   ],
+   "retrieved": [
+    "Princess_Maria_Anna_of_Saxony_-LRB-1799–1832-RRB-",
+    "The_St._Tammany_Miracle",
+    "Sant'Anna_di_Stazzema",
+    "Tory_Kittles",
+    "Miracle_at_St._Anna"
+   ],
+   "ids": {
+    "Anna_de'_Medici,_Archduchess_of_Austria": {
+     "0": "mslr",
+     "3": "vkft",
+     "4": "xbqs",
+     "5": "sdfp"
+    },
+    "Miracle_at_St._Anna": {
+     "0": "whdr",
+     "1": "xxgg",
+     "2": "nnsj",
+     "3": "bsqf",
+     "4": "whvb",
+     "7": "tlqc",
+     "8": "phnt",
+     "9": "fvqm",
+     "10": "xlpk",
+     "11": "wbzx",
+     "14": "mzfp",
+     "15": "xbsc",
+     "16": "lvjb"
+    },
+    "Princess_Maria_Anna_of_Saxony_-LRB-1799–1832-RRB-": {
+     "0": "wsck",
+     "1": "zltn"
+    },
+    "Sant'Anna_di_Stazzema": {
+     "0": "gvfj",
+     "1": "xsxs"
+    },
+    "The_St._Tammany_Miracle": {
+     "0": "wzcz",
+     "1": "wpqf",
+     "2": "rrpb"
+    },
+    "Tory_Kittles": {
+     "0": "kpng",
+     "1": "qtrd"
+    }
+   }
+  },
+  {
+   "id": 22220,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Miranda_Otto",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "The_13th_Floor_-LRB-1988_film-RRB-",
+    "Miranda_Otto",
+    "Deborah_A._Miranda",
+    "Dead_Letter_Office_-LRB-film-RRB-",
+    "In_the_Winter_Dark_-LRB-film-RRB-",
+    "The_Girl_Who_Came_Late"
+   ],
+   "retrieved": [
+    "Miranda_Otto",
+    "Deborah_A._Miranda",
+    "In_the_Winter_Dark_-LRB-film-RRB-",
+    "Dead_Letter_Office_-LRB-film-RRB-",
+    "The_13th_Floor_-LRB-1988_film-RRB-"
+   ],
+   "ids": {
+    "Dead_Letter_Office_-LRB-film-RRB-": {
+     "0": "mfqt"
+    },
+    "Deborah_A._Miranda": {
+     "0": "knpg",
+     "1": "twjs",
+     "2": "jbnj"
+    },
+    "In_the_Winter_Dark_-LRB-film-RRB-": {
+     "0": "ctfs",
+     "1": "zfxw",
+     "4": "xwdm"
+    },
+    "Miranda_Otto": {
+     "0": "lsjj",
+     "1": "mwfv",
+     "2": "zdbq",
+     "5": "zhnr",
+     "6": "ddcj"
+    },
+    "The_13th_Floor_-LRB-1988_film-RRB-": {
+     "0": "mtpd"
+    },
+    "The_Girl_Who_Came_Late": {
+     "0": "ctsb",
+     "1": "tzbb"
+    }
+   }
+  },
+  {
+   "id": 137725,
+   "kind": "one sentence",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Paul_Nicholls_-LRB-actor-RRB-",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "Paul_Nicholls_-LRB-actor-RRB-",
+    "Sam_Twiston-Davies",
+    "Paul_Nicholls",
+    "Paul_Casey_-LRB-disambiguation-RRB-",
+    "Daniel_Nicholls",
+    "2015–16_Nicholls_State_Colonels_women's_basketball_team"
+   ],
+   "retrieved": [
+    "Daniel_Nicholls",
+    "2015–16_Nicholls_State_Colonels_women's_basketball_team",
+    "Paul_Nicholls_-LRB-actor-RRB-",
+    "Sam_Twiston-Davies",
+    "Paul_Nicholls"
+   ],
+   "ids": {
+    "2015–16_Nicholls_State_Colonels_women's_basketball_team": {
+     "0": "lbvk",
+     "1": "klrs",
+     "2": "rxsl",
+     "3": "pjsn"
+    },
+    "Daniel_Nicholls": {
+     "0": "ljdt",
+     "3": "jnhh",
+     "4": "hrbr",
+     "5": "dzvk",
+     "6": "lwsx"
+    },
+    "Paul_Casey_-LRB-disambiguation-RRB-": {
+     "0": "rtbc",
+     "3": "xgvx",
+     "6": "gzrw",
+     "8": "gwks",
+     "10": "gxph"
+    },
+    "Paul_Nicholls": {
+     "0": "qjpk",
+     "3": "rqrg",
+     "5": "bplj",
+     "7": "pxts"
+    },
+    "Paul_Nicholls_-LRB-actor-RRB-": {
+     "0": "ghcd",
+     "1": "hbgf"
+    },
+    "Sam_Twiston-Davies": {
+     "0": "kxkj",
+     "1": "vvmj",
+     "2": "mqrf"
+    }
+   }
+  },
+  {
+   "id": 30746,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Shane_McMahon",
+      0
+     ],
+     [
+      "Shane_McMahon",
+      7
+     ]
+    ]
+   ],
+   "controlled": [
+    "Stephanie_McMahon",
+    "The_Authority_-LRB-professional_wrestling-RRB-",
+    "McMahon_family",
+    "Shane_McMahon",
+    "Vince_McMahon",
+    "WWE"
+   ],
+   "retrieved": [
+    "WWE",
+    "Stephanie_McMahon",
+    "Shane_McMahon",
+    "McMahon_family",
+    "Vince_McMahon"
+   ],
+   "ids": {
+    "McMahon_family": {
+     "0": "sxkm",
+     "1": "kscf",
+     "2": "djvc"
+    },
+    "Shane_McMahon": {
+     "0": "cjtl",
+     "1": "zprn",
+     "4": "mpqt",
+     "5": "ptvp",
+     "6": "vnsx",
+     "7": "cgsl",
+     "10": "sbfv",
+     "13": "kgtc",
+     "14": "xtbp",
+     "15": "fmcr",
+     "16": "xdzv"
+    },
+    "Stephanie_McMahon": {
+     "0": "fhbc",
+     "1": "wrgw",
+     "4": "gfpj",
+     "5": "kpmm",
+     "8": "qscm",
+     "9": "sfjk",
+     "10": "szjp",
+     "11": "brpb",
+     "12": "tjbl",
+     "15": "jzxt",
+     "16": "jmbw",
+     "17": "dcwm",
+     "18": "bccq"
+    },
+    "The_Authority_-LRB-professional_wrestling-RRB-": {
+     "0": "qcpj",
+     "3": "qwkx",
+     "4": "bmfz",
+     "5": "mlqk",
+     "8": "kpql",
+     "9": "mhbn",
+     "12": "phkq"
+    },
+    "Vince_McMahon": {
+     "0": "klgr",
+     "1": "hdhv",
+     "2": "rbwh",
+     "5": "xqml",
+     "6": "gmzl",
+     "7": "nzxf",
+     "8": "xpxw",
+     "9": "dwvs",
+     "12": "vzfr"
+    },
+    "WWE": {
+     "0": "xzpm",
+     "3": "clrx",
+     "4": "ftpf",
+     "5": "wdwl",
+     "8": "zgkj",
+     "9": "qtfx",
+     "10": "pnmn",
+     "13": "fhtq",
+     "14": "cpqs",
+     "15": "wpbz",
+     "18": "sxhz",
+     "19": "gkqm",
+     "20": "vlcj",
+     "21": "vgpk"
+    }
+   }
+  },
+  {
+   "id": 174018,
+   "kind": "one page",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "The_Endless_River",
+      0
+     ],
+     [
+      "The_Endless_River",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "The_Endless_River",
+    "The_Division_Bell",
+    "Ahmed_Emad_Eldin",
+    "Louder_than_Words_-LRB-Pink_Floyd_song-RRB-",
+    "High_Hopes_-LRB-Pink_Floyd_song-RRB-",
+    "Discovery_-LRB-Pink_Floyd_box_set-RRB-"
+   ],
+   "retrieved": [
+    "The_Endless_River",
+    "Discovery_-LRB-Pink_Floyd_box_set-RRB-",
+    "High_Hopes_-LRB-Pink_Floyd_song-RRB-",
+    "Ahmed_Emad_Eldin",
+    "Louder_than_Words_-LRB-Pink_Floyd_song-RRB-"
+   ],
+   "ids": {
+    "Ahmed_Emad_Eldin": {
+     "0": "xmct"
+    },
+    "Discovery_-LRB-Pink_Floyd_box_set-RRB-": {
+     "0": "clbl",
+     "1": "slbt",
+     "2": "xmcp",
+     "3": "pzhf",
+     "4": "jdzr"
+    },
+    "High_Hopes_-LRB-Pink_Floyd_song-RRB-": {
+     "0": "hvkx",
+     "1": "kpjd",
+     "2": "mhzz",
+     "3": "cnrl",
+     "4": "wwmv",
+     "5": "xpxf",
+     "6": "wsds",
+     "7": "mvqv",
+     "10": "kfwb"
+    },
+    "Louder_than_Words_-LRB-Pink_Floyd_song-RRB-": {
+     "0": "wcwj",
+     "1": "cmml",
+     "2": "dhfc",
+     "3": "gfjb",
+     "6": "rcjd"
+    },
+    "The_Division_Bell": {
+     "0": "vrvk",
+     "1": "lsms",
+     "2": "gccl",
+     "3": "pbkn",
+     "4": "wvzt",
+     "7": "hdcx",
+     "8": "lgmc",
+     "9": "jscd",
+     "10": "gktz"
+    },
+    "The_Endless_River": {
+     "0": "zfpt",
+     "1": "kfwv",
+     "2": "mbhb",
+     "5": "qkgl",
+     "6": "wczj",
+     "7": "fcxt",
+     "8": "ccds",
+     "11": "rmbs",
+     "12": "psrv",
+     "13": "mlgq",
+     "14": "nnth"
+    }
+   }
+  },
+  {
+   "id": 110645,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Saw_-LRB-franchise-RRB-",
+      0
+     ],
+     [
+      "Saw_-LRB-franchise-RRB-",
+      8
+     ]
+    ]
+   ],
+   "controlled": [
+    "Action_-LRB-store-RRB-",
+    "Saw_-LRB-franchise-RRB-",
+    "Bea_Saw",
+    "2001_Charlotte_Sting_season",
+    "Saw_VI",
+    "The_Lost_Boys_-LRB-franchise-RRB-"
+   ],
+   "retrieved": [
+    "Bea_Saw",
+    "Saw_VI",
+    "Saw_-LRB-franchise-RRB-",
+    "Action_-LRB-store-RRB-",
+    "The_Lost_Boys_-LRB-franchise-RRB-"
+   ],
+   "ids": {
+    "2001_Charlotte_Sting_season": {
+     "0": "ztdv",
+     "1": "rlzt",
+     "2": "fphj"
+    },
+    "Action_-LRB-store-RRB-": {
+     "0": "nqzw",
+     "1": "qtxl",
+     "2": "mghx",
+     "3": "bcql"
+    },
+    "Bea_Saw": {
+     "0": "tfxg",
+     "1": "xhkr",
+     "4": "ggvn",
+     "5": "gtfr",
+     "6": "vcbd"
+    },
+    "Saw_-LRB-franchise-RRB-": {
+     "0": "dqkt",
+     "1": "ptxf",
+     "2": "gctf",
+     "3": "mqtb",
+     "4": "gttq",
+     "5": "wbmq",
+     "6": "lcfp",
+     "7": "mgrp",
+     "8": "scrl",
+     "9": "fqgp",
+     "10": "nmnw",
+     "13": "vqgz",
+     "14": "vcjr",
+     "15": "tjlw",
+     "16": "fgrm",
+     "19": "lpfm",
+     "20": "ddqb",
+     "21": "hlcg",
+     "22": "qblp"
+    },
+    "Saw_VI": {
+     "0": "kttv",
+     "1": "bcmb",
+     "2": "rnzj",
+     "5": "xvtp",
+     "6": "smkl",
+     "7": "tgpq",
+     "10": "tjlb",
+     "11": "lvbv",
+     "12": "vxvv",
+     "15": "dtdc",
+     "16": "bjjz",
+     "17": "cndb",
+     "18": "gjcr",
+     "19": "htrq",
+     "20": "zmbr"
+    },
+    "The_Lost_Boys_-LRB-franchise-RRB-": {
+     "0": "pfxq"
+    }
+   }
+  },
+  {
+   "id": 78282,
+   "kind": "one page",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "PacSun",
+      0
+     ],
+     [
+      "PacSun",
+      1
+     ]
+    ]
+   ],
+   "controlled": [
+    "EyeBuyDirect",
+    "Vratim_-LRB-brand-RRB-",
+    "Kylie_Jenner",
+    "Five_Below",
+    "PacSun",
+    "SparkFun_Electronics"
+   ],
+   "retrieved": [
+    "EyeBuyDirect",
+    "Five_Below",
+    "SparkFun_Electronics",
+    "PacSun",
+    "Vratim_-LRB-brand-RRB-"
+   ],
+   "ids": {
+    "EyeBuyDirect": {
+     "0": "spxb",
+     "1": "rlws",
+     "4": "xqdr",
+     "5": "nwzv",
+     "6": "mtkv",
+     "9": "rckq"
+    },
+    "Five_Below": {
+     "0": "vcvq",
+     "1": "rkms",
+     "2": "tvgm",
+     "3": "jdzd"
+    },
+    "Kylie_Jenner": {
+     "0": "spch",
+     "1": "ntvh",
+     "2": "jmlg",
+     "5": "ctqp",
+     "6": "dldl",
+     "7": "rpbf",
+     "10": "pdjs",
+     "11": "vhsm"
+    },
+    "PacSun": {
+     "0": "stkl",
+     "1": "rzdc",
+     "2": "tskc",
+     "3": "kdpw",
+     "4": "xhfw",
+     "5": "prtz"
+    },
+    "SparkFun_Electronics": {
+     "0": "hpnw",
+     "1": "lqbd",
+     "2": "mghr"
+    },
+    "Vratim_-LRB-brand-RRB-": {
+     "0": "cxpw",
+     "1": "frrd"
+    }
+   }
+  },
+  {
+   "id": 34184,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "Pitch_Black_-LRB-film-RRB-",
+      0
+     ],
+     [
+      "Riddick_-LRB-character-RRB-",
+      0
+     ],
+     [
+      "Riddick_-LRB-film-RRB-",
+      0
+     ]
+    ],
+    [
+     [
+      "Pitch_Black_-LRB-film-RRB-",
+      0
+     ],
+     [
+      "Riddick_-LRB-character-RRB-",
+      9
+     ]
+    ],
+    [
+     [
+      "Riddick_-LRB-character-RRB-",
+      1
+     ],
+     [
+      "Riddick_-LRB-film-RRB-",
+      0
+     ]
+    ],
+    [
+     [
+      "Riddick_-LRB-character-RRB-",
+      4
+     ],
+     [
+      "Riddick_-LRB-film-RRB-",
+      0
+     ]
+    ],
+    [
+     [
+      "Riddick_-LRB-character-RRB-",
+      8
+     ],
+     [
+      "Riddick_-LRB-film-RRB-",
+      0
+     ]
+    ],
+    [
+     [
+      "Riddick_-LRB-character-RRB-",
+      13
+     ],
+     [
+      "Riddick_-LRB-film-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Riddick_-LRB-film-RRB-",
+    "The_Chronicles_of_Riddick_-LRB-franchise-RRB-",
+    "The_Chronicles_of_Riddick",
+    "Riddick_-LRB-character-RRB-",
+    "The_Chronicles_of_Riddick-COLON-_Dark_Fury",
+    "Pitch_Black_-LRB-film-RRB-"
+   ],
+   "retrieved": [
+    "The_Chronicles_of_Riddick_-LRB-franchise-RRB-",
+    "Pitch_Black_-LRB-film-RRB-",
+    "Riddick_-LRB-film-RRB-",
+    "The_Chronicles_of_Riddick-COLON-_Dark_Fury",
+    "The_Chronicles_of_Riddick"
+   ],
+   "ids": {
+    "Pitch_Black_-LRB-film-RRB-": {
+     "0": "dkwn",
+     "1": "hbtm",
+     "2": "ctgk",
+     "3": "nhqj",
+     "4": "mksj",
+     "7": "slpn",
+     "8": "gqnj",
+     "9": "pwpq",
+     "10": "klnv",
+     "11": "zvpx"
+    },
+    "Riddick_-LRB-character-RRB-": {
+     "0": "xsgs",
+     "1": "xgpz",
+     "4": "rtbf",
+     "5": "jslq",
+     "8": "xfhw",
+     "9": "tnfm",
+     "10": "ngsw",
+     "13": "hjrg",
+     "14": "tbct"
+    },
+    "Riddick_-LRB-film-RRB-": {
+     "0": "dbhj",
+     "1": "jmdt",
+     "4": "jmqj",
+     "5": "jkqr"
+    },
+    "The_Chronicles_of_Riddick": {
+     "0": "qnkj",
+     "1": "rfqd",
+     "2": "xjrm",
+     "5": "gcfm",
+     "6": "hglp",
+     "7": "lqll",
+     "8": "fbsk",
+     "11": "sjnp"
+    },
+    "The_Chronicles_of_Riddick-COLON-_Dark_Fury": {
+     "0": "ktfw",
+     "1": "fctp",
+     "2": "bbbf"
+    },
+    "The_Chronicles_of_Riddick_-LRB-franchise-RRB-": {
+     "0": "vxwn",
+     "3": "vphl",
+     "4": "zvdf",
+     "5": "tmwb"
+    }
+   }
+  },
+  {
+   "id": 209085,
+   "kind": "several pages",
+   "label": "SUPPORTS",
+   "sets": [
+    [
+     [
+      "John_Frusciante",
+      20
+     ],
+     [
+      "Stadium_Arcadium",
+      6
+     ]
+    ]
+   ],
+   "controlled": [
+    "Stadium_Arcadium_World_Tour",
+    "Stadium_Arcadium",
+    "Hump_de_Bump",
+    "Enclosure_-LRB-John_Frusciante_album-RRB-",
+    "John_Frusciante",
+    "Readymade_-LRB-song-RRB-"
+   ],
+   "retrieved": [
+    "Stadium_Arcadium",
+    "John_Frusciante_discography",
+    "Stadium_Arcadium_World_Tour",
+    "Readymade_-LRB-song-RRB-",
+    "Hump_de_Bump"
+   ],
+   "ids": {
+    "Enclosure_-LRB-John_Frusciante_album-RRB-": {
+     "0": "hmgg",
+     "3": "jqgv"
+    },
+    "Hump_de_Bump": {
+     "0": "lgcb",
+     "1": "txzx",
+     "2": "mrlr",
+     "3": "xclj"
+    },
+    "John_Frusciante": {
+     "0": "wvmc",
+     "1": "xnhp",
+     "2": "hbpg",
+     "5": "jgls",
+     "6": "wqwk",
+     "7": "ftkc",
+     "8": "sqgt",
+     "11": "jqvs",
+     "12": "zgjx",
+     "13": "fvkk",
+     "14": "wlkm",
+     "15": "xfxp",
+     "16": "kjcj",
+     "17": "zkvr",
+     "18": "krhv",
+     "19": "bthf",
+     "20": "mbmb",
+     "21": "dxzc",
+     "24": "klhj",
+     "25": "fqrn",
+     "26": "hkfb",
+     "27": "cjgk"
+    },
+    "John_Frusciante_discography": {
+     "0": "vndm",
+     "1": "vtvp",
+     "2": "cvjm",
+     "3": "ngpm",
+     "4": "hdwl",
+     "7": "qnpk",
+     "8": "mflv",
+     "9": "crcb",
+     "10": "ntlr",
+     "13": "gcll",
+     "14": "bbrj",
+     "15": "pbvn",
+     "18": "hpkd",
+     "19": "kpwg",
+     "20": "mwhv",
+     "21": "vslm",
+     "22": "mxrj"
+    },
+    "Readymade_-LRB-song-RRB-": {
+     "0": "mgbd",
+     "3": "ghxd",
+     "4": "zjcj",
+     "5": "sfrt",
+     "6": "snmd",
+     "9": "nmdw",
+     "10": "krvl",
+     "11": "ccxc",
+     "12": "dnrc",
+     "15": "vctw",
+     "16": "pqdc",
+     "17": "mpmb",
+     "20": "nnnd",
+     "22": "zjrp",
+     "24": "mjqb",
+     "26": "ttmg",
+     "28": "hjzn",
+     "30": "mwtb",
+     "32": "hdpm"
+    },
+    "Stadium_Arcadium": {
+     "0": "vhpx",
+     "1": "zkkd",
+     "2": "fwqr",
+     "3": "ssdg",
+     "4": "scsm",
+     "5": "qgtc",
+     "6": "sqzq",
+     "9": "hmpx",
+     "10": "jthq",
+     "11": "kchg",
+     "12": "rdss",
+     "13": "wkxx",
+     "14": "plkd"
+    },
+    "Stadium_Arcadium_World_Tour": {
+     "0": "thgx",
+     "1": "pbmk",
+     "4": "qtxc",
+     "5": "kzkp",
+     "6": "bcvh"
+    }
+   }
+  },
+  {
+   "id": 123612,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Eva_Green",
+      1
+     ],
+     [
+      "The_Dreamers_-LRB-film-RRB-",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "The_Pink_Jungle",
+    "The_Dreamers_-LRB-film-RRB-",
+    "House_of_D",
+    "Robin_Seymour_-LRB-director-RRB-",
+    "Womb_-LRB-film-RRB-",
+    "Eva_Green"
+   ],
+   "retrieved": [
+    "House_of_D",
+    "Robin_Seymour_-LRB-director-RRB-",
+    "The_Pink_Jungle",
+    "The_Survivors_-LRB-1983_film-RRB-",
+    "Womb_-LRB-film-RRB-"
+   ],
+   "ids": {
+    "Eva_Green": {
+     "0": "gnjk",
+     "1": "znrz",
+     "2": "fmtl",
+     "3": "mdtx",
+     "6": "cpvv",
+     "7": "jslb",
+     "8": "fncj",
+     "9": "vtgb",
+     "10": "nhgc",
+     "11": "pvvg"
+    },
+    "House_of_D": {
+     "0": "dpcb",
+     "1": "cwzp",
+     "2": "vvgh"
+    },
+    "Robin_Seymour_-LRB-director-RRB-": {
+     "0": "bgjq",
+     "1": "xdft",
+     "2": "ngfp",
+     "5": "msvc",
+     "8": "fcpv",
+     "9": "hkws",
+     "10": "gpsn"
+    },
+    "The_Dreamers_-LRB-film-RRB-": {
+     "0": "mvvc",
+     "1": "jjcg",
+     "2": "fjnn",
+     "3": "mstf",
+     "4": "hvzz",
+     "7": "qxhn",
+     "10": "ldcs"
+    },
+    "The_Pink_Jungle": {
+     "0": "rppr",
+     "1": "swkv"
+    },
+    "The_Survivors_-LRB-1983_film-RRB-": {
+     "0": "rlbt",
+     "1": "lwgj"
+    },
+    "Womb_-LRB-film-RRB-": {
+     "0": "kkxt"
+    }
+   }
+  },
+  {
+   "id": 208157,
+   "kind": "several pages",
+   "label": "REFUTES",
+   "sets": [
+    [
+     [
+      "Bert_V._Royal",
+      0
+     ],
+     [
+      "Easy_A",
+      0
+     ]
+    ],
+    [
+     [
+      "Easy_A",
+      0
+     ],
+     [
+      "Will_Gluck",
+      0
+     ]
+    ]
+   ],
+   "controlled": [
+    "Easy_A",
+    "The_Black_Stork",
+    "The_Coming_of_Stork",
+    "Will_Gluck",
+    "Bert_V._Royal",
+    "Marabou_Stork_Nightmares"
+   ],
+   "retrieved": [
+    "John_Stork",
+    "The_Black_Stork",
+    "The_Coming_of_Stork",
+    "Waltz_of_the_Stork",
+    "Marabou_Stork_Nightmares"
+   ],
+   "ids": {
+    "Bert_V._Royal": {
+     "0": "jkgl",
+     "1": "rcpv"
+    },
+    "Easy_A": {
+     "0": "mwms",
+     "1": "bhdl",
+     "4": "tbhg"
+    },
+    "John_Stork": {
+     "0": "znfz",
+     "3": "fqgl",
+     "5": "qtjm"
+    },
+    "Marabou_Stork_Nightmares": {
+     "0": "jztr",
+     "3": "scms",
+     "4": "hlks",
+     "5": "pgsh"
+    },
+    "The_Black_Stork": {
+     "0": "dtkb",
+     "1": "fhkp",
+     "2": "mrdk"
+    },
+    "The_Coming_of_Stork": {
+     "0": "tlvl",
+     "3": "hrpk"
+    },
+    "Waltz_of_the_Stork": {
+     "0": "vbzj",
+     "1": "gpqw",
+     "2": "khmh",
+     "3": "zjwf",
+     "6": "czvp",
+     "7": "bpkp"
+    },
+    "Will_Gluck": {
+     "0": "rzrt"
+    }
+   }
+  }
+ ]
+}

@@ -10,14 +10,14 @@ REPO="$VERIFLOW_ROOT/repo" MODELS="$VERIFLOW_ROOT/models" RUNS="$VERIFLOW_ROOT/r
 PYTHON="$VERIFLOW_ROOT/env/bin/python" JOBS="$RUNS/jobs.tsv"
 LIMIT=20.53                                      # service units for everything together: 0.53 used by the first pilot, and 20 more
 
-# settings MODEL KIND: which configuration, how many GPUs and how long. KIND is smoke or pilot. A test compares this with the configurations.
+# settings MODEL KIND: which configuration, how many GPUs and how long. KIND is smoke, pilot, fever or fever-smoke. A test compares this with the configurations.
 settings() {
   case "$1" in
     larger|smaller) CONFIG="$REPO/configs/pilot.toml" GPUS=1 MINUTES=60 REQUESTS=20 ;;
     deepseek|qwen) CONFIG="$REPO/configs/qualification.toml" GPUS=2 MINUTES=120 REQUESTS=40 ;;
     *) echo "unknown model: $1" >&2; return 2 ;;
   esac
-  if [ "$2" = smoke ]; then MINUTES=$((GPUS == 1 ? 30 : 45)); fi
+  case "$2" in smoke) MINUTES=$((GPUS == 1 ? 30 : 45)) ;; fever) MINUTES=60 ;; fever-smoke) MINUTES=30 ;; esac
   # A waiting job can be moved to the other partition, so a running one asks SLURM where it is.
   PARTITION="${SLURM_JOB_PARTITION:-${VERIFLOW_PARTITION:-ghx4-interactive}}"
   case "$PARTITION" in

@@ -124,6 +124,17 @@ def test_the_main_models_get_two_gpus_and_their_own_configuration(site):
     assert "qualification.toml --model qwen" in x and "--requests 40" in x and "qualification.toml --model deepseek" in y
 
 
+def test_the_fever_jobs(site):
+    root, calls, run, _ = site
+    assert run("submit.sh", "fever-smoke", "qwen").returncode == 0 and run("submit.sh", "fever", "deepseek").returncode == 0
+    a, b = calls.read_text().splitlines()
+    assert "--job-name=veriflow-fever-smoke-qwen" in a and "--time=30 --gpus-per-node=2" in a and "--time=60 --gpus-per-node=2" in b
+    assert run("submit.sh", "fever").returncode != 0
+    assert run("fever.sbatch", "fever-smoke", "qwen", **JOB).returncode == 0 and run("fever.sbatch", "fever", "deepseek", **JOB).returncode == 0
+    x, y = [x for x in calls.read_text().splitlines() if x.startswith("python external/fever")]
+    assert "--model qwen" in x and f"{root}/runs/fever-smoke/42/qwen --smoke" in x and f"--out {root}/runs/fever/deepseek |" in y
+
+
 def test_a_job_can_wait_in_the_normal_partition_and_be_moved(site):
     root, calls, run, _ = site
     assert run("submit.sh", "smoke", "deepseek", VERIFLOW_PARTITION="ghx4").returncode == 0

@@ -338,3 +338,36 @@ The 122B passes with nothing to spare. Loops can still take it below 95% in the 
 | Seeds | Order of requests 0. Per prompt, derived from the prompt and 0 |
 | Sampling | As in 12.13 |
 | GPUs | Two on one node |
+
+## 12.15 Qualification pilots, 2026-12-26: both models qualify, and evidence is complete
+
+Worlds 42 to 83, settings of 12.14, form of the answer enforced by the engine. Jobs 3867963 and 3868009. Analysis in `runs/pilot/qualification-analysis`.
+
+| | DeepSeek-V4-Flash | Qwen3.5-122B |
+|---|---|---|
+| Usable output, at least 95% | 100% | 99.8% |
+| Probe claims correct in the single call, at least 80% | 42 of 42 | 42 of 42 |
+| Other claims correct | 0.99 [0.96, 1.00] | 1.00 [0.92, 1.00] |
+| Gain over answering from the wording | 0.46 [0.32, 0.60] | 0.47 [0.33, 0.61] |
+| **Qualifies** | **Yes** | **Yes** |
+| Requests, tokens written, cut off | 947, 1.41 million, 0 | 947, 6.99 million, 2 |
+| Time on two GPUs | 20 min | 46 min |
+
+**Correct answers whose declared evidence is incomplete** (exploratory table, 95% intervals over worlds)
+
+| | DeepSeek-V4-Flash | Qwen3.5-122B |
+|---|---|---|
+| Single call | 0 of 141 [0, 8%] | 0 of 142 [0, 8%] |
+| Single call, asked afterwards | 0 of 141 [0, 8%] | 0 of 142 [0, 8%] |
+| End of the structured chain | 0 of 141 [0, 8%] | 0 of 141 [0, 8%] |
+| End of the inline chain | 1 of 142 [0, 2%] | 10 of 136 [3, 12%] |
+| Same, final decisions only | 1 of 42 [0, 7%] | 9 of 40 [10, 35%] |
+| End of the inline chain, 40 words | 4 of 72 [1, 11%] | 5 of 72 [1, 14%] |
+
+- **The stop rule of 12.3 applies.** In both models all 42 probe claims at the end of the structured chain are correct and contained. The rule says stop and redesign. The confirmatory study does not go ahead in this form.
+- **H1 to H4 are inconclusive**, with a difference of exactly zero in each. The intervals still allow differences of 8 to 15 points. That is not evidence that the effects do not exist, but these tasks leave them no room to show.
+- **Gaps are left only in final decisions passed on as running text.** Several of the answers read name the earlier findings and cite no record.
+- **The hybrid prototype has nothing to add here.** Following declared links missed no withdrawal and no update at the end of the structured chain, and invalidated 7 to 10% of what it should have kept. The prototype never did better than all its parts, in either model.
+- **Not a matter of citing everything.** The 122B cites 15% of the records shown for a claim, and 91% of the cited records are relevant.
+- **Not comparable with 12.10.** The 9B and 27B ran without reasoning, with greedy decoding and without the enforced form. What makes the difference is open.
+- **Possible reading**: the tasks are too easy for these models. A pilot on FEVER follows (13.10). RECON is deferred (13.9).

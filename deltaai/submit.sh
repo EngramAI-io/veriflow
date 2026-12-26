@@ -4,14 +4,16 @@
 #   submit.sh smoke MODEL      one model: larger, smaller, deepseek or qwen
 #   submit.sh MODEL            the pilot of that model
 #   submit.sh MODEL NAME       a new attempt in runs/pilot/MODEL-NAME that uses the answers of runs/pilot/MODEL
+#   submit.sh fever-smoke MODEL, submit.sh fever MODEL      the FEVER pilot (external/fever)
 # VERIFLOW_PARTITION=ghx4 submits to the normal partition, at half the price. To move a waiting job without losing its place:
 #   scontrol update JobId=N Partition=ghx4-interactive
 # The interactive partition takes one job per user at a time, queued or running. Submit the next one when the last has ended.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 case "${1:-}" in
-  "") echo "usage: submit.sh smoke [MODEL] | MODEL [NAME]" >&2; exit 2 ;;
+  "") echo "usage: submit.sh smoke [MODEL] | fever-smoke MODEL | fever MODEL | MODEL [NAME]" >&2; exit 2 ;;
   smoke) settings "${2:-smaller}" smoke; name="smoke${2:+-$2}"; script=(smoke.sbatch "${@:2:1}") ;;
+  fever|fever-smoke) settings "${2:?which model}" "$1"; name="$1-$2"; script=(fever.sbatch "$1" "$2") ;;
   *) settings "$1" pilot; name="$1"; script=(pilot.sbatch "$@") ;;
 esac
 cd "$REPO"
