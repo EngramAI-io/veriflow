@@ -1,0 +1,49 @@
+# Qualification pilot of the two main models, with reasoning, on worlds nobody has looked at (42 to 83).
+# Design, prompts, thresholds and measures are those of pilot.toml. Section 12.11 of research/12 explains the rest.
+name = "qualification pilot"
+backend = "local"
+worlds = 42
+first = 42
+smoke_first = 84                 # the smoke test sets the limits below and must not see the pilot's worlds
+arms = ["once", "structured", "inline", "automatic", "structured, 40 words", "inline, 40 words",
+        "once, wording 1", "once, wording 2", "once, grouped", "once, no links", "no records"]
+h6 = true
+replay_policies = ["B1c", "B3"]
+replay_most = 1
+replay_worlds = 21
+max_tokens = 16384               # reasoning and answer together
+batch = 256
+
+[arm_worlds]
+"structured, 40 words" = 21
+"inline, 40 words" = 21
+"once, wording 1" = 21
+"once, wording 2" = 21
+"once, grouped" = 21
+
+[models.deepseek]
+checkpoint = "deepseek-ai/DeepSeek-V4-Flash-0731"
+revision = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+gpus = 2
+dtype = "bfloat16"               # of whatever is not stored in FP4 or FP8
+max_model_len = 20480
+tokenizer = "deepseek_v4"
+# "low" is the checkpoint's own default and adds nothing to the prompt. The engine would choose "high", which adds a text.
+template = { thinking = true, reasoning_effort = "low" }
+prompt_ends_with = "<think>"
+reasoning_ends_with = "</think>"
+stop_token_ids = [1]
+# Asynchronous scheduling reserves the attention's working state twice. On two GPUs that memory is needed for the answers.
+engine = { enable_prefix_caching = false, gpu_memory_utilization = 0.92, max_num_seqs = 64, max_num_batched_tokens = 8192, async_scheduling = false, block_size = 256, kv_cache_dtype = "fp8", kernel_config = { enable_flashinfer_autotune = false } }
+
+[models.qwen]
+checkpoint = "Qwen/Qwen3.5-122B-A10B-FP8"
+revision = "a099dee70ccfcd8d5dda56aaa0b60cb8ecadabc9"
+gpus = 2
+dtype = "bfloat16"
+max_model_len = 20480
+template = { enable_thinking = true }
+prompt_ends_with = "<think>\n"
+reasoning_ends_with = "</think>"
+stop_token_ids = [248046, 248044]
+engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9, max_num_seqs = 64, kernel_config = { enable_flashinfer_autotune = false } }

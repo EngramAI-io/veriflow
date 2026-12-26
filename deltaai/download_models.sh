@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetches the two pinned checkpoints (75 GB together) and checks every file. No model is loaded.
+# Fetches the pinned checkpoints (369 GB together, 294 of them for the two main models) and checks every file. No model is loaded.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 export HF_HUB_OFFLINE=0                          # this script is the one exception
@@ -11,6 +11,7 @@ for name in json.load(open(sys.argv[1])):
 PY
   "$VERIFLOW_ROOT/env/bin/hf" download "$id" --revision "$revision" --local-dir "$MODELS/${id//\//--}@$revision" < /dev/null
 done
-for model in larger smaller; do
+for model in larger smaller deepseek qwen; do
+  settings "$model" pilot
   "$PYTHON" -m vfstudy.preflight --config "$CONFIG" --model "$model" --weights "$MODELS" --files deltaai/checkpoints.json
 done

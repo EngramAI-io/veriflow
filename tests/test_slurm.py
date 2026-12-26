@@ -42,6 +42,7 @@ exit ${{FAKE_EXIT:-0}}
     return root, calls, run, env
 
 
+BEFORE = "start\t9\t0\t1\t15.53\n"           # so that 5 units are left
 JOB = {"SLURM_JOB_ID": "42", "SLURMD_NODENAME": "gh001"}
 
 
@@ -106,9 +107,21 @@ def test_smoke_job_tries_both_models(site):
 def test_smoke_job_can_be_limited_to_one_model(site):
     _, calls, run, _ = site
     assert run("submit.sh", "smoke", "larger").returncode == 0 and calls.read_text().endswith("smoke.sbatch larger\n")
+    assert "--gpus-per-node=1 --cpus-per-task=16 --mem=90G" in calls.read_text()
     assert run("smoke.sbatch", "larger", **JOB).returncode == 0
     line, = [x for x in calls.read_text().splitlines() if "vfstudy.smoke" in x]
     assert "--model larger" in line
+
+
+def test_the_main_models_get_two_gpus_and_their_own_configuration(site):
+    root, calls, run, _ = site
+    assert run("submit.sh", "smoke", "qwen").returncode == 0 and run("submit.sh", "deepseek").returncode == 0
+    a, b = calls.read_text().splitlines()
+    assert "--time=45 --gpus-per-node=2 --cpus-per-task=32 --mem=180G" in a and "--time=120 --gpus-per-node=2" in b
+    assert re.fullmatch(r"start\t101\t\d+\t4\t0.75\nstart\t102\t\d+\t4\t2\n", (root / "runs" / "jobs.tsv").read_text())
+    assert run("smoke.sbatch", "qwen", **JOB).returncode == 0 and run("pilot.sbatch", "deepseek", **JOB).returncode == 0
+    x, y = [x for x in calls.read_text().splitlines() if x.startswith("python -m vfstudy.") and "--config" in x]
+    assert "qualification.toml --model qwen" in x and "--requests 40" in x and "qualification.toml --model deepseek" in y
 
 
 def test_submission_is_checked_against_the_budget_first(site):
@@ -117,7 +130,7 @@ def test_submission_is_checked_against_the_budget_first(site):
     assert run("submit.sh", "larger").returncode == 0
     a, b = [x for x in calls.read_text().splitlines() if x.startswith("sbatch")]
     assert "--account=abcd-dtai-gh" in a and a.endswith("smoke.sbatch") and b.endswith("pilot.sbatch larger")
-    (root / "runs" / "jobs.tsv").write_text("start\t1\t0\t1\t2\nend\t1\t7200\nstart\t2\t0\t1\t2\n")       # 4 used
+    (root / "runs" / "jobs.tsv").write_text(BEFORE + "start\t1\t0\t1\t2\nend\t1\t7200\nstart\t2\t0\t1\t2\n")       # all but 1 used
     r = run("submit.sh", "larger")
     assert r.returncode == 3 and len(calls.read_text().splitlines()) == 2
     assert run("submit.sh", "smoke").returncode == 0                                                         # one unit is left
@@ -126,11 +139,13 @@ def test_submission_is_checked_against_the_budget_first(site):
 
 def test_jobs_waiting_in_the_queue_count_against_the_budget(site):
     root, calls, run, _ = site
+    (root / "runs").mkdir()
+    (root / "runs" / "jobs.tsv").write_text(BEFORE)
     assert [run("submit.sh", x).returncode for x in ("smoke", "larger", "smaller")] == [0, 0, 0]              # 5 asked for
     assert run("submit.sh", "smoke").returncode == 3 and len(calls.read_text().splitlines()) == 3
-    assert re.fullmatch(r"start\t101\t\d+\t2\t0.5\n(start\t10[23]\t\d+\t2\t1\n){2}", (root / "runs" / "jobs.tsv").read_text())
+    assert re.fullmatch(re.escape(BEFORE) + r"start\t101\t\d+\t2\t0.5\n(start\t10[23]\t\d+\t2\t1\n){2}", (root / "runs" / "jobs.tsv").read_text())
     assert run("smoke.sbatch", **{**JOB, "SLURM_JOB_ID": "101"}).returncode == 0                              # it counts once, with its real time
-    assert 4 <= service_units(root / "runs" / "jobs.tsv") < 4.1
+    assert 19.53 <= service_units(root / "runs" / "jobs.tsv") < 19.63
 
 
 def test_an_hour_in_the_interactive_partition_counts_double(tmp_path):
@@ -160,7 +175,7 @@ def test_a_new_attempt_can_use_the_answers_of_the_first(site):
 def test_a_job_submitted_past_the_budget_check_stops_at_once(site):
     root, calls, run, _ = site
     (root / "runs").mkdir()
-    (root / "runs" / "jobs.tsv").write_text("start\t1\t0\t1\t2\nend\t1\t14400\n")                          # 4 used
+    (root / "runs" / "jobs.tsv").write_text(BEFORE + "start\t1\t0\t1\t2\nend\t1\t14400\n")                 # all but 1 used
     assert run("pilot.sbatch", "larger", **JOB).returncode == 3
     assert not calls.exists() or "vfstudy.run" not in calls.read_text()
     assert "end\t42" in (root / "runs" / "jobs.tsv").read_text()
@@ -199,14 +214,21 @@ def test_a_refused_submission_costs_nothing(site):
 
 
 def test_time_limits_in_the_scripts_are_what_the_budget_assumes():
-    for script, hours, limit in (("pilot.sbatch", "1", "01:00:00"), ("smoke.sbatch", "0.5", "00:30:00")):
+    import tomllib
+    for script, limit in (("pilot.sbatch", "01:00:00"), ("smoke.sbatch", "00:30:00")):
         text = (SCRIPTS / script).read_text()
-        assert f"--time={limit}\n" in text and f"HOURS={hours}\n" in text and "--gpus-per-node=1" in text
+        assert f"--time={limit}\n" in text and "--gpus-per-node=1" in text
         assert "--no-requeue" in text and "--cpus-per-task=16\n" in text and "--mem=90G\n" in text
-        assert "--partition=ghx4-interactive\n" in text and "RATE=2 " in text and 'begin "$HOURS" "$RATE"\n' in text
-    submit = (SCRIPTS / "submit.sh").read_text()
-    assert "smoke) hours=0.5; rate=2; units=1;" in submit and "larger|smaller) hours=1; rate=2; units=2;" in submit
-    assert "LIMIT=5 " in (SCRIPTS / "common.sh").read_text()
+        assert "--partition=ghx4-interactive\n" in text and 'begin "$HOURS" "$RATE"\n' in text
+    assert "LIMIT=20.53 " in (SCRIPTS / "common.sh").read_text()
+    show = lambda *a: subprocess.run(["bash", "-c", f'eval "$(sed -n "/^settings()/,/^}}/p" {SCRIPTS}/common.sh)"; REPO={HERE}; settings {" ".join(a)}; echo $CONFIG $GPUS $MINUTES $RATE $HOURS $UNITS'],
+                                     capture_output=True, text=True).stdout.split()
+    for config in ("pilot", "qualification"):
+        for name, m in tomllib.loads((HERE / "configs" / f"{config}.toml").read_text())["models"].items():
+            for kind in ("pilot", "smoke"):
+                path, gpus, minutes, rate, hours, units = show(name, kind)
+                assert path == f"{HERE}/configs/{config}.toml" and int(gpus) == m["gpus"] and int(rate) == 2 * m["gpus"]
+                assert float(hours) == int(minutes) / 60 and float(units) == float(hours) * int(rate) and int(minutes) <= 120
 
 
 def test_a_job_compiles_with_our_tools_and_into_our_directory(site):

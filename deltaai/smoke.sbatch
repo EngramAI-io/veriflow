@@ -11,15 +11,14 @@
 #SBATCH --no-requeue
 #SBATCH --signal=B:TERM@60
 set -euo pipefail
-HOURS=0.5
-RATE=2                                           # the interactive partition costs double
 source "${VERIFLOW_REPO:-$(dirname "$0")/..}/deltaai/common.sh"
+[ $# -gt 0 ] || set -- smaller larger
+settings "$1" smoke
 begin "$HOURS" "$RATE"
 cd "$REPO"
 mkdir -p "$RUNS/smoke/$SLURM_JOB_ID"
-nvidia-smi --query-gpu=timestamp,memory.used,memory.total,utilization.gpu,power.draw --format=csv -l 2 > "$RUNS/smoke/$SLURM_JOB_ID/gpu.csv" & sampler=$!
-[ $# -gt 0 ] || set -- smaller larger
+nvidia-smi --query-gpu=timestamp,index,memory.used,memory.total,utilization.gpu,power.draw --format=csv -l 2 > "$RUNS/smoke/$SLURM_JOB_ID/gpu.csv" & sampler=$!
 for model in "$@"; do
-  work "$PYTHON" -m vfstudy.smoke --config "$CONFIG" --model "$model" --weights "$MODELS" --out "$RUNS/smoke/$SLURM_JOB_ID/$model"
+  work "$PYTHON" -m vfstudy.smoke --config "$CONFIG" --model "$model" --weights "$MODELS" --out "$RUNS/smoke/$SLURM_JOB_ID/$model" --requests "$REQUESTS"
 done
 kill "$sampler" 2>/dev/null || true

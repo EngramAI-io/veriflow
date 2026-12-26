@@ -235,3 +235,27 @@ def test_normalized_names_survive_saving(tmp_path):
     TraceStore(tmp_path / "t.db").save(t)
     back = TraceStore(tmp_path / "t.db").load(t.unit, r.world.view)
     assert back.calls == t.calls and back.digest() == t.digest()
+
+
+def test_outdated_records_that_mislead_are_found():
+    """An agent that lets an older "on file" record count fails exactly where there is one."""
+    import dataclasses
+    from vfstudy.analysis import conflicting_records
+    from vfstudy.metrics import older_records
+    from vfstudy.model import Role
+    runs = run(["once", "structured", "no records"], n=42).runs
+    x = conflicting_records(runs)["m"]
+    assert set(x) == {"once", "structured"}                                       # nothing to mislead without records
+    a, b = x["once"]["probe"]["an older record disagrees"], x["once"]["probe"]["no older record disagrees"]
+    assert a[0] == a[1] > 5 and b[0] == b[1] > 5 and a[1] + b[1] == 42
+    for r in runs[:20]:
+        w, t = r.world, r.traces["once"]
+        shown = [i.id for i in w.view.shown()]
+        gone = [i for i in w.view.shown() if any(w.roles.get(j.id) is Role.ABSENCE and j.cell == i.cell and j.version > i.version for j in w.view.atoms)]
+        assert older_records(w, w.probe, shown, absence_only=True) == len(gone) and all(i.value != "none on file" for i in gone)
+        assert older_records(w, w.probe, shown) >= len(gone) and older_records(w, w.probe, ()) == 0
+        if gone:
+            art = t.at("once", w.probe)
+            t.artifacts[art.id] = dataclasses.replace(art, value="no")
+    x = conflicting_records(runs)["m"]["once"]["probe"]
+    assert x["an older record disagrees"][0] < x["an older record disagrees"][1] and x["no older record disagrees"] == b

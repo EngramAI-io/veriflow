@@ -80,6 +80,14 @@ def contains(w: World, claim: str, atoms: frozenset[str]) -> bool:
     return any(s <= atoms for s in support_ids(w, claim))
 
 
+def older_records(w: World, claim: str, shown: Iterable[str], absence_only: bool = False) -> int:
+    """Shown records that a later one replaces, about the very fields the claim rests on. Their value always differs.
+    `absence_only`: just those saying that something is on file which by now is not."""
+    core = frozenset().union(*support_ids(w, claim))
+    cells = {w.view.atom(i).cell: w.view.atom(i).version for i in core if not absence_only or w.roles.get(i) is Role.ABSENCE}
+    return sum(a.cell in cells and a.version < cells[a.cell] for a in map(w.view.atom, shown))
+
+
 def score(t: Trace, w: World, stage: str, claim: str, kind: str = "declared", earlier: Iterable[str] = ()) -> Score:
     """`earlier` lists previous stages of the same chain, needed to recognise identifier loss."""
     a = t.at(stage, claim)

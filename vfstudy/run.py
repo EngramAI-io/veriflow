@@ -85,6 +85,7 @@ class Config:
     seed: int = 0
     draws: int = 10_000
     max_tokens: int = 1500
+    smoke_first: int = -1                          # first world of the smoke test. -1: the pilot's own worlds
     batch: int = 256                               # requests sent at once. An interruption loses at most this many
 
     def local(self, name: str) -> LocalModel:

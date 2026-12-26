@@ -303,6 +303,23 @@ def test_stored_smoke_answers_can_be_read_again_without_an_engine(tmp_path, answ
     assert (folder / "first.db").read_bytes() == before
 
 
+def test_the_smoke_test_uses_worlds_the_pilot_does_not():
+    from vfstudy.smoke import dated, smoke_config
+    c = load_config({**run.tomllib.loads(LOCAL), "first": 42, "smoke_first": 84})
+    s = smoke_config(c)
+    assert (s.first, s.worlds) == (84, c.worlds) and smoke_config(load_config(run.tomllib.loads(LOCAL))).first == 0
+    q = load_config("configs/qualification.toml")
+    assert set(range(q.first, q.first + q.worlds)).isdisjoint(range(q.smoke_first, q.smoke_first + q.worlds)) and q.first >= 42
+    p = load_config("configs/pilot.toml")
+    same = ("worlds", "split", "domains", "skeletons", "dilutions", "arms", "arm_worlds", "h6", "replay_policies", "replay_most", "replay_worlds", "seed", "draws", "batch")
+    assert all(getattr(p, k) == getattr(q, k) for k in same)                                    # the design is unchanged
+    worlds = make_worlds(s)
+    agent = scripted_agent(worlds, {})
+    requests = [r for r in example_requests(s) if r.tags["kind"] == "agent"]
+    x = dated(requests, [agent._complete(r) for r in requests], worlds)
+    assert all(right == n > 0 for by in x.values() for right, n in by.values()) and set(x) == {"probe", "claim"}
+
+
 def test_sessions_and_batches_say_how_requests_were_scheduled(tmp_path, node):
     _, live = files(tmp_path)
     assert gather(live, tmp_path, "a") == 0

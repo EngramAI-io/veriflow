@@ -93,6 +93,79 @@ def test_model_output_is_never_edited():
     assert r.text == messy
 
 
+# --- models that reason first ----------------------------------------------------------------------
+
+class Reasoner(Tokenizer):
+    """Has one token that ends the reasoning, like the real ones."""
+    CLOSED = 1
+
+    def encode(self, text, add_special_tokens):
+        out, parts = [], text.split("</think>")
+        for i, p in enumerate(parts):
+            out += ([self.CLOSED] if i else []) + super().encode(p, add_special_tokens)
+        return out
+
+    def decode(self, ids, skip_special_tokens):
+        return "".join("</think>" if i == self.CLOSED else super(Reasoner, self).decode([i], skip_special_tokens) for i in ids)
+
+
+REASONS = dataclasses.replace(MODEL, template={"enable_thinking": True}, prompt_ends_with="<|im_start|>assistant\n", reasoning_ends_with="</think>")
+
+
+def reason(written, max_tokens=5000):
+    class Thinks(Engine):
+        def generate(self, prompts, sampling_params, use_tqdm):
+            out = []
+            for p, s in zip(prompts, sampling_params):
+                ids = (Reasoner().encode(written, False) + [END])[:s.max_tokens]
+                out.append(SimpleNamespace(prompt_token_ids=p["prompt_token_ids"], num_cached_tokens=0, metrics=None, outputs=[SimpleNamespace(
+                    text=Tokenizer().decode([i for i in ids if i > 1], True), token_ids=ids, finish_reason="stop" if ids[-1] == END else "length", stop_reason=None)]))
+            return out
+    r, = LocalBackend(Thinks(), Reasoner(), Params, REASONS, "0.0").complete_batch(ask("abc", max_tokens=max_tokens))
+    return r
+
+
+def test_only_what_follows_the_reasoning_is_the_answer():
+    """Evidence that is named only in the reasoning is not declared evidence."""
+    from vfstudy.schema import parse
+    said = '{"claims": [{"claim": "C1", "answer": "yes", "note": "", "evidence": ["bdfg", "cdfg"]}]}'
+    answer = '{"claims": [{"claim": "C1", "answer": "no", "note": "", "evidence": ["bdfg"]}]}'
+    r = reason(f"First I thought {said}. No.</think>\n\n{answer}")
+    assert r.text == f"\n\n{answer}" and r.finish == "stop" and r.detail["reasoning_closed"] is True
+    assert said in r.detail["raw"] and r.detail["raw"].endswith("<|im_end|>") and r.generated_tokens == len(r.detail["ids"])
+    c, = parse(r.text, ("C1",)).claims
+    assert c.value == "no" and c.groups == (frozenset({"bdfg"}),)
+    assert r.detail["reasoning_tokens"] == len(f"First I thought {said}. No.") + 1
+
+
+def test_reasoning_that_never_ends_is_no_answer():
+    from vfstudy.schema import parse
+    said = '{"claims": [{"claim": "C1", "answer": "yes", "note": "", "evidence": ["bdfg"]}]}'
+    r = reason(said + " but wait" * 50, max_tokens=200)
+    assert r.text == "" and r.finish == "length" and r.detail["reasoning_closed"] is False and said in r.detail["raw"]
+    assert parse(r.text, ("C1",), finish=r.finish).status == "truncated"
+    r = reason(said)                                                 # stopped by itself inside the reasoning
+    assert r.text == "" and parse(r.text, ("C1",), finish=r.finish).status == "unparseable"
+
+
+def test_the_first_end_of_reasoning_counts_and_the_rest_is_left_as_it_is():
+    assert reason("a</think>b</think>c").text == "b</think>c"
+
+
+def test_the_end_of_reasoning_must_be_one_token_and_is_part_of_the_key():
+    with pytest.raises(ValueError, match="one token"):
+        LocalBackend(Engine(), Tokenizer(), Params, REASONS, "0.0")
+    a, b = (LocalBackend(Engine(), Reasoner(), Params, m, "0.0").info for m in (REASONS, dataclasses.replace(REASONS, reasoning_ends_with="")))
+    assert ask("p")[0].key(a) != ask("p")[0].key(b) and "reasoning_ends_with" not in b.settings
+
+
+def test_a_checkpoint_without_a_template_is_known_by_what_its_encoder_writes():
+    one, two = Tokenizer(), Tokenizer()
+    one.chat_template = two.chat_template = None
+    two.apply_chat_template = lambda *a, **k: "Effort: high\n" + Tokenizer().apply_chat_template(*a, **k)
+    assert LocalBackend(Engine(), one, Params, MODEL, "0").info.template != LocalBackend(Engine(), two, Params, MODEL, "0").info.template
+
+
 def test_a_prompt_that_does_not_fit_is_refused_before_anything_is_sent():
     e = Engine()
     small = dataclasses.replace(MODEL, max_model_len=150)

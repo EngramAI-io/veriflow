@@ -7,7 +7,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 
-from .metrics import (CONTROLS, Pairs, Stratum, revocations, role_gap, score, scored, transition, typed_gap, value_right)
+from .metrics import (CONTROLS, Pairs, Stratum, older_records, revocations, role_gap, score, scored, transition, typed_gap, value_right)
 from .model import PERMISSIVE, Role, RuleView
 from .policies import POLICIES
 from .recorder import Trace
@@ -328,6 +328,29 @@ def breakdown(runs: Sequence[Run], arm: str = "once") -> dict:
     return out
 
 
+def conflicting_records(runs: Sequence[Run]) -> dict:
+    """Does an outdated record mislead the model? [correct, stated] where claims are first answered from records.
+
+    For the probe an older record counts if it says "on file" about something that is not on file any more, which is
+    how the pilot of 2026-12-26 was examined. For the other claims any older record about a field in use counts.
+    """
+    out: dict = {}
+    for r in runs:
+        w = r.world
+        for arm, t in r.traces.items():
+            for a in t.artifacts.values():
+                call = t.calls[a.call]
+                if a.claim == w.view.decision or not call.atoms or a.stage not in ("once", "write0", "write1"):
+                    continue
+                probe = a.claim == w.probe
+                n = older_records(w, a.claim, call.atoms, absence_only=probe)
+                x = out.setdefault(r.model, {}).setdefault(arm, {}).setdefault("probe" if probe else "claim", {}).setdefault(
+                    "an older record disagrees" if n else "no older record disagrees", [0, 0])
+                x[0] += value_right(t, w, a.id)
+                x[1] += 1
+    return out
+
+
 def transitions(runs: Sequence[Run]) -> dict:
     out: dict = {}
     for r in runs:
@@ -604,6 +627,6 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
 def analyse(runs: Sequence[Run], seed: int = 0, draws: int = 10_000) -> dict:
     few = min(draws, 2000)
     return {"primary": primary(runs, draws), "secondary": secondary(runs, few), "description": describe(runs),
-            "breakdown": breakdown(runs), "transitions": transitions(runs), "policies": policy_table(runs, seed=seed, draws=few),
+            "breakdown": breakdown(runs), "conflicting records": conflicting_records(runs), "transitions": transitions(runs), "policies": policy_table(runs, seed=seed, draws=few),
             "loss": loss_curves(runs, seed=seed, draws=min(draws, 4000)), "harm": harm_table(runs, few),
             "planning": planning(runs)}

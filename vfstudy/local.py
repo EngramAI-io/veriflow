@@ -2,7 +2,8 @@
 
 This is the only module that touches an inference engine, a tokenizer or environment variables. There is no
 server, no download and no remote service. The engine is imported only after `require_allocation` has passed.
-Output is recorded as it came and never edited: reasoning tags, extra text and cut-off answers reach the parser.
+Output is recorded as it came and never edited: extra text and cut-off answers reach the parser. A model that reasons
+first is split at the token that ends its reasoning. Only what follows is its answer. The raw output keeps both.
 """
 from __future__ import annotations
 
@@ -37,6 +38,8 @@ class LocalModel:
     max_model_len: int = 8192
     template: Mapping[str, object] = field(default_factory=lambda: {"enable_thinking": False})
     prompt_ends_with: str = ""                    # refuse prompts that end otherwise, since reasoning would be on
+    reasoning_ends_with: str = ""                 # the token that ends the reasoning. "": the model does not reason
+    tokenizer: str = ""                           # "deepseek_v4": the checkpoint has an encoder in place of a template
     stop_token_ids: tuple[int, ...] = ()          # stated here, because the two sizes ship different defaults
     engine: Mapping[str, object] = field(default_factory=dict)     # further engine arguments, recorded with every answer
 
@@ -45,6 +48,8 @@ class LocalModel:
             raise ValueError(f"{self.checkpoint}: the revision must be a full commit hash")
         if self.gpus < 1:
             raise ValueError("at least one GPU is needed")
+        if self.tokenizer not in ("", "deepseek_v4"):
+            raise ValueError(f"unknown tokenizer {self.tokenizer}")
         object.__setattr__(self, "stop_token_ids", tuple(self.stop_token_ids))
 
     def engine_args(self) -> dict:
@@ -108,7 +113,10 @@ def session(env: Mapping[str, str] | None = None) -> dict:
     return {"driver": driver.read_text().splitlines()[0] if driver.exists() else "unknown"} | {k: env[k] for k in ("SLURM_JOB_ID", "SLURMD_NODENAME", "SLURM_JOB_PARTITION", "SLURM_JOB_NUM_NODES") if k in env}
 
 
-def load_tokenizer(folder: Path):
+def load_tokenizer(folder: Path, model: LocalModel | None = None):
+    if model is not None and model.tokenizer == "deepseek_v4":
+        from vllm.tokenizers.deepseek_v4 import DeepseekV4Tokenizer
+        return DeepseekV4Tokenizer.from_pretrained(str(folder), local_files_only=True)
     from transformers import AutoTokenizer
     return AutoTokenizer.from_pretrained(str(folder), local_files_only=True, trust_remote_code=False)
 
@@ -118,8 +126,15 @@ def rendered(tokenizer, model: LocalModel, prompt: str) -> tuple[str, list[int]]
     text = tokenizer.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
                                          add_generation_prompt=True, **model.template)
     if not text.endswith(model.prompt_ends_with):
-        raise ValueError(f"the prompt does not end with {model.prompt_ends_with!r}: is reasoning switched off?")
+        raise ValueError(f"the prompt does not end with {model.prompt_ends_with!r}: is reasoning set as intended?")
     return text, list(tokenizer.encode(text, add_special_tokens=False))
+
+
+def _one_token(tokenizer, text: str) -> int:
+    ids = list(tokenizer.encode(text, add_special_tokens=False))
+    if len(ids) != 1:
+        raise ValueError(f"{text!r} is not one token of this model")
+    return ids[0]
 
 
 class LocalBackend:
@@ -127,11 +142,13 @@ class LocalBackend:
                  modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}, effective: Mapping[str, object] = {}):
         self.engine, self.tokenizer, self.sampling_params, self.model = engine, tokenizer, sampling_params, model
         self.gpus, self.load_seconds, self.effective = model.gpus, load_seconds, dict(effective)
-        template = json.dumps([tokenizer.chat_template, dict(model.template)], sort_keys=True)
+        self.reasoning_end = _one_token(tokenizer, model.reasoning_ends_with) if model.reasoning_ends_with else None
+        how = tokenizer.chat_template or rendered(tokenizer, model, "x")[0]          # an encoder is known by what it writes
+        template = json.dumps([how, dict(model.template)], sort_keys=True)
         self.info = BackendInfo(
             model.checkpoint, model.revision, model.revision, "vllm", engine_version, model.dtype, "none",
             template=hashlib.sha256(template.encode()).hexdigest(), settings=json.dumps(
-                {**model.engine_args(), "stop_token_ids": model.stop_token_ids, "modes": dict(modes),
+                {**model.engine_args(), **({"reasoning_ends_with": model.reasoning_ends_with} if model.reasoning_ends_with else {}), "stop_token_ids": model.stop_token_ids, "modes": dict(modes),
                  "packages": dict(packages)}, sort_keys=True))
 
     def complete_batch(self, requests: Sequence[Request]) -> list[Response]:
@@ -156,12 +173,18 @@ class LocalBackend:
         o, = output.outputs
         ids, m = list(o.token_ids), output.metrics
         sound = o.finish_reason in ("stop", "length") and not (m and m.is_corrupted)
+        text, more = o.text, {}
+        if self.reasoning_end is not None:
+            closed = self.reasoning_end in ids
+            n = ids.index(self.reasoning_end) + 1 if closed else len(ids)
+            text = self.tokenizer.decode(ids[n:], skip_special_tokens=True)          # nothing if the reasoning never ended
+            more = {"reasoning_tokens": n, "reasoning_closed": closed}
         return Response(
-            o.text, o.finish_reason if sound else "error",
+            text, o.finish_reason if sound else "error",
             prompt_tokens=len(sent_ids), cached_prompt_tokens=output.num_cached_tokens or 0, generated_tokens=len(ids),
             detail={"sent": sent, "sent_ids": sent_ids, "raw": self.tokenizer.decode(ids, skip_special_tokens=False),
                     "ids": ids, "finish_reason": o.finish_reason, "stop_reason": o.stop_reason,
-                    "preemptions": m.num_preemptions if m else None, "corruption_checked": m is not None})
+                    "preemptions": m.num_preemptions if m else None, "corruption_checked": m is not None, **more})
 
 
 EFFECTIVE = {"scheduler_config": ("max_num_seqs", "max_num_batched_tokens", "max_num_scheduled_tokens", "enable_chunked_prefill",
@@ -187,7 +210,7 @@ def load(model: LocalModel, root: Path | str, env: Mapping[str, str] | None = No
     require_checked(folder)
     start = time.monotonic()
     import vllm
-    tokenizer = load_tokenizer(folder)
+    tokenizer = load_tokenizer(folder, model)
     engine = vllm.LLM(model=str(folder), **model.engine_args())
     return LocalBackend(engine, tokenizer, vllm.SamplingParams, model, vllm.__version__, time.monotonic() - start,
                         {k: env[k] for k in MODES if k in env}, _packages(), effective(engine))

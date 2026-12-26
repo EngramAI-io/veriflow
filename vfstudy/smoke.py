@@ -11,14 +11,17 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Sequence
 
 from .analysis import USABLE_OUTPUT
 from .backend import Backend, Request, Response, ResponseStore, Usage, run_batch
 from .local import load, session
-from .run import example_requests, load_config
+from .metrics import older_records
+from .run import Config, example_requests, load_config, make_worlds
 from .schema import Carriage, Parsed, parse
+from .worlds import World, labels
 
 
 def _parsed(r: Request, a: Response) -> Parsed:
@@ -37,6 +40,33 @@ def readability(requests: Sequence[Request], answers: Sequence[Response]) -> dic
             "format qualifies": min(valid, usable) >= USABLE_OUTPUT * len(read)}
 
 
+def smoke_config(c: Config) -> Config:
+    """The same kinds of requests about other worlds, if the configuration names some: the pilot's stay unseen."""
+    return c if c.smoke_first < 0 else replace(c, first=c.smoke_first)
+
+
+def dated(requests: Sequence[Request], answers: Sequence[Response], worlds: Sequence[World]) -> dict:
+    """[correct, stated] for claims answered from records, by whether an outdated record in the prompt disagrees."""
+    by_id, out = {w.view.world_id: w for w in worlds}, {}
+    for r, a in zip(requests, answers, strict=True):
+        w = by_id[r.tags["world"]]
+        if r.tags["kind"] != "agent" or not r.tags["atoms"]:
+            continue
+        for c in _parsed(r, a).claims:
+            if c.name != w.view.decision:
+                n = older_records(w, c.name, r.tags["atoms"], absence_only=c.name == w.probe)
+                x = out.setdefault("probe" if c.name == w.probe else "claim", {}).setdefault(
+                    "an older record disagrees" if n else "no older record disagrees", [0, 0])
+                x[0] += (c.value == "yes") == labels(w)[c.name]
+                x[1] += 1
+    return out
+
+
+def _lengths(values: Sequence[int]) -> dict:
+    v = sorted(values)
+    return {"median": v[len(v) // 2], "95%": v[min(len(v) - 1, int(0.95 * len(v)))], "longest": v[-1]}
+
+
 def spread(requests: Sequence[Request], n: int) -> list[Request]:
     """`n` requests spread evenly over all kinds and stages. Replays look like decisions and are left out."""
     fit = sorted((r for r in requests if r.tags["kind"] in ("agent", "attribute")), key=lambda r: r.tags["stage"])
@@ -45,15 +75,20 @@ def spread(requests: Sequence[Request], n: int) -> list[Request]:
 
 def compare(backend: Backend, requests: Sequence[Request], first: ResponseStore, second: ResponseStore, again: ResponseStore,
             n: int = 20) -> dict:
-    """`n` requests as one batch, the same once more, and reversed in batches of five."""
+    """`n` requests as one batch, the same once more, and reversed in batches of a quarter."""
     chosen = spread(requests, n)
     usage = Usage()
     a = run_batch(chosen, backend, first, n, usage)
     c = run_batch(chosen, backend, again, n, Usage())
-    b = run_batch(chosen[::-1], backend, second, 5, Usage())[::-1]
+    b = run_batch(chosen[::-1], backend, second, max(1, n // 4), Usage())[::-1]
     return {"requests": n, "same text in both orders": sum(x.text == y.text for x, y in zip(a, b)),
             "same text when repeated in the same order": sum(x.text == y.text for x, y in zip(a, c)),
+            "same tokens when repeated in the same order": sum(x.detail.get("ids") == y.detail.get("ids") for x, y in zip(a, c)),
             **readability(chosen, a),
+            "reasoning finished": sum(bool(x.detail.get("reasoning_closed")) for x in a),
+            "reasoning tokens": _lengths([x.detail.get("reasoning_tokens", 0) for x in a]),
+            "generated tokens each": _lengths([x.generated_tokens for x in a]),
+            "preemptions": sum(x.detail.get("preemptions") or 0 for x in a),
             "reasoning tags": sum("<think" in x.text or "</think" in x.text for x in a),
             "answers checked for corrupted numbers": sum(bool(x.detail.get("corruption_checked")) for x in a),
             "longest answer in tokens": max(x.generated_tokens for x in a), "truncated": usage.truncated,
@@ -77,17 +112,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     for name in ("weights", "out", "answers"):
         p.add_argument(f"--{name}", type=Path)
     p.add_argument("--model")
+    p.add_argument("--requests", type=int, default=20)
     a = p.parse_args(argv)
-    c = load_config(a.config)
+    c = smoke_config(load_config(a.config))
     if a.answers:
-        print(json.dumps({x.stem: read_again(example_requests(c), ResponseStore(x, read_only=True)) for x in sorted(a.answers.glob("*.db"))}, indent=1))
+        print(json.dumps({x.stem: read_again(example_requests(c), ResponseStore(x, read_only=True), a.requests) for x in sorted(a.answers.glob("*.db"))}, indent=1))
         return 0
     if not (a.model and a.weights and a.out):
         p.error("--model, --weights and --out are needed to run a model")
     backend = load(c.local(a.model), a.weights)
     a.out.mkdir(parents=True)
     stores = [ResponseStore(a.out / f"{x}.db") for x in ("first", "second", "again")]
-    result = {**compare(backend, example_requests(c), *stores), "load_seconds": backend.load_seconds, "engine": backend.effective,
+    requests = example_requests(c)
+    result = {**compare(backend, requests, *stores, n=a.requests)}
+    chosen = spread(requests, a.requests)
+    result |= {"outdated records": dated(chosen, [stores[0].get(r.key(backend.info)) for r in chosen], make_worlds(c)),
+              "load_seconds": backend.load_seconds, "engine": backend.effective,
               "modes": json.loads(backend.info.settings)["modes"], **session()}
     (a.out / "smoke.json").write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))

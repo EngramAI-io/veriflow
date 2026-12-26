@@ -8,8 +8,19 @@ if [ -n "${strict:-}" ]; then set -u; fi
 
 REPO="$VERIFLOW_ROOT/repo" MODELS="$VERIFLOW_ROOT/models" RUNS="$VERIFLOW_ROOT/runs"
 PYTHON="$VERIFLOW_ROOT/env/bin/python" JOBS="$RUNS/jobs.tsv"
-CONFIG="$REPO/configs/pilot.toml"
-LIMIT=5                                          # service units for everything together
+LIMIT=20.53                                      # service units for everything together: 0.53 used by the first pilot, and 20 more
+
+# settings MODEL KIND: which configuration, how many GPUs and how long. KIND is smoke or pilot. A test compares this with the configurations.
+settings() {
+  case "$1" in
+    larger|smaller) CONFIG="$REPO/configs/pilot.toml" GPUS=1 MINUTES=60 REQUESTS=20 ;;
+    deepseek|qwen) CONFIG="$REPO/configs/qualification.toml" GPUS=2 MINUTES=120 REQUESTS=40 ;;
+    *) echo "unknown model: $1" >&2; return 2 ;;
+  esac
+  if [ "$2" = smoke ]; then MINUTES=$((GPUS == 1 ? 30 : 45)); fi
+  RATE=$((2 * GPUS))                             # the interactive partition costs two units per GPU and hour
+  HOURS=$(awk "BEGIN {print $MINUTES / 60}") UNITS=$(awk "BEGIN {print $MINUTES * $RATE / 60}")
+}
 export HF_HOME="$VERIFLOW_ROOT/cache/huggingface" VLLM_CACHE_ROOT="$VERIFLOW_ROOT/cache/vllm"
 export HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_STATS=1
 export VLLM_ENABLE_V1_MULTIPROCESSING=0          # deterministic scheduling
