@@ -28,7 +28,9 @@ max_model_len = 8192
 template = { enable_thinking = false }
 prompt_ends_with = "<think>\n\n</think>\n\n"
 stop_token_ids = [248046, 248044]
-engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9 }
+# The engine's own limit of 1024 requests at once does not fit beside these weights, and it refuses to start. With 64,
+# even the longest requests fit together (8 cache blocks each, of 607), so none is evicted and computed again.
+engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9, max_num_seqs = 64 }
 
 [models.smaller]
 checkpoint = "Qwen/Qwen3.5-9B"

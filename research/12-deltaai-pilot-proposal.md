@@ -81,10 +81,10 @@ A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core
 
 | Job | Modules | Limit | Service units at most |
 |---|---|---|---|
-| Smoke test, both models, `ghx4-interactive` at double cost | 1 | 1 h | 2 |
+| Smoke test, both models, `ghx4-interactive` at double cost | 1 | 0.5 h | 1 |
 | Pilot, 27B | 1 | 2 h | 2 |
 | Pilot, 9B | 1 | 2 h | 2 |
-| **Total of the limits** | | | **6** |
+| **Total** | | | **5** |
 
 **Is the limit realistic? Yes by calculation. It has not been measured.** At most 1,113 requests per model are sent.
 - *Worst case.* If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time. That still fits the 2 hours.
@@ -106,7 +106,7 @@ A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core
 
 Requests beyond that wait inside the engine, so a batch of 256 is safe but not fully parallel for the 27B.
 
-The limits add up to 6, but **no more than 5 may be used**. The second pilot job is accepted only if the earlier jobs ended early enough. A job counts with its full limit until it ends, and then with its real time. A repeated job therefore fits only if earlier jobs ended early enough. `submit.sh` and the job itself both check this. The smoke test measures speed before the larger jobs start. We do not ask for more now.
+There is **no reserve**. A job counts with its full limit until it ends, and then with its real time. A repeated job therefore fits only if earlier jobs ended early enough. `submit.sh` and the job itself both check this. The smoke test measures speed before the larger jobs start. We do not ask for more now.
 
 `GPU-hours = GPUs × (input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
 

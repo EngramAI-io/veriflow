@@ -123,7 +123,7 @@ The tests use scripted agents and a fake engine. They take about a minute on sev
 
 ---
 
-## 7. Smoke test. Needs authorization. At most 2 service units
+## 7. Smoke test. Needs authorization. At most 1 service unit
 
 ```bash
 deltaai/submit.sh smoke
