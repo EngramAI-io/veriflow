@@ -2329,6 +2329,53 @@ Wang et al., arXiv:2610.25123v2, `github.com/xiaoqi-7/tether-fallout`, commit `5
 
 All 40 unsafe publications that the authors trace to a missing edge would have been withdrawn. This is a fixed rule without any model, tested after the fact on one model's stores. **The idea is not ours.** Tether's authors name it ("edges on relation records would avoid this") and publish the bound with gold edges; SMASH and CertMem evaluate equivalents on another benchmark (section 1.3). It sets a bar: **a hybrid must beat it, and on this dataset there is little left to win.** A gain over Tether alone would not be evidence for the hybrid.
 
+**Independent check, 2026-12-26.** An assistant model (Fable) derived all of this again with its own code, without seeing ours (`external/fallout/verify`). No model was run on the data.
+
+*The counts hold.* Its copy of Tether's withdrawal rule reproduces all 17,013 candidate states and 42,400 records in the released live runs. 57 → 1 of 451 is confirmed.
+
+| Fallout-Split, candidates with a stored passing verdict | Verdict edges only | Facts too | Difference (95%, over worlds) |
+|---|---|---|---|
+| Failing downstream, still served as passing | 57 of 451 | 1 of 451 | −.124 [−.186, −.073] |
+| Passing, withdrawn without need | 18 of 339 | 28 of 339 | +.030 [+.009, +.056] |
+| Precision of withdrawal | .956 | .941 | −.015 [−.033, .000] |
+| Recall of withdrawal | .872 | .998 | +.126 [+.074, +.189] |
+
+*What the agent would have done is known.* With the facts followed, the agent gets the same input, letter for letter, as in the authors' own run with gold edges, for all 240 requests. That run published 1 of 451 failing downstream candidates against 41, with .651 checks per candidate against .602. **Our rule reaches the bound that the authors published and does not go beyond it.**
+
+*Why Tether misses the edges.* Edges live only on verdict records.
+
+| Case | Edges written |
+|---|---|
+| Relation stated earlier, its fact among the ten records the writer sees | 274 of 274 |
+| Relation stated earlier, its fact not among them | 0 of 52 |
+| Relation stated later, the verdict among them | 168 of 236 |
+| Relation stated later, the verdict not among them | 1 of 21 |
+
+So it is mainly the design (edges on verdicts, written through a small window), partly the prompt (it asks for an update only if a record's standing changes), and hardly the writer's ability. The evaluation is sound, but its "edge recall" understates what the store knows.
+
+*How the rule recovers them.* A fact such as "analysis thrush v1 is computed from dataset grouse v4" is read as an edge from its subject to the other object. Edges from all facts and verdicts are then followed together when the memory is read.
+
+*No leak.* The rule reads only the store as it was at the request. No store holds a later record. The check's reading of facts needs no list of names from the answers; our first version took names from there, and the numbers are the same without it. It does use the form "name vN" and the convention that the subject is the dependent object.
+
+*The needless withdrawals.* All ten extra ones follow true edges. They arise because Tether also withdraws when a newer version of an ancestor exists although the older one still passes. The authors' run with gold edges withdraws the same ten.
+
+*Does it hold elsewhere?*
+
+| Run | Failing downstream, served as passing | With facts | Gold edges |
+|---|---|---|---|
+| Split, `gpt-6-luna` | 57 of 451 | 1 | 1 |
+| Core, `gpt-6-luna` | 0 of 257 | 0 | 0 |
+| Mixed, `gpt-6-luna` | 7 of 1,364 | 7 | 7 |
+| Mixed, Qwen3.5-27B | 178 of 1,364 | 62 | 62 |
+| Mixed, Qwen3.5-35B | 528 of 1,364 | 275 | 268 |
+| Mixed, DeepSeek-V4.1-Flash | 17 of 1,364 | 0 | 0 |
+
+It helps where the writer leaves edges out and never does worse on this measure. The weakest writer keeps a large rest, mostly failures that were never recorded. With a stricter reading of facts, eight cases remain on Split instead of one: 68 relations use words outside the generator's list. All of this is template text. Relations that must be inferred are untested, by the authors and by us.
+
+*A plain memory does as well.* Following facts in the store **without** any edges leaves 1 of 451 on Split.
+
+*Known already.* See the note above and section 1.3. A fair description is "a constructive confirmation of a published bound".
+
 **Shortcuts and weaknesses**
 - Relations follow fixed sentence patterns. Reading any two objects named on one line already finds 813 of the 874 dependencies.
 - Checking everything is always right. The rate of wrong publications says nothing without the number of checks.
