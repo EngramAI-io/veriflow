@@ -3,7 +3,8 @@
     python -m vfstudy.accounting DIR [DIR ...]
     python -m vfstudy.accounting --jobs jobs.tsv --request HOURS --limit UNITS    (exit code 3 if over)
 
-`jobs.tsv` is written by the SLURM scripts: "start <job> <time> <gpus> <hours asked for>" and "end <job> <time>".
+`jobs.tsv` is written by the SLURM scripts: "start <job> <time> <gpus> <hours asked for>", once when the job is
+submitted and again when it starts, and "end <job> <time>".
 One service unit is one GPU for one hour. The cluster's own figures decide in case of doubt.
 """
 from __future__ import annotations
@@ -34,7 +35,7 @@ def summary(folder: Path) -> dict:
 
 
 def service_units(jobs: Path) -> float:
-    """A job without an end was killed, or still runs, and counts with all the time it asked for."""
+    """A job without an end was killed, still runs or still waits, and counts with all the time it asked for."""
     started, used = {}, {}
     for line in jobs.read_text().splitlines() if jobs.exists() else []:
         kind, job, at, *more = line.split("\t")

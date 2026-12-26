@@ -140,3 +140,9 @@ def test_without_variation_between_clusters_the_limit_counts_clusters():
     inside_only = {"m": {str(i): (-1.0) ** (i // 6) for i in range(36)}}            # cancels out within each of 6 groups
     x = bootstrap(inside_only, {str(i): str(i % 6) for i in range(36)})
     assert x.estimate == 0 and x.high == pytest.approx(limit)
+
+
+def test_models_that_cancel_exactly_do_not_give_an_interval_without_width():
+    a = {str(i): float(i % 2) for i in range(4)}
+    x = bootstrap({"a": a, "b": {w: 1 - v for w, v in a.items()}})
+    assert x.estimate == 0.5 and x.low < 0 and x.high == 1

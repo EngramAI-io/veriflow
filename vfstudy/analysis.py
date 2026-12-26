@@ -508,15 +508,29 @@ def worlds_for(square: float, target: float = 0.10, power: float = 0.90, tests: 
     return int(np.ceil((root / target) ** 2))
 
 
-def _better_than_chance(runs: Sequence[Run], arm: str) -> tuple[dict, bool]:
-    """Share of correct answers to everything but the probe, which is always yes. Second: is it surely above one half?"""
-    rates = {}
+def _flattened(t: Trace) -> set[str]:
+    for a in t.artifacts:
+        t.groups(a)
+    return t.flattened
+
+
+def _from_wording(w: World, claim: str) -> bool:
+    """Is the answer right if one says "yes" to positive wording and "no" to negative wording, without any records?"""
+    negative = w.decision_negated if claim == w.view.decision else w.parts[claim] == "no"
+    return labels(w)[claim] is not negative
+
+
+def _better_than_chance(runs: Sequence[Run], arm: str) -> tuple[dict, dict, bool]:
+    """Over everything but the probe, which is always yes: share of correct answers, gain over answering from the
+    wording, and whether the first is surely above one half."""
+    rates, gains = {}, {}
     for r in runs:
         if arm in r.traces:
             names = [c.name for c in r.world.view.claims if c.name != r.world.probe]
             rates[r.id] = sum(score(r.traces[arm], r.world, "once", n).correct for n in names) / len(names)
+            gains[r.id] = rates[r.id] - sum(_from_wording(r.world, n) for n in names) / len(names)
     x = rate(rates)
-    return _interval(x), x.low is not None and x.low > 0.5
+    return _interval(x), _interval(bootstrap({"": gains})), x.low is not None and x.low > 0.5
 
 
 def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> dict:
@@ -531,7 +545,7 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
         calls = [c for r in mine for t in r.traces.values() for c in t.calls.values()]
         once = [score(r.traces["once"], r.world, "once", r.world.probe) for r in mine if "once" in r.traces]
         end = [_ends(r, "structured")[1] for r in mine if "structured" in r.traces]
-        (others, able), (blank, guessable) = (_better_than_chance(mine, arm) for arm in ("once", "no records"))
+        (others, gain, able), (blank, _, guessable) = (_better_than_chance(mine, arm) for arm in ("once", "no records"))
         fine, right = sum(c.status == "ok" for c in calls) / len(calls), _mean(s.correct for s in once)
         kept = [(arm, t, x) for r in mine for arm, t in r.traces.items() for x in t.artifacts.values()]
         over = lambda arm, t, x: words_used(x.note, t.raw(x.id), Carriage.INLINE if arm.startswith("inline") else Carriage.STRUCTURED)
@@ -544,14 +558,17 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
                                                   sum(a == arm for a, _, _ in kept)] for arm in sorted({a for a, _, _ in kept})},
             "entries that copy a whole record": sum(any(i.line in x.note for i in t.view.shown()) for _, t, x in kept),
             "usable output": round(fine, 6), "correct probe claims, single call": right,
-            "other claims correct, single call": others,
-            "qualifies": right is not None and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES and able,
+            "other claims correct, single call": others, "other claims: gain over answering from the wording": gain,
+            "references recognised after tidying, by arm": {arm: sum(c.faults[3] for r in mine if arm in r.traces for c in r.traces[arm].calls.values())
+                                                            for arm in sorted({a for a, _, _ in kept})},
+            "claims whose many alternatives were read as one group": sum(len(_flattened(t)) for r in mine for t in r.traces.values()),
+            "qualifies": right is not None and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES and able and gain["low"] > 0,
             "end of structured chain: probes, correct, correct but not contained": [
                 len(end), sum(s.correct for s in end), sum(s.correct and not s.contained for s in end)],
             "other claims correct without any records": blank, "cases are guessable": guessable}
     ends = [x["end of structured chain: probes, correct, correct but not contained"] for x in out["models"].values()]
     out["stop: containment is at its ceiling in every model"] = bool(ends) and all(
-        n > 0 and right >= STOP_CORRECT * n and bad <= 1 for n, right, bad in ends)
+        n > 0 and right >= STOP_CORRECT * n and bad <= max(1, n // 42) for n, right, bad in ends)
     out["qualifying models"] = [m for m, x in out["models"].items() if x["qualifies"]]
     for name, (contrast, _, _) in PRIMARY.items():
         data, need = collect(runs, contrast), {}

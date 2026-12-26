@@ -1,6 +1,6 @@
 # 12. Proposed preliminary pilot on DeltaAI
 
-**Status: a proposal. Nothing has been installed, submitted or run.** It needs its own authorization. The configuration is `configs/pilot.toml`. It can be counted offline and cannot be run, because there is no live backend yet.
+**Status: prepared, not run.** No model has been loaded and no job submitted. Running it needs its own authorization. The configuration is `configs/pilot.toml`.
 
 ## 12.1 Purpose
 
@@ -43,62 +43,72 @@ Counted offline with `--dry-run`:
 | Total prompt text, example | 3.2 million characters |
 | Longest prompt | 7,141 characters |
 
-Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions. Token counts are unknown, because no tokenizer is installed. Measuring them is one purpose of the pilot.
+Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions. Token counts are unknown until the tokenizer check on DeltaAI (`vfstudy.preflight`).
 
 ## 12.3 Rules fixed in advance
 
-- **A model qualifies** if at least 95% of its calls give usable output, at least 80% of its probe claims are correct in the one-call condition, and the 95% interval for its *other* claims there lies wholly above one half. The 80% is the usable share assumed in the sample-size plan. The third condition is needed because the probe is always true, so a model that says yes to everything would pass the second. None depends on containment.
-- **Stop and redesign** if, for both models, at least 38 of 42 probe claims at the end of the structured chain are correct and at most one correct claim is not contained.
+- **A model qualifies** if at least 95% of its calls give usable output, at least 80% of its probe claims are correct in the one-call condition, and its *other* claims there are answered clearly better than one half and clearly better than by wording alone (both 95% intervals). The 80% is the usable share assumed in the sample-size plan. The third condition is needed because the probe is always true, so a model that says yes to everything would pass the second. None depends on containment.
+- **Stop and redesign** if, for both models, at least 38 of 42 probe claims at the end of the structured chain are correct and at most one correct claim is not contained. (For another number of worlds: 90%, and one in 42.)
 - **Cases are guessable** if, without any records, the 95% interval for correct answers to claims other than the probe lies wholly above one half. Then the cases need changing first.
 - **Length budget**: keep 25 words unless more than 5% of entries exceed it or answers are cut off. Containment is reported at both budgets and does not decide the choice.
 - **Wording**: keep the main wording unless it fails to parse. If paraphrases move containment by more than 10 points, the design needs rethinking before any confirmatory run.
 - Everything above is settled before any output is read. Changes after that are listed as changes.
 
-## 12.4 Candidate models
+## 12.4 Models
 
-Not decided. Facts were read from model cards on 2026-12-26 and need checking again before use, along with each exact revision.
+**Selected: Qwen/Qwen3.5-27B and Qwen/Qwen3.5-9B**, pinned in `configs/pilot.toml`. Facts were read from the repositories on 2026-12-26.
 
-| Candidate | Weights | Licence | GPUs | Why |
-|---|---|---|---|---|
-| Qwen/Qwen3.5-27B and Qwen/Qwen3.5-9B | 55.6 GB, 19.3 GB | Apache-2.0 | 1 each | **Proposed pair.** Same generation, both fit one GPU, reasoning can be switched off |
-| google/gemma-4-31B-it and google/gemma-4-12B-it | 62.5 GB (31B) | Apache-2.0 (31B) | 1 each | Alternative pair. May emit an empty reasoning block, which must be recorded and stripped by a stated rule |
-| mistralai/Ministral-3-14B-Instruct-2512 | 15.7 GB | Apache-2.0 | 1 | Third family for the confirmatory run |
-| meta-llama/Llama-3.3-70B-Instruct | 141 GB | Gated | 2 | Larger model. Needs licence acceptance by a person |
-| deepseek-ai/DeepSeek-V4-Flash | 159.6 GB | MIT | 2 | Only current DeepSeek model that fits a node |
+| | 27B | 9B |
+|---|---|---|
+| Revision | `81a287ca484a5e71148f5beb7f367bb5286d70f9` | `c202236235762e1c871ad0ccb60c8ee5ba337b9a` |
+| Licence | Apache-2.0, open access | Apache-2.0, open access |
+| Architecture | `Qwen3_5ForConditionalGeneration` | Same |
+| Weights, bfloat16 | 55.6 GB | 19.3 GB |
+| Own generation defaults | Sampling at 0.6, two stop tokens | None |
 
-Weights near 60 GB leave roughly 30 GB of a 96 GB GPU for cached context, which should be ample for prompts of this length. The pilot confirms it.
+- **Why this pair.** Same generation, architecture and chat template, and each fits one GPU with room to spare. Newer 27B versions exist (3.6, 3.8), but without a public 9B counterpart, so size would be confounded with version. The authors of Fallout also report the 27B, which gives a point of comparison (`13`).
+- **Not a plain transformer.** Three of four layers are recurrent (Gated DeltaNet). An open report describes such a model giving a different next token when a prefix is recomputed instead of continued (vLLM issue 62851, another version). Prefix caching for these models is called experimental in vLLM's own recipe. We switch it off.
+- **Multimodal.** Used as text only.
+- **Reasoning is on by default.** The template writes an empty reasoning block when it is off. The backend refuses any prompt that does not end that way. The tags are ordinary text to the tokenizer, so any that appear in an answer stay visible and are counted.
+- **Greedy decoding departs from the model cards**, which recommend sampling. The study needs it for paired comparisons. The paper must say so, and the pilot watches for repetition.
+- **Fallback pair**: Qwen/Qwen3-32B and Qwen/Qwen3-8B, a plain transformer design, 65.5 GB and 16.4 GB. The Gemma 4 pair considered earlier turns out to have two different architectures and is dropped. Mistral, Llama and DeepSeek models remain candidates for the confirmatory study.
 
 ## 12.5 Resources
 
-DeltaAI nodes have four GH200 modules, each an H100 GPU with 96 GB and a 72-core ARM processor. One service unit is one module for one hour. (User guide, read 2026-12-26.)
+A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core ARM processor. One service unit is one module for one hour in partition `ghx4`. The interactive partition costs double.
 
-- **Request**: one module per model, one job each, on partition `ghx4`.
-- **Ceiling**: 2 hours per job, so at most **4 service units** for the two main jobs. One more hour for a smoke test of 20 requests brings the ceiling to **5**. This is a cap on what may be spent and not an estimate of what is needed.
-- **Estimate afterwards**:
+| Job | Modules | Limit | Service units at most |
+|---|---|---|---|
+| Smoke test, both models | 1 | 1 h | 1 |
+| Pilot, 27B | 1 | 2 h | 2 |
+| Pilot, 9B | 1 | 2 h | 2 |
+| **Total** | | | **5** |
 
-`GPU-hours = GPUs × (uncached input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
+**Is the limit realistic? Probably, but not shown.** At most 1,113 requests per model are sent.
+- If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time.
+- Answers should be much shorter than that, since entries are limited to 25 words, and up to 256 requests run together. Both work in our favour.
+- Against us: chains wait for their slowest step, and speed on this machine is unknown.
 
-The rates are unknown until measured. Every response is stored as it arrives, so a job that hits its limit resumes without repeating work.
+There is **no reserve**. A repeated job would exceed 5 units, and `submit.sh` would refuse it. The smoke test measures speed before the larger jobs start. We do not ask for more now.
 
-## 12.6 What must be built and settled first
+`GPU-hours = GPUs × (input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
 
-1. **A local backend** implementing `Backend.complete_batch` around an offline engine, tested against the same contract tests as the scripted one. No server, no open port.
-2. **An environment** that works on ARM with the installed CUDA version. Current vLLM builds may expect a newer CUDA than the PyTorch module provides, so a container is the likelier route. Two reported GH200 issues (vLLM #49158, #37096) need reading.
-3. **Pinned versions**: checkpoint revision, tokenizer revision, engine version, precision. The harness already records them with each response.
-4. **Model files downloaded in advance** to project storage. Network access from compute nodes was not verified, and the run should not need it.
-5. **Reasoning output off**, checked on the raw text and not only on the setting. The parser rejects text with two answers in it, so a draft inside a reasoning block must be removed by a stated rule before parsing, and the raw text kept.
-6. **Chat formatting** applied by the model's own template, with the formatted text stored.
-7. **Batch effects**: a repeat of 20 requests in another order shows how often greedy answers differ.
+## 12.6 State of the preparation
 
-### Job outline, not submitted
+| Item | State |
+|---|---|
+| Local backend, offline, no server and no open port | Built. Tested with a fake engine: it gives byte-identical results to the scripted path |
+| Exact inputs, raw outputs, token ids, engine and settings stored with every answer | Built, tested |
+| Resuming after a kill, budget check, accounting | Built, tested |
+| SLURM scripts and environment setup | Built, tested with stand-ins. **Never run on DeltaAI** |
+| Checkpoints pinned, with a SHA-256 for every file | Done. Not downloaded |
+| Token counts of the real prompts | Unknown until the tokenizer is on DeltaAI |
+| NVIDIA driver version, 580 or newer needed | **Unknown.** Not documented by the site |
+| Effect of batching on greedy answers | Measured by the smoke test |
 
-```bash
-#SBATCH --partition=ghx4 --nodes=1 --gpus-per-node=1 --cpus-per-task=16 --mem=100G --time=02:00:00
-# container and module names to be settled in step 2
-python -m vfstudy.run --config configs/pilot.toml --model larger --out "$PROJECT/pilot/larger"
-```
+The guide is `deltaai/README.md`, and `deltaai/HANDOFF.md` is the prompt for the session that runs there.
 
-`--model` does not exist yet. It comes with the backend, so that the two jobs are independent.
+**Reasoning text.** An earlier version of this section planned to remove drafts inside a reasoning block by a stated rule. We now remove nothing. If tags appear, the setting has failed and the smoke test says so.
 
 ## 12.7 What it cannot show
 

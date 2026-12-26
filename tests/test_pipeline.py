@@ -182,3 +182,21 @@ def test_undisplayed_records_never_reach_a_prompt():
     ts, _ = go([chain(w.view, "a", S, FLAT), one_call(w.view, "b", FLAT)], w)
     hidden = [a for a in w.view.atoms if not a.shown]
     assert hidden and not any(a.line in c.prompt or a.id in c.prompt for a in hidden for t in ts for c in t.calls.values())
+
+
+def test_a_consonant_word_in_a_note_is_not_taken_for_a_made_up_record():
+    import json
+    from vfstudy.backend import BackendInfo, Response
+    v, w = world().view, world()
+    real = v.shown()[0].id
+
+    class Writer:
+        info = BackendInfo("writer", "", "", "none", "0", "none", "none")
+
+        def complete_batch(self, requests):
+            return [Response(json.dumps({"claims": [{"claim": n, "answer": "yes", "note": f"mgmt says {real}"} for n in r.tags["asked"]]}),
+                             "stop") for r in requests]
+    t, = run_units([one_call(v, "a", FLAT)], Writer(), ResponseStore(":memory:"))
+    u, = run_units([chain(v, "b", I, FLAT)], Writer(), ResponseStore(":memory:"))
+    assert all(t.raw(a) == () for a in t.artifacts)                              # no evidence field at all
+    assert {g for a in u.artifacts for g in u.raw(a)} == {frozenset({real})}

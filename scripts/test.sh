@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 jobs=$(( $(nproc) - 1 )); (( jobs < 1 )) && jobs=1; (( jobs > 8 )) && jobs=8
 ls -S tests/test_*.py | xargs -P "$jobs" -I{} sh -c \
-  '.venv/bin/python -m pytest -q -p no:cacheprovider "$1" >"$2/$(basename "$1").log" 2>&1; echo $? >"$2/$(basename "$1").code"' _ {} "$out"
+  '"${PYTHON:-.venv/bin/python}" -m pytest -q -p no:cacheprovider "$1" >"$2/$(basename "$1").log" 2>&1; echo $? >"$2/$(basename "$1").code"' _ {} "$out"
 fail=0
 for f in tests/test_*.py; do
   b=$(basename "$f"); code=$(cat "$out/$b.code" 2>/dev/null || echo missing)

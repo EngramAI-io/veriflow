@@ -160,10 +160,13 @@ def test_store_round_trip_and_append_only(tmp_path):
         store.save(t)
 
 
-def test_a_flood_of_alternatives_is_read_as_one_group_and_stops_nothing(monkeypatch):
+def test_a_flood_of_alternatives_flattens_only_the_claim_that_has_it_and_is_reported(monkeypatch):
     monkeypatch.setattr("vfstudy.recorder._MAX_GROUPS", 2)
     t = Trace(VIEW, "u")
     c = call(t, "write0", VIEW.shown(0))
-    a = t.add_artifact(c, "C1", "yes", "n", [{"C2"}])
-    b = t.add_artifact(c, "C2", "yes", "n", [{"bbbb"}, {"cccc"}, {"bbbb", "cccc"}, {"C1", "bbbb"}, {"C1", "cccc"}])
-    assert t.groups(b.id) == t.groups(a.id) == {frozenset({"bbbb", "cccc"})}
+    fine = t.add_artifact(c, "C1", "yes", "n", [{"bbbb"}, {"cccc"}])
+    flood = t.add_artifact(c, "C2", "yes", "n", [{"bbbb"}, {"cccc"}, {"bbbb", "cccc"}])
+    user = t.add_artifact(c, "DECISION", "yes", "n", [{"C1", "C2"}])
+    assert t.groups(fine.id) == {frozenset({"bbbb"}), frozenset({"cccc"})}
+    assert t.groups(flood.id) == {frozenset({"bbbb", "cccc"})} == t.groups(user.id)
+    assert t.flattened == {flood.id}

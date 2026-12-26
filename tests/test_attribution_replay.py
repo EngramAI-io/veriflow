@@ -112,3 +112,8 @@ def test_nothing_usable_is_reported_as_such():
     (t,), _ = go([chain(w.view, "a", Carriage.STRUCTURED, FLAT)], w)
     (d,), _ = go([decide_again(t, w.view, [])], w, garble_stages=("replay",))
     assert d.value is None and d.status == "unparseable" and d.memory == ()
+
+
+def test_links_are_removed_whatever_their_spelling():
+    known = frozenset({"bbbb", "cccc", "dddd"})
+    assert without_links("Bbbb shows it, see [CCCC] and (dddd)", known) == "shows it, see and"

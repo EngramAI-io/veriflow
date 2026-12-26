@@ -31,12 +31,14 @@ class Params:
     max_tokens: int = 16
     repetition_penalty: float = 1.1
     skip_special_tokens: bool = True
+    stop_token_ids: list | None = None
 
 
 @dataclass
 class Engine:
     answers: dict | None = None                  # prompt -> text. None: echo in capitals
     finish: dict = field(default_factory=dict)   # prompt -> finish reason
+    corrupted: set = field(default_factory=set)  # prompts whose numbers went wrong inside the engine
     batches: list = field(default_factory=list)
 
     def generate(self, prompts, sampling_params, use_tqdm):
@@ -50,6 +52,7 @@ class Engine:
             why = "length" if len(made) < len(text) else why
             made += [END] if why == "stop" else []
             text = Tokenizer().decode(made, True)
-            out.append(SimpleNamespace(prompt_token_ids=ids, num_cached_tokens=5, outputs=[
+            out.append(SimpleNamespace(prompt_token_ids=ids, num_cached_tokens=5,
+                                       metrics=SimpleNamespace(num_preemptions=1, is_corrupted=asked in self.corrupted), outputs=[
                 SimpleNamespace(text=text, token_ids=made, finish_reason=why, stop_reason=None)]))
         return out

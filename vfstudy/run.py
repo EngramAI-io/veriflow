@@ -141,6 +141,8 @@ def scripted_agent(worlds: Sequence[World], settings: Mapping, seed: int = 0) ->
 
 def collect_traces(c: Config, worlds: Sequence[World], model: str, backend: Backend, store: ResponseStore,
                    usage: Usage) -> list[Run]:
+    if len(worlds) != c.worlds and (c.arm_worlds or c.replay_worlds):
+        raise ConfigError("a limit on the first worlds needs all worlds in one run")
     units, where = [], []
     runs = [Run(w, model, {}) for w in worlds]
     for i, r in enumerate(runs):

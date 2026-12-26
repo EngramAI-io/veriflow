@@ -140,3 +140,41 @@ def test_h6_reports_the_worlds_it_could_not_use():
     o = run(["structured"], n=42, h6=True, replay_policies=("B3",))
     done, without = harm_table(o.runs, draws=50)["H6 worlds: replayed, without a decision-changing update to a stored claim"]["m"]
     assert done + without == 42
+
+
+def test_an_agent_that_answers_from_the_wording_alone_does_not_qualify():
+    """Found by audit: positive wording goes with "yes" more often than not, so one half is not the bar."""
+    import json
+    from vfstudy.backend import BackendInfo, Response, ResponseStore, Usage
+    from vfstudy.run import Config, collect_traces
+
+    class Wording:
+        info = BackendInfo("wording", "", "", "none", "0", "none", "none")
+
+        def complete_batch(self, requests):
+            worlds = {w.view.world_id: w for w in pool()}
+            say = lambda w, n: "no" if (w.decision_negated if n == "DECISION" else w.parts[n] == "no") else "yes"
+            return [Response(json.dumps({"claims": [{"claim": n, "answer": say(worlds[r.tags["world"]], n), "note": "", "evidence": []}
+                                                    for n in r.tags["asked"]]}), "stop") for r in requests]
+
+    c = Config("t", "scripted", 126, {"m": {}}, arms=("once",))
+    m = planning(collect_traces(c, pool(), "m", Wording(), ResponseStore(":memory:"), Usage()))["models"]["m"]
+    assert m["correct probe claims, single call"] == 1 and m["qualifies"] is False
+    assert m["other claims: gain over answering from the wording"]["estimate"] == 0
+    good = planning(run(["once"]).runs)["models"]["m"]
+    assert good["qualifies"] is True and good["other claims: gain over answering from the wording"]["low"] > 0.2
+
+
+def test_beating_one_half_is_not_enough_without_a_gain_over_the_wording(monkeypatch):
+    from vfstudy import analysis
+    runs = run(["once"], n=42).runs
+    assert planning(runs)["models"]["m"]["qualifies"] is True
+    others, gain, _ = analysis._better_than_chance(runs, "once")
+    monkeypatch.setattr(analysis, "_better_than_chance", lambda *a: (others, {**gain, "low": 0.0}, True))
+    assert planning(runs)["models"]["m"]["qualifies"] is False
+
+
+def test_the_stop_rule_scales_with_the_number_of_worlds():
+    p = planning(run(["structured"], n=126, carry_loss=0.0028).runs)
+    n, right, bad = p["models"]["m"]["end of structured chain: probes, correct, correct but not contained"]
+    assert (n, right) == (126, 126) and 1 < bad <= 3 and p["stop: containment is at its ceiling in every model"] is True

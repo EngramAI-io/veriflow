@@ -1,5 +1,5 @@
-# PROPOSED preliminary pilot. Not authorized. It can be counted with --dry-run and cannot be run:
-# there is no live backend. Checkpoints are candidates, not decisions.
+# PROPOSED preliminary pilot. Running it needs its own authorization.
+# Facts about the checkpoints were read on 2026-12-26 and are explained in research/12, section 12.4.
 name = "preliminary pilot"
 backend = "local"
 worlds = 42
@@ -10,6 +10,7 @@ replay_policies = ["B1c", "B3"]
 replay_most = 1
 replay_worlds = 21
 max_tokens = 1500
+batch = 256
 
 [arm_worlds]
 "structured, 40 words" = 21
@@ -19,9 +20,23 @@ max_tokens = 1500
 "once, grouped" = 21
 
 [models.larger]
-candidate = "Qwen/Qwen3.5-27B"
+checkpoint = "Qwen/Qwen3.5-27B"
+revision = "81a287ca484a5e71148f5beb7f367bb5286d70f9"
 gpus = 1
+dtype = "bfloat16"
+max_model_len = 8192
+template = { enable_thinking = false }
+prompt_ends_with = "<think>\n\n</think>\n\n"
+stop_token_ids = [248046, 248044]
+engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9 }
 
 [models.smaller]
-candidate = "Qwen/Qwen3.5-9B"
+checkpoint = "Qwen/Qwen3.5-9B"
+revision = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
 gpus = 1
+dtype = "bfloat16"
+max_model_len = 8192
+template = { enable_thinking = false }
+prompt_ends_with = "<think>\n\n</think>\n\n"
+stop_token_ids = [248046, 248044]
+engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9 }

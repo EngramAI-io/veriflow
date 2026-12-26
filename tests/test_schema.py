@@ -135,3 +135,18 @@ def test_absurd_nesting_is_malformed_and_stops_nothing():
     deep = "[" * 900 + '"bdfg"' + "]" * 900
     p = parse('{"claims": [{"claim": "C1", "answer": "yes", "note": "", "evidence": %s}]}' % deep, ASKED)
     assert p.status == "unparseable" or p.bad_refs == 1
+
+
+def test_ordinary_words_without_vowels_are_not_identifiers():
+    """Found by audit: "mgmt approved the txns" counted as two fabricated links, in running text only."""
+    known = frozenset({"bdfg", "hjkl"})
+    note = "Mgmt approved the txns (html), see bdfg and [zzzz]"
+    p = parse(out(claim(note=note)), ASKED, carriage=Carriage.INLINE, known=known)
+    assert p.claims[0].groups == (frozenset({"bdfg", "zzzz"}),)                # what stands in brackets is a reference
+    field = parse(out(claim(evidence=["bdfg from file", "zzzz"])), ASKED, known=known)
+    assert field.claims[0].groups == (frozenset({"bdfg", "zzzz"}),)
+
+
+@pytest.mark.parametrize("nothing", ["no evidence", "nil", "-", "not applicable"])
+def test_more_ways_to_say_nothing(nothing):
+    assert parse(out(claim(evidence=[nothing])), ASKED).claims[0].groups == ()

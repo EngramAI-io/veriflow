@@ -1,0 +1,29 @@
+# Sourced by the other scripts. Loads the site settings and switches every outside connection off.
+: "${VERIFLOW_SITE:?set VERIFLOW_SITE to the path of your site.sh}"
+source "$VERIFLOW_SITE"
+: "${VERIFLOW_ROOT:?}" "${VERIFLOW_ACCOUNT:?}"
+for m in ${VERIFLOW_MODULES:-}; do module load "$m"; done
+
+REPO="$VERIFLOW_ROOT/repo" MODELS="$VERIFLOW_ROOT/models" RUNS="$VERIFLOW_ROOT/runs"
+PYTHON="$VERIFLOW_ROOT/env/bin/python" JOBS="$RUNS/jobs.tsv"
+CONFIG="$REPO/configs/pilot.toml"
+export HF_HOME="$VERIFLOW_ROOT/cache/huggingface" VLLM_CACHE_ROOT="$VERIFLOW_ROOT/cache/vllm"
+export HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_STATS=1
+export VLLM_ENABLE_V1_MULTIPROCESSING=0          # deterministic scheduling
+export PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
+
+# begin HOURS: refuses to work outside a job, then records the job's start and, however it ends, its end.
+begin() {
+  if [ -z "${SLURM_JOB_ID:-}" ] || [ -z "${SLURMD_NODENAME:-}" ]; then
+    echo "this script runs only as a SLURM job" >&2; exit 2
+  fi
+  mkdir -p "$RUNS"
+  printf 'start\t%s\t%s\t1\t%s\n' "$SLURM_JOB_ID" "$(date +%s)" "$1" >> "$JOBS"
+  trap 'printf "end\t%s\t%s\n" "$SLURM_JOB_ID" "$(date +%s)" >> "$JOBS"' EXIT
+  trap 'kill -TERM "${child:-}" 2>/dev/null || true; wait "${child:-}" || true; exit 143' TERM
+  mkdir -p "$RUNS/environment"
+  { date -u; echo "$SLURMD_NODENAME"; nvidia-smi; git -C "$REPO" rev-parse HEAD; } > "$RUNS/environment/$SLURM_JOB_ID.txt" 2>&1 || true
+}
+
+# work COMMAND: runs it so that a stop signal from SLURM gets through. Finished answers are already saved.
+work() { "$@" & child=$!; wait "$child"; }

@@ -40,10 +40,10 @@ class Parsed:
 
 _BRACKETS = re.compile(r"\[([^\[\]]*)\]")
 _SEPARATORS = re.compile(r"[\s,;/&+\[\]()\"'`.:]+")
-_REFERENCE = re.compile(r"[a-z]{4}|c\d+|decision", re.I)
+_REFERENCE = re.compile(r"[bcdfghjklmnpqrstvwxz]{4}|c\d+|decision", re.I)
 _IDENTIFIER = re.compile(r"(?<!\w)[bcdfghjklmnpqrstvwxz]{4}(?!\w)", re.I)      # no vowels, so never an English word
 _FILLER = {"and", "or", "record", "records", "id", "ids", "evidence", "finding", "findings"}
-_NOTHING = {"", "none", "none listed", "n/a", "null"}          # "none listed" is how the prompt itself shows an empty field
+_NOTHING = {"", "-", "none", "none listed", "n/a", "null", "nil", "no evidence", "not applicable"}          # "none listed" is how the prompt itself shows an empty field
 _DEEPEST = 4
 
 
@@ -74,25 +74,27 @@ def _references(text: str) -> list[str]:
     return [p.lower() if len(p) == 4 else p.upper() for p in parts]
 
 
-def _inline(note: str) -> tuple[frozenset[str], int]:
+def _inline(note: str, known: frozenset[str] | None = None) -> tuple[frozenset[str], int]:
     """An identifier counts wherever it stands in the text, because the separate field accepts it in any dress too.
+
+    Outside square brackets it must be one of the `known` ones: "mgmt" is a word and not a made-up record.
 
     If this is too generous, it favours running text, which works against H3. Names of findings are ordinary
     words in a sentence such as "C1 and C2 hold", so they count in square brackets only.
     """
     asked_for = [p for inside in _BRACKETS.findall(note) for p in _references(inside)]
     plain = [p.strip() for inside in _BRACKETS.findall(note) if _references(inside) for p in inside.split(",")]
-    anywhere = [x.lower() for x in _IDENTIFIER.findall(note)]
+    anywhere = [x.lower() for x in _IDENTIFIER.findall(note) if known is None or x.lower() in known]
     refs = frozenset(asked_for) | frozenset(anywhere)
     return refs, len(refs - set(plain))
 
 
-def inline_refs(note: str) -> frozenset[str]:
+def inline_refs(note: str, known: frozenset[str] | None = None) -> frozenset[str]:
     """Every record identifier in the text, and the names of findings in square brackets."""
-    return _inline(note)[0]
+    return _inline(note, known)[0]
 
 
-def _listed(value, depth: int = 0) -> tuple[frozenset[str], int, int]:
+def _listed(value, known: frozenset[str] | None = None, depth: int = 0) -> tuple[frozenset[str], int, int]:
     """(references, malformed, tidied) of one evidence field. An unknown string stays as written and counts as a reference."""
     refs, bad, tidied = set(), 0, 0
     if isinstance(value, str):
@@ -101,12 +103,12 @@ def _listed(value, depth: int = 0) -> tuple[frozenset[str], int, int]:
         return frozenset(), 1, 0
     for x in value:
         if isinstance(x, list):
-            inner = _listed(x, depth + 1)
+            inner = _listed(x, known, depth + 1)
             refs, bad, tidied = refs | inner[0], bad + inner[1], tidied + 1 + inner[2]
         elif isinstance(x, str) and x.strip(" []()\"'`.").lower() in _NOTHING:
             tidied += bool(x.strip())
         elif isinstance(x, str):
-            found = _references(x) or sorted(inline_refs(x)) or [x.strip()]
+            found = _references(x) or sorted(inline_refs(x, known)) or [x.strip()]
             refs |= set(found)
             tidied += found != [x]
         else:
@@ -115,7 +117,9 @@ def _listed(value, depth: int = 0) -> tuple[frozenset[str], int, int]:
 
 
 def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitation.FLAT,
-          carriage: Carriage = Carriage.STRUCTURED, finish: str = "stop") -> Parsed:
+          carriage: Carriage = Carriage.STRUCTURED, finish: str = "stop",
+          known: frozenset[str] | None = None) -> Parsed:
+    """`known` are the identifiers of this world. They decide only whether a bare word in running text is one."""
     answers = _answers(text)
     if len(answers) != 1:
         return Parsed("truncated" if finish == "length" else "unparseable")
@@ -136,13 +140,13 @@ def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitat
         groups: list[frozenset[str]] = []
         if elicitation is not Elicitation.NONE:
             if carriage is Carriage.INLINE:
-                good, extra = _inline(note)
+                good, extra = _inline(note, known)
                 read = [(good, 0, extra)]
             elif elicitation is Elicitation.FLAT:
-                read = [_listed(c.get("evidence"))]                          # a missing field counts as malformed
+                read = [_listed(c.get("evidence"), known)]                          # a missing field counts as malformed
             else:
                 raw = c.get("evidence_sets")
-                read = [_listed(g) if isinstance(g, list) else (frozenset(), 1, 0) for g in raw] if isinstance(
+                read = [_listed(g, known) if isinstance(g, list) else (frozenset(), 1, 0) for g in raw] if isinstance(
                     raw, list) else [(frozenset(), 1, 0)]
             for good, bad, extra in read:
                 bad_refs, tidied = bad_refs + bad, tidied + extra

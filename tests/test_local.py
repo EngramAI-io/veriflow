@@ -9,8 +9,9 @@ from fake_engine import CLOSE, END, OPEN, Engine, Params, Tokenizer
 from vfstudy.backend import Decoding, Request, ResponseStore, Usage, run_batch
 from vfstudy.local import LocalBackend, LocalModel, NotAllocated, load, model_folder, require_allocation
 
-MODEL = LocalModel("org/name", "a" * 40)
-ENV = {"SLURM_JOB_ID": "7", "SLURMD_NODENAME": "gh001", "HF_HUB_OFFLINE": "1", "VLLM_NO_USAGE_STATS": "1"}
+MODEL = LocalModel("org/name", "a" * 40, stop_token_ids=(END,), prompt_ends_with="</think>\n\n")
+ENV = {"SLURM_JOB_ID": "7", "SLURMD_NODENAME": "gh001", "HF_HUB_OFFLINE": "1", "VLLM_NO_USAGE_STATS": "1",
+       "VLLM_ENABLE_V1_MULTIPROCESSING": "0"}
 
 
 def backend(engine=None, model=MODEL):
@@ -42,6 +43,33 @@ def test_every_decoding_setting_is_passed_and_none_is_left_to_the_checkpoint():
     (p,) = e.batches[0][1]
     assert (p.temperature, p.top_p, p.seed, p.max_tokens) == (0.0, 0.9, 3, 50)
     assert p.top_k in (0, -1) and p.repetition_penalty == 1.0
+
+
+def test_stop_tokens_are_ours_and_not_the_checkpoints():
+    e = Engine()
+    backend(e).complete_batch(ask("abc"))
+    assert e.batches[0][1][0].stop_token_ids == [END]
+
+
+def test_a_prompt_that_would_switch_reasoning_on_is_refused():
+    e = Engine()
+    on = dataclasses.replace(MODEL, template={"enable_thinking": True})
+    with pytest.raises(ValueError, match="does not end with"):
+        backend(e, on).complete_batch(ask("abc"))
+    assert e.batches == []
+
+
+def test_an_answer_with_corrupted_numbers_is_an_engine_error():
+    good, bad = backend(Engine(corrupted={"b"})).complete_batch(ask("a", "b"))
+    assert good.finish == "stop" and good.detail["preemptions"] == 1 and bad.finish == "error"
+
+
+def test_answers_in_the_wrong_order_are_noticed():
+    class Shuffled(Engine):
+        def generate(self, *a, **k):
+            return super().generate(*a, **k)[::-1]
+    with pytest.raises(RuntimeError, match="another prompt"):
+        backend(Shuffled()).complete_batch(ask("a", "b"))
 
 
 def test_an_answer_that_hits_the_limit_is_marked_and_kept():
@@ -81,10 +109,11 @@ def test_the_cache_key_knows_the_model_the_template_and_the_engine():
     keys.add(base.key(backend(model=dataclasses.replace(MODEL, dtype="float16")).info))
     keys.add(base.key(backend(model=dataclasses.replace(MODEL, template={"enable_thinking": True})).info))
     keys.add(base.key(LocalBackend(Engine(), Tokenizer(), Params, MODEL, "0.1").info))
+    keys.add(base.key(LocalBackend(Engine(), Tokenizer(), Params, MODEL, "0.0", modes={"VLLM_BATCH_INVARIANT": "1"}).info))
     other = Tokenizer()
     other.chat_template = "another"
     keys.add(base.key(LocalBackend(Engine(), other, Params, MODEL, "0.0").info))
-    assert len(keys) == 6
+    assert len(keys) == 7
     assert backend().info.checkpoint == "org/name" and backend().info.checkpoint_revision == "a" * 40
 
 
@@ -132,6 +161,8 @@ def test_loading_uses_the_pinned_folder_and_our_settings(tmp_path, monkeypatch):
     assert seen["model"] == str(folder) and seen["dtype"] == "bfloat16" and seen["max_model_len"] == MODEL.max_model_len
     assert seen["tensor_parallel_size"] == 1 and seen["seed"] == 0 and seen["trust_remote_code"] is False
     assert seen["generation_config"] == "vllm"                # no sampling defaults from the checkpoint
+    assert seen["disable_log_stats"] is False
+    assert json.loads(b.info.settings)["modes"] == {"VLLM_ENABLE_V1_MULTIPROCESSING": "0"}
     assert b.info.engine == "vllm" and b.info.engine_version == "9.9" and b.load_seconds >= 0
     assert b.complete_batch(ask("abc"))[0].text == "ABC"
 

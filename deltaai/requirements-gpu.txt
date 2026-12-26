@@ -1,0 +1,7 @@
+# The vLLM 0.35.0 wheel is built for CUDA 13.2, while the default ARM build of PyTorch is for 13.0, so the
+# matching one is named. Everything else follows from vLLM's own limits. The result is kept in environment.lock.
+--extra-index-url https://download.pytorch.org/whl/cu132
+vllm==0.35.0
+torch==2.14.0+cu132
+numpy>=2.0
+pytest>=8

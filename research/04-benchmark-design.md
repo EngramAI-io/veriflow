@@ -108,7 +108,7 @@ T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 
 Every handoff and deciding call restates the findings *it was given*, and the decision call also decides. A finding that was dropped is not asked for again. Otherwise an agent could guess it back, usually correctly, and the guess would look like a claim that survived and lost its links.
 
-Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one. In running text a record identifier counts wherever it stands, even in passing. If that is too generous, it favours the inline condition and so works against H3. Names of findings, such as C1, are ordinary words in a sentence and count only in square brackets.
+Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one. In running text a record identifier of the same world counts wherever it stands, even in passing. Counting too generously favours the inline condition. That works against "supported" for H3, but it could also help "contradicted" or "bounded", so tidied references are counted for each condition. A word that only looks like an identifier counts as an invented one if it stands in square brackets, and as a word otherwise. Names of findings, such as C1, are ordinary words in a sentence and count only in square brackets, so the links of *decisions* are not compared between structured and inline carriage.
 
 Identifiers are random strings that differ from one another in at least two letters, and are stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
 
@@ -185,7 +185,7 @@ On a subset (60 worlds, two models): intervene on up to six atoms per decision (
 | Rules handed to the hybrid solve the task | Rule coverage is a factor: none, partial, complete. At complete coverage the hybrid is predicted to add nothing |
 | Re-reading sources is cheap here | Included as a baseline with its measured cost. It is predicted to win on short records |
 | Skeletons chosen where agents fail | Skeletons and weights fixed before the pilot. Results reported per skeleton |
-| Only synthetic text | A secondary check on an existing human-annotated multi-hop dataset (see 4.11) |
+| Only synthetic text | External benchmarks (`13`), which are mandatory for the paper, and a naturalistic campaign (4.11) |
 
 ### Rule views
 
@@ -200,6 +200,9 @@ Policies that use required-evidence rules receive one of these views. The scheme
 | Complete | The support sets themselves |
 
 The slot views do not depend on the facts of the case. If they were built from the actual support sets, they would name the one failing requirement behind a "no" and so reveal the outcome. A real checklist cannot do that. The price is that a well-supported "no", which needs one failing item only, looks incomplete against the full checklist. When removing a type leaves nothing listed, B9 never acts on that claim and H0 equals B3.
+
+- A negatively worded rule is listed like the same rule without the negation: the checklist names what the underlying requirement needs.
+- In a few of the least cluttered worlds, every evidence type shown is already needed. No wrong type can be added there, so "one wrong" equals the clean view (8 of 431 claims in the scripted experiment).
 
 "Imperfect partial rules" means the last two *Slots* views. How useful partial rules look depends on this scheme, which is ours. That limits what S8 can show.
 

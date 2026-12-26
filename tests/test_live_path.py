@@ -109,6 +109,7 @@ def test_a_killed_job_continues_where_it_stopped(tmp_path, node, monkeypatch):
     assert len(store.log("session")) == 2
     a, k = (json.loads((tmp_path / d / "collected.json").read_text()) for d in "ak")
     assert a["traces_sha256"] == k["traces_sha256"] and a["usage"] == k["usage"]
+    monkeypatch.setattr(run, "load", lambda *a: pytest.fail("a model was loaded for nothing"))
     assert main(args) == 2                                                             # finished runs are left alone
 
 
@@ -121,6 +122,17 @@ def test_analysis_refuses_missing_or_foreign_answers(tmp_path, node, capsys):
     (tmp_path / "a" / "collected.json").unlink()
     assert main(["--config", live, "--answers", str(tmp_path / "a"), *out]) == 2
     assert "unfinished" in capsys.readouterr().err and not (tmp_path / "l").exists()
+
+
+def test_analysis_refuses_answers_collected_with_another_configuration(tmp_path, node, capsys):
+    _, live = files(tmp_path)
+    for name in "ab":
+        assert gather(live, tmp_path, name) == 0
+    other = tmp_path / "other.toml"
+    other.write_text(LOCAL.replace("draws = 200", "draws = 300"))
+    folders = [str(tmp_path / "a"), str(tmp_path / "b")]
+    assert main(["--config", str(other), "--answers", *folders, "--out", str(tmp_path / "l")]) == 2
+    assert "another configuration" in capsys.readouterr().err
 
 
 def test_answers_can_be_carried_into_a_new_run_after_a_program_change(tmp_path, node):
@@ -212,7 +224,11 @@ def test_the_pilot_configuration_is_pinned_and_fits_its_limits():
     assert set(c.models) == {"larger", "smaller"} and c.worlds == 42
     for name in c.models:
         m = c.local(name)
-        assert m.gpus == 1 and m.template == {"enable_thinking": False}
+        assert m.gpus == 1 and m.template == {"enable_thinking": False} and m.prompt_ends_with == "<think>\n\n</think>\n\n"
+        assert m.stop_token_ids == (248046, 248044) and m.engine["enable_prefix_caching"] is False
+        listed = json.loads(open("deltaai/checkpoints.json").read())[f"{m.checkpoint}@{m.revision}"]
+        assert {"config.json", "tokenizer.json", "chat_template.jinja", "LICENSE"} <= set(listed["files"])
+        assert all(len(h) == 64 for h in listed["files"].values())
 
 
 def test_reasoning_tags_are_counted_in_the_pilot_report(tmp_path):

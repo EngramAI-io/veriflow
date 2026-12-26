@@ -100,6 +100,7 @@ class Trace:
         self._links: dict[tuple[str, str], tuple[frozenset[str], ...]] = {}
         self._siblings: dict[str, dict[str, str]] = {}
         self._visible: dict[str, frozenset[str]] = {}
+        self.flattened: set[str] = set()            # claims whose many alternatives had to be read as one group
         self._cache: dict = {}
 
     # -- writing --
@@ -120,7 +121,7 @@ class Trace:
             raise ValueError(f"unknown artifacts in prompt: {missing}")
         self.calls[call.id] = call
         self._siblings[call.id] = {}
-        words = set(_WORD.findall(call.prompt))
+        words = {x.lower() for x in _WORD.findall(call.prompt)}           # an author may write a record's name in capitals
         self._visible[call.id] = frozenset(a.id for a in self.view.atoms if a.id in words)
 
     def add_artifact(self, call_id: str, claim: str, value: str, note: str, groups: Sequence[Iterable[str]],
@@ -238,23 +239,28 @@ class Trace:
                                         for how, x in filter(None, group) if how != "nothing"]
                             found |= {frozenset().union(*pick) for pick in product(*families)}
                             if len(found) > _MAX_GROUPS:
-                                raise _TooMany
+                                raise _TooMany(a)
                     after[a] = frozenset(found)
                 if after == current:
                     return current
                 current = after
 
-        try:
-            solved = least(fixed)
-        except _TooMany:                   # combining alternatives of alternatives can explode: read them as one group
-            fixed = {a: frozenset({self._mentioned(a, wanted, kind)}) for a in own if wanted[a]}
-            solved = least(fixed)
+        def bounded():
+            while True:
+                try:
+                    return least(fixed)
+                except _TooMany as e:      # combining alternatives of alternatives can explode: read this claim's as one group
+                    a, = e.args
+                    fixed[a] = frozenset({self._mentioned(a, wanted, kind)})
+                    self.flattened.add(a)
+
+        solved = bounded()
         stuck = [a for a in own if wanted[a] and not solved[a]]
         circular = [a for a in stuck if self._reach(a, a, wanted)]
         for a in circular:                 # pure circles: everything they mention, as one group
             fixed[a] = frozenset({self._mentioned(a, wanted, kind)})
         if circular:
-            solved = least(fixed)
+            solved = bounded()
         for a in own:
             self._cache["groups", kind, a] = solved[a]
 

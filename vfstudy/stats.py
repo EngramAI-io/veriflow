@@ -148,7 +148,7 @@ def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level:
               seed: int = 0, span: tuple[float, float] = (-1.0, 1.0)) -> Interval:
     """Percentile interval. Resamples whole worlds, or whole groups of worlds, with all their models.
 
-    If no model varies across worlds or groups, resampling would give an interval without width, so the exact
+    If the average over models does not vary across worlds or groups, resampling would give an interval without width, so the exact
     limit is used instead. `span` is the range the quantity can take.
     """
     total, count, worlds, g, m = _tables(data, groups)
@@ -158,7 +158,7 @@ def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level:
     estimate = float(means.mean())
     if g < 2:
         return Interval(estimate, None, None, worlds, g)
-    if np.abs(total - count * means).max() < 1e-9:
+    if np.abs(((total - count * means) / count.sum(0)).mean(1)).max() < 1e-12:
         return Interval(estimate, *_exact_reach(estimate, g, level, span), worlds, g)
     draws = _weights(g, n, seed)
     top, bottom = draws @ total, draws @ count

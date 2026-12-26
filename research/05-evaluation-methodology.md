@@ -129,7 +129,7 @@ Labels 6 and 7 come before 8 because each is a special case of it and would othe
 
 - Candidate families are Qwen, Llama, DeepSeek, Mistral and Gemma. Checkpoints are not chosen yet. `12-deltaai-pilot-proposal.md` lists candidates with their licences and hardware needs.
 - One family should appear at two sizes, because Siddiqui et al. (2410.03055) found that self-reported influence improved sharply with scale. The two sizes should share a generation and training recipe, otherwise size is confounded with version.
-- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with correct answers in a preset share of pilot worlds. Because the probe claim is always true, the model must also answer the *other* claims better than chance. The thresholds are in `12`, section 12.3, are fixed before the pilot and do not depend on containment.
+- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with correct answers in a preset share of pilot worlds. Because the probe claim is always true, the model must also answer the *other* claims better than chance, and better than a reader who sees only whether each claim is worded positively or negatively. The thresholds are in `12`, section 12.3, are fixed before the pilot and do not depend on containment.
 - Checkpoint revision, tokenizer revision, engine version, precision and decoding settings are recorded with every response.
 - Decoding is greedy in the main run. Three sampled repeats on 50 worlds measure run-to-run variation. Greedy decoding with batching is not guaranteed to be bit-identical, so reproducibility rests on the released response cache.
 - Constrained decoding, if used, can hide a model's failure to follow the format. The pilot therefore runs unconstrained. Any later use is a recorded setting applied to all arms alike.
@@ -144,7 +144,7 @@ Statistical requirements, from standard formulas (paired McNemar normal approxim
 | Same, at the strictest Holm step for four primary tests | 424 |
 | Show a pooled effect within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
 | Detect a 5-point difference, 20% discordance, α = 0.05 | 837 |
-| Bound a rate below about 1.3% when no event is seen (two-sided 95%) | 300 |
+| Bound a rate below about 1.2% when no event is seen (two-sided 95%) | 300 |
 
 A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55 and templates add no variance of their own. H3 also needs the claim to be contained at the first write in both conditions, so its usable share will be smaller. The pilot measures it. These are planning figures. The pilot replaces both assumptions. Its sizes for H1 do not include a design effect for shared templates, since 42 worlds cannot show one.
 

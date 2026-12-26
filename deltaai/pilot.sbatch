@@ -1,0 +1,21 @@
+#!/bin/bash
+# Collects the answers of one model for the pilot. Submit with submit.sh, never directly, so the budget is checked.
+# A job that stops early continues where it stopped when it is submitted again.
+#SBATCH --job-name=veriflow-pilot
+#SBATCH --partition=ghx4
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=90G
+#SBATCH --gpus-per-node=1
+#SBATCH --time=02:00:00
+#SBATCH --no-requeue
+#SBATCH --signal=B:TERM@60
+set -euo pipefail
+HOURS=2
+MODEL="${1:?larger or smaller}"
+source "${VERIFLOW_REPO:-$(dirname "$0")/..}/deltaai/common.sh"
+begin "$HOURS"
+cd "$REPO"
+work "$PYTHON" -m vfstudy.run --config "$CONFIG" --model "$MODEL" --weights "$MODELS" --out "$RUNS/pilot/$MODEL"
+"$PYTHON" -m vfstudy.accounting "$RUNS/pilot/$MODEL"

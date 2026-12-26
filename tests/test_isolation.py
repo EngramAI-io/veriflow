@@ -58,8 +58,8 @@ def test_the_engine_is_imported_only_after_the_allocation_check():
     top = {a.name for n in tree.body if isinstance(n, ast.Import) for a in n.names}
     assert not top & ENGINE
     load = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "load")
-    first = load.body[0].value
-    assert isinstance(first, ast.Call) and first.func.id == "require_allocation"
+    order = [n.value.func.id if isinstance(n, ast.Expr) else type(n).__name__ for n in load.body]
+    assert order.index("require_allocation") < order.index("Import")
     users = {f.name for f in tree.body if isinstance(f, ast.FunctionDef) for n in ast.walk(f)
              if isinstance(n, ast.Import) and any(a.name == "vllm" for a in n.names)}
     assert users == {"load"}

@@ -16,8 +16,8 @@ _WORD = re.compile(r"[A-Za-z0-9]+")
 
 
 def without_links(note: str, ids: frozenset[str]) -> str:
-    """The reason as written, minus every record identifier and brackets left empty by that."""
-    text = _WORD.sub(lambda m: "" if m[0] in ids else m[0], note)
+    """The reason as written, minus every record identifier in any spelling, and brackets left empty by that."""
+    text = _WORD.sub(lambda m: "" if m[0].lower() in ids else m[0], note)
     return " ".join(re.sub(r"[\[(][\s,;]*[\])]", "", text).split())
 
 
@@ -46,7 +46,8 @@ def attribute(trace: Trace, stage: str, wording: int = 0, words: int = CLAIM_WOR
     request = builder.build(decoding, stage=f"attribute-{stage}", asked=asked, elicitation=Elicitation.FLAT,
                             carriage=Carriage.STRUCTURED, world=trace.view.world_id, kind="attribute")
     response = yield request
-    parsed = parse(response.text, asked, Elicitation.FLAT, Carriage.STRUCTURED, response.finish)
+    parsed = parse(response.text, asked, Elicitation.FLAT, Carriage.STRUCTURED, response.finish,
+                   frozenset(a.id for a in trace.view.atoms))
     trace.record(f"attribute-{stage}", request, response, parsed.status,
                  (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied))
     given = {a.claim: a for a in answers}

@@ -114,3 +114,50 @@ def test_all_primary_hypotheses_get_a_verdict_and_a_careful_agent_none():
     bad = primary(run(["once", "structured", "inline"], omit={"parameter": 0.4, "absence": 0.4, "join": 0.4}).runs, draws=500)
     assert bad["H1"]["verdict"] == "supported" and bad["H3"]["verdict"] == "inconclusive"
     assert bad["H3"]["usable"]["m"][0] < 40
+
+
+@pytest.mark.parametrize("style", [str.upper, str.capitalize, lambda i: f"record {i.upper()}", lambda i: f"`{i}`"])
+def test_a_perfect_agent_shows_no_h3_effect_whatever_its_spelling(style):
+    """Found by audit: capitals were read at one step and not recognised at the next, in running text only."""
+    import json, re
+    from vfstudy.backend import ResponseStore, Usage
+    from vfstudy.run import Config, collect_traces, scripted_agent
+
+    class Styled:
+        def __init__(self, agent):
+            self.agent, self.info = agent, agent.info
+
+        def complete_batch(self, requests):
+            return [self.restyle(r, a) for r, a in zip(requests, self.agent.complete_batch(requests))]
+
+        def restyle(self, r, a):
+            import dataclasses
+            plain = lambda t: re.sub(r"\[([^\]]*)\]", lambda m: ", ".join(style(i) for i in m[1].split(", ")), t)
+            x = json.loads(a.text)
+            for c in x["claims"]:
+                c["note"] = plain(c["note"]) if r.tags["carriage"] == "inline" else c["note"]
+                if "evidence" in c:
+                    c["evidence"] = [style(i) for i in c["evidence"]]
+            return dataclasses.replace(a, text=json.dumps(x))
+
+    class Reads:                                    # the scripted agent itself understands lower case in brackets only
+        def __init__(self, agent):
+            self.agent, self.info = agent, agent.info
+
+        def complete_batch(self, requests):
+            import dataclasses
+            low = lambda t: re.sub(r"(?<!\w)(?:record )?`?([BCDFGHJKLMNPQRSTVWXZbcdfghjklmnpqrstvwxz]{4})`?(?!\w)", lambda m: f"[{m[1].lower()}]", t)
+            head = lambda p: p.split("Earlier findings:")
+            fixed = [dataclasses.replace(r, prompt=head(r.prompt)[0] + "Earlier findings:" + low(head(r.prompt)[1]))
+                     if r.tags["carriage"] == "inline" and "Earlier findings:" in r.prompt else r for r in requests]
+            return self.agent.complete_batch(fixed)
+
+    worlds = pool()[:36]
+    agent = Reads(scripted_agent(worlds, {}))
+    c = Config("t", "scripted", 36, {"m": {}}, arms=("structured", "inline"))
+    runs = collect_traces(c, worlds, "m", Styled(agent), ResponseStore(":memory:"), Usage())
+    for arm in ("structured", "inline"):
+        x = describe(runs)["m"][f"{arm}/decide/declared"]["probe"]
+        assert x["containment"] == 1 and x["fabrication"] == 0, arm
+    data = collect(runs, h3)["m"]
+    assert len(data) == 36 and set(data.values()) == {0}

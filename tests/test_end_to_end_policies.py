@@ -7,7 +7,7 @@ import pytest
 
 from e2e import blind, run
 from vfstudy.analysis import harm_table, h6, collect, loss_curves, policy_table
-from vfstudy.run import ConfigError, dry_run, load_config, main, git_commit, design, Config
+from vfstudy.run import ConfigError, execute, make_worlds, dry_run, load_config, main, git_commit, design, Config
 from vfstudy.harm import plan_h6, stale
 from vfstudy.stats import wald
 from vfstudy.worlds import after_event, enumerate_events, labels
@@ -171,3 +171,10 @@ def test_design_is_balanced():
         counts = [sum(r[k] == v for r in rows[:42]) for v in {r[k] for r in rows}]
         assert max(counts) - min(counts) <= 1
     assert sorted(sum(r[2] == v for r in rows[:42]) for v in {r[2] for r in rows}) == [6, 6, 6, 6, 6, 12]
+
+
+def test_a_part_of_the_worlds_cannot_take_over_limits_meant_for_all():
+    """Found by audit: "the first 21 worlds" would mean other worlds in every shard."""
+    c = Config("t", "scripted", 6, {"m": {}}, arm_worlds={"inline": 3})
+    with pytest.raises(ConfigError, match="all worlds"):
+        execute(c, worlds=make_worlds(c)[2:4], analysis=False)

@@ -35,10 +35,11 @@ def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitatio
     request = builder.build(decoding, stage=stage, asked=tuple(asked), elicitation=elicitation, carriage=carriage,
                             world=trace.view.world_id, kind="agent")
     response = yield request
+    known = frozenset(a.id for a in trace.view.atoms)
     if carriage is Carriage.AUTOMATIC:                # names of findings, always as one flat list
-        parsed = parse(response.text, tuple(asked), Elicitation.FLAT, Carriage.STRUCTURED, response.finish)
+        parsed = parse(response.text, tuple(asked), Elicitation.FLAT, Carriage.STRUCTURED, response.finish, known)
     else:
-        parsed = parse(response.text, tuple(asked), elicitation, carriage, response.finish)
+        parsed = parse(response.text, tuple(asked), elicitation, carriage, response.finish, known)
     call = trace.record(stage, request, response, parsed.status,
                         (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied))
     shown = {trace.artifacts[a].claim: trace.artifacts[a] for a in trace.calls[call].artifacts}
