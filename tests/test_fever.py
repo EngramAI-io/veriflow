@@ -169,3 +169,15 @@ def test_the_frozen_sample():
         assert kind([frozenset(map(tuple, s)) for s in x["sets"]]) == x["kind"]
         assert all(p in x["controlled"] and str(n) in x["ids"][p] for s in x["sets"] for p, n in s)
     assert {(k, l): sum((x["kind"], x["label"]) == (k, l) for x in m["pilot"]) for k in KINDS for l in fever.LABELS} == {(k, l): 10 for k in KINDS for l in fever.LABELS}
+
+
+def test_the_verdict_after_reading():
+    import reading
+    cell = lambda k, n=57: reading.wilson(k, n)
+    both = lambda a, b: {"x": {"direct": a, "structured": a}, "y": {"direct": b, "structured": b}}
+    assert reading.verdict(both(cell(8), cell(0))) == "incompleteness persists"
+    assert reading.verdict(both(cell(2), cell(0))) == "motivation stays weak"
+    assert reading.verdict(both(cell(4), cell(0))) == "inconclusive" and reading.verdict(both(cell(0, 20), cell(0))) == "inconclusive"
+    x = {"claim": 1, "declared": [["P", 0]], "declared complete": False}
+    assert reading.lacking(x, {(1, (("P", 0),)): False}) and not reading.lacking(x, {(1, (("P", 0),)): True})
+    assert reading.lacking({**x, "declared": []}, {}) and not reading.lacking({**x, "declared complete": True}, {})
