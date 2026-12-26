@@ -40,7 +40,7 @@ def verdict(cells: dict) -> str:
 
 
 def main(key: str, a: str, b: str, out: str, *reports: str) -> None:
-    keys = {k["n"]: (k["key"][0], tuple(map(tuple, k["key"][1]))) for k in json.loads(Path(key).read_text())}
+    keys = {int(n): (c, tuple(map(tuple, cited))) for n, (c, cited) in json.loads(Path(key).read_text()).items()}
     readers = {}
     for name, f in (("A", a), ("B", b)):
         rows = json.loads(Path(f).read_text())
