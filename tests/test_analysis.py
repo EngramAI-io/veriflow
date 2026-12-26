@@ -259,3 +259,20 @@ def test_outdated_records_that_mislead_are_found():
             t.artifacts[art.id] = dataclasses.replace(art, value="no")
     x = conflicting_records(runs)["m"]["once"]["probe"]
     assert x["an older record disagrees"][0] < x["an older record disagrees"][1] and x["no older record disagrees"] == b
+
+
+def test_omissions_are_counted_by_size_and_role():
+    from vfstudy.analysis import omissions
+    full = omissions(run(["once", "structured"], n=42).runs)["m"]
+    assert all(x["all"]["incomplete"]["k"] == 0 < x["all"]["incomplete"]["high"] for x in full.values())
+    lossy = run(["once", "structured", "no records"], n=42, omit={"parameter": 0.5}).runs
+    x = omissions(lossy)["m"]
+    assert not any(k.startswith("no records") for k in x)
+    once = x["once/once/declared"]["all"]
+    assert once["omitted: value"]["k"] == 0 and 0.3 < once["omitted: parameter"]["share"] < 0.7
+    gaps, sizes = once["incomplete"], once["records missing from the nearest complete set"]
+    assert sum(sizes.values()) == gaps["k"] > 0 and gaps["low"] < gaps["share"] < gaps["high"]
+    want = [score(t, r.world, "once", c.name) for r in lossy for t in [r.traces["once"]] for c in r.world.view.claims]
+    right = [s for s in want if s.correct and s.contained is not None]
+    assert gaps["n"] == len(right) and gaps["k"] == sum(not s.contained for s in right)
+    assert once["a whole kind is missing"]["n"] <= gaps["k"]

@@ -351,6 +351,65 @@ def conflicting_records(runs: Sequence[Run]) -> dict:
     return out
 
 
+def _share(by_world: Mapping[str, tuple[int, int]], draws: int, seed: int = 0) -> dict:
+    """Pooled k of n with a 95% interval that resamples whole worlds. If all or none count, resampling shows no
+    spread, and Wilson's interval for the number of worlds takes its place."""
+    x = np.array([v for v in by_world.values() if v[1]], float).reshape(-1, 2)
+    k, n = x.sum(0) if len(x) else (0, 0)
+    if not n:
+        return {"k": 0, "n": 0, "share": None, "low": None, "high": None, "worlds": 0}
+    if k in (0, n):
+        low, high = _wilson(len(x) if k else 0, len(x), 0.95)
+    else:
+        s = x[np.random.default_rng(seed).integers(len(x), size=(draws, len(x)))].sum(1)
+        low, high = np.quantile(s[:, 0] / s[:, 1], [0.025, 0.975])
+    return {"k": int(k), "n": int(n), "share": round(k / n, 6), "low": round(float(low), 6), "high": round(float(high), 6), "worlds": len(x)}
+
+
+def omissions(runs: Sequence[Run], draws: int = 2000) -> dict:
+    """How often and how badly correct answers lack evidence. Exploratory, outside the family of H1 to H4.
+
+    "a whole kind is missing" is the only gap that a rule naming kinds of evidence can see, so it bounds what the
+    hybrid could add. It is counted among incomplete claims for which `typed_gap` is defined.
+    """
+    counts: dict = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    size: dict = defaultdict(Counter)
+    for r in runs:
+        w = r.world
+        for arm, t in r.traces.items():
+            if arm == "no records" or arm == "once, no links":
+                continue
+            attributed = arm == "once" and any(c.stage == "attribute-once" for c in t.calls.values())
+            for a in t.artifacts.values():
+                kind = "probe" if a.claim == w.probe else "decision" if a.claim == w.view.decision else "claim"
+                stage = "write" if a.stage in ("write0", "write1") else a.stage
+                for links in ("declared", "attributed") if attributed else ("declared",):
+                    s = score(t, w, a.stage, a.claim, links)
+                    if not s.correct or s.contained is None:
+                        continue
+                    for k in (kind, "all"):
+                        at = r.model, f"{arm}/{stage}/{links}", k
+                        def add(what, hit, of=1):
+                            x = counts[(*at, what)][r.id]
+                            x[0] += hit
+                            x[1] += of
+                        add("incomplete", not s.contained)
+                        for role, (got, needed) in s.roles.items():
+                            add(f"omitted: {role.value}", needed - got, needed)
+                        if not s.contained:
+                            atoms = t.declared(a.id, links)
+                            size[at][min(len(x - atoms) for x in support_ids(w, a.claim))] += 1
+                            gap = typed_gap(w, a.claim, atoms)
+                            if gap is not None:
+                                add("a whole kind is missing", gap[0])
+    out: dict = {}
+    for (m, where, k, what), worlds in sorted(counts.items()):
+        out.setdefault(m, {}).setdefault(where, {}).setdefault(k, {})[what] = _share(worlds, draws)
+    for (m, where, k), c in size.items():
+        out[m][where][k]["records missing from the nearest complete set"] = {str(n): c[n] for n in sorted(c)}
+    return out
+
+
 def transitions(runs: Sequence[Run]) -> dict:
     out: dict = {}
     for r in runs:
@@ -627,6 +686,6 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
 def analyse(runs: Sequence[Run], seed: int = 0, draws: int = 10_000) -> dict:
     few = min(draws, 2000)
     return {"primary": primary(runs, draws), "secondary": secondary(runs, few), "description": describe(runs),
-            "breakdown": breakdown(runs), "conflicting records": conflicting_records(runs), "transitions": transitions(runs), "policies": policy_table(runs, seed=seed, draws=few),
+            "breakdown": breakdown(runs), "conflicting records": conflicting_records(runs), "omissions": omissions(runs, few), "transitions": transitions(runs), "policies": policy_table(runs, seed=seed, draws=few),
             "loss": loss_curves(runs, seed=seed, draws=min(draws, 4000)), "harm": harm_table(runs, few),
             "planning": planning(runs)}
