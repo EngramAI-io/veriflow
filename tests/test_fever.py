@@ -181,3 +181,22 @@ def test_the_verdict_after_reading():
     x = {"claim": 1, "declared": [["P", 0]], "declared complete": False}
     assert reading.lacking(x, {(1, (("P", 0),)): False}) and not reading.lacking(x, {(1, (("P", 0),)): True})
     assert reading.lacking({**x, "declared": []}, {}) and not reading.lacking({**x, "declared complete": True}, {})
+    assert reading.kappa([("a", "a"), ("b", "b")]) == 1.0 and reading.kappa([("a", "b"), ("b", "a")]) == -1.0 and reading.kappa([("a", "a")]) is None
+
+
+def test_two_readings_are_merged(tmp_path):
+    import json
+    import reading
+    row = lambda claim, declared, full, arm="direct": {"claim": claim, "arm": arm, "kind": "one page", "usable": True, "right": True, "shown complete": True, "declared": declared, "declared complete": full}
+    lists = [[["P", 0]], [["Q", 0], ["Q", 1]], [["R", 0]]]
+    say = lambda *v: [{"n": i, "answer": x, "needed": [1] if x == "sufficient" else [], "why": ""} for i, x in enumerate(v)]
+    for name, x in {"key": {i: [i, c] for i, c in enumerate(lists)}, "a": say("incomplete", "sufficient", "incomplete"), "b": say("ambiguous", "sufficient", "incomplete"),
+                    "r": {"m": {"answers": [row(i, c, i == 2) for i, c in enumerate(lists)] + [row(3, [], False)]}}}.items():
+        (tmp_path / name).write_text(json.dumps(x))
+    f = lambda n: str(tmp_path / n)
+    reading.main(f("key"), f("a"), f("b"), f("o"), f("r"))
+    d = json.loads((tmp_path / "o").read_text())
+    k = {n: x["lacking"]["m"]["direct"]["k"] for n, x in d["rates"].items()}
+    assert k == {"reader A": 2, "reader B": 1, "both say lacking": 1, "either says lacking": 2, "both, ambiguous counted as lacking": 2, "both, objections to annotated sets included": 2}
+    assert d["alternative sets, both readers"] == [{"claim": 1, "declared": [["Q", 0], ["Q", 1]], "needed A": [["Q", 0]], "needed B": [["Q", 0]]}]
+    assert d["agreement"]["all"]["same of four"] == 2 and [x["claim"] for x in d["disagreements"]] == [0]

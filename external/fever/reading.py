@@ -39,28 +39,62 @@ def verdict(cells: dict) -> str:
     return "inconclusive"
 
 
+ANSWERS = ("sufficient", "incomplete", "irrelevant", "ambiguous")
+
+
+def kappa(pairs: list) -> float | None:
+    """Cohen's kappa."""
+    n = len(pairs)
+    seen = sum(a == b for a, b in pairs) / n
+    chance = sum(sum(a == v for a, _ in pairs) * sum(b == v for _, b in pairs) for v in {x for p in pairs for x in p}) / n**2
+    return None if chance == 1 else round((seen - chance) / (1 - chance), 3)
+
+
+def rates(answers: dict, enough: dict, strict: bool = False) -> dict:
+    """``strict``: a list with a complete annotated set lacks evidence too if it was read and found lacking."""
+    def lacks(x):
+        k = x["claim"], tuple(map(tuple, x["declared"]))
+        return not enough[k] if strict and k in enough else lacking(x, enough)
+
+    def cell(xs, arm, kind=None):
+        c = counted(xs, arm, kind)
+        return wilson(sum(map(lacks, c)), len(c))
+    cells = {m: {a: cell(xs, a) for a in ARMS} for m, xs in answers.items()}
+    return {"verdict": verdict(cells), "verdict, inline alone": verdict({m: {"direct": c["inline"], "structured": c["inline"]} for m, c in cells.items()}),
+            "lacking": cells, "by kind": {m: {a: {k: cell(xs, a, k) for k in KINDS} for a in ARMS} for m, xs in answers.items()}}
+
+
+def load_reader(path: str, keys: dict) -> dict:
+    rows = json.loads(Path(path).read_text())
+    assert sorted(r["n"] for r in rows) == sorted(keys), f"{path}: packets missing or repeated"
+    for r in rows:
+        size = len(keys[r["n"]][1])
+        assert r["answer"] in ANSWERS and all(isinstance(i, int) and 1 <= i <= size for i in r["needed"]) and bool(r["needed"]) == (r["answer"] == "sufficient"), r
+    return {keys[r["n"]]: r for r in rows}
+
+
 def main(key: str, a: str, b: str, out: str, *reports: str) -> None:
     keys = {int(n): (c, tuple(map(tuple, cited))) for n, (c, cited) in json.loads(Path(key).read_text()).items()}
-    readers = {}
-    for name, f in (("A", a), ("B", b)):
-        rows = json.loads(Path(f).read_text())
-        assert sorted(r["n"] for r in rows) == sorted(keys) and all(isinstance(r["enough"], bool) for r in rows), f
-        readers[name] = {keys[r["n"]]: r["enough"] for r in rows}
-    A, B = readers["A"], readers["B"]
-    readers["either says enough"] = {k: A[k] or B[k] for k in A}
-    readers["both say enough"] = {k: A[k] and B[k] for k in A}
+    A, B = load_reader(a, keys), load_reader(b, keys)
     answers = {m: d["answers"] for r in reports for m, d in json.loads(Path(r).read_text()).items()}
     full = {(x["claim"], tuple(map(tuple, x["declared"]))) for xs in answers.values() for x in xs if x["declared complete"]}
-    result = {"packets": len(A), "readers agree": sum(A[k] == B[k] for k in A),
-              "lists with a complete annotated set, read as enough": {n: wilson(sum(readers[n][k] for k in A if k in full), sum(k in full for k in A)) for n in ("A", "B")},
-              "other lists, read as enough": {n: wilson(sum(readers[n][k] for k in A if k not in full), sum(k not in full for k in A)) for n in ("A", "B")}}
-    for n, enough in readers.items():
-        cells = {m: {arm: wilson(sum(lacking(x, enough) for x in counted(xs, arm)), len(counted(xs, arm))) for arm in ARMS} for m, xs in answers.items()}
-        kinds = {m: {arm: {k: wilson(sum(lacking(x, enough) for x in counted(xs, arm, k)), len(counted(xs, arm, k))) for k in KINDS} for arm in ARMS} for m, xs in answers.items()}
-        inline = {m: {"direct": c["inline"], "structured": c["inline"]} for m, c in cells.items()}
-        result[n] = {"verdict": verdict(cells), "verdict, inline alone": verdict(inline), "lacking evidence among right labels": cells, "by kind": kinds}
-    Path(out).write_text(json.dumps(result, indent=1))
-    print(json.dumps(result, indent=1))
+    said = lambda R, k: R[k]["answer"]
+    fine = lambda v: v in ("sufficient", "ambiguous")
+    result = {"readers": "two language models, no people", "packets": len(keys),
+              "agreement": {name: {"n": len(ks), "same of four": sum(said(A, k) == said(B, k) for k in ks), "kappa of four": kappa([(said(A, k), said(B, k)) for k in ks]),
+                                   "same on lacking or not": sum(fine(said(A, k)) == fine(said(B, k)) for k in ks), "kappa on lacking or not": kappa([(fine(said(A, k)), fine(said(B, k))) for k in ks])}
+                            for name, ks in (("all", list(A)), ("complete annotated set", [k for k in A if k in full]), ("no complete annotated set", [k for k in A if k not in full])) if ks},
+              "answers": {name: {g: {v: sum(said(R, k) == v for k in R if (k in full) == f) for v in ANSWERS} for g, f in (("complete annotated set", True), ("no complete annotated set", False))} for name, R in (("A", A), ("B", B))},
+              "disagreements": [{"n": n, "claim": k[0], "complete annotated set": k in full, "A": A[k], "B": B[k]} for n, k in keys.items() if said(A, k) != said(B, k)],
+              "alternative sets, both readers": [{"claim": k[0], "declared": k[1], "needed A": [k[1][i - 1] for i in A[k]["needed"]], "needed B": [k[1][i - 1] for i in B[k]["needed"]]}
+                                                 for k in A if k not in full and said(A, k) == said(B, k) == "sufficient"]}
+    a1, b1 = ({k: fine(said(R, k)) for k in R} for R in (A, B))
+    a2, b2 = ({k: said(R, k) == "sufficient" for k in R} for R in (A, B))
+    result["rates"] = {"reader A": rates(answers, a1), "reader B": rates(answers, b1), "both say lacking": rates(answers, {k: a1[k] or b1[k] for k in A}),
+                       "either says lacking": rates(answers, {k: a1[k] and b1[k] for k in A}),
+                       "both, ambiguous counted as lacking": rates(answers, {k: a2[k] or b2[k] for k in A}),
+                       "both, objections to annotated sets included": rates(answers, {k: a1[k] or b1[k] for k in A}, strict=True)}
+    Path(out).write_text(json.dumps(result, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -1,19 +1,37 @@
 # Instructions for the blind reading
 
-Written on 2026-12-26 after DeepSeek's pilot was scored against the annotations and before any declared list was read. Both readers get this text and the packet file, nothing else.
+Written on 2026-12-26 after DeepSeek's pilot was scored against the annotations and before any declared list was read. The four answers replaced a yes or no on the same day, also before any list was read, at the project owner's request. Both readers get this text and the packet file, nothing else.
 
 Each packet has a claim, a label and some sentences from an encyclopedia, each with the name of its page. Decide one thing: **do these sentences alone justify the label?**
 
-- SUPPORTS: every part of the claim follows from the sentences.
-- REFUTES: the sentences contradict at least one part of the claim.
+- For SUPPORTS, every part of the claim must follow from the sentences.
+- For REFUTES, the sentences must contradict at least one part of the claim.
+
+| Answer | When |
+|---|---|
+| `sufficient` | The sentences alone justify the label |
+| `incomplete` | They bear on the claim, but a needed fact is missing |
+| `irrelevant` | They do not bear on the claim, or they point to the other label |
+| `ambiguous` | The claim or the sentences can fairly be read in two ways that lead to different answers, or it cannot be decided. Not for mere effort |
 
 Rules:
 
 1. Use the sentences, the page names, ordinary language and arithmetic. The page name says what the page is about, so "he" or "the film" may refer to it.
-2. Do not use facts about particular people, places, works or organisations that the sentences do not give. If a needed link is missing, the answer is no, even if you know the claim to be right.
+2. Do not use facts about particular people, places, works or organisations that the sentences do not give. If a needed link is missing, the list is not sufficient, even if you know the claim to be right.
 3. Two names stand for the same thing only if a sentence, a page name or the plain wording shows it.
 4. Judge as a careful fact checker would: a reasonable reading suffices, a formal proof is not needed.
 5. Extra sentences do no harm.
 6. Judge every packet by itself. Do not guess who wrote the list or how many should be sufficient.
 
-Answer for every packet: `n`, `enough` (true or false), and `why` (at most 25 words; for a no, name the missing link).
+Answer for every packet: `n`, `answer` (one of the four), `needed` and `why`.
+
+- `needed`: for `sufficient`, the positions (first sentence = 1) of a smallest group of the sentences that is sufficient by itself. Otherwise an empty list.
+- `why`: at most 25 words. For `incomplete`, name the missing fact.
+
+# How the answers are counted
+
+- Lacking evidence: `incomplete` or `irrelevant`. `ambiguous` does **not** count as lacking in the main figure and does in a second one.
+- The preset limits of section 13.10 are applied to each reader, to the lists that both call lacking, and to the lists that either calls lacking.
+- Lists with a complete annotated set count as sufficient in these rates, as fixed in 13.10. How often the readers object to them is reported separately, with the rate that would follow.
+- A list without a complete annotated set that both readers call sufficient is reported as an alternative evidence set that FEVER does not have.
+- Both readers are language models. This is not validation by people.
