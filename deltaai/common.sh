@@ -31,6 +31,7 @@ export PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
 export PATH="$VERIFLOW_ROOT/env/bin:$PATH" CUDA_HOME="$VERIFLOW_ROOT/env/lib/python3.12/site-packages/nvidia/cu13"
 export FLASHINFER_WORKSPACE_BASE="$VERIFLOW_ROOT/cache/flashinfer" TRITON_CACHE_DIR="$VERIFLOW_ROOT/cache/triton"
 unset CPATH
+if [ -n "${CXX:-}" ]; then export NVCC_CCBIN="$CXX"; fi     # nvcc ignores CXX and would take the first gcc in PATH
 
 # begin HOURS [RATE]: RATE is the number of service units per hour. Refuses to work outside a job, then records the job's start and, however it ends, its end.
 begin() {

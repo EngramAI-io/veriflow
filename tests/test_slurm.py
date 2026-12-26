@@ -266,3 +266,11 @@ case "$*" in "-m pip check") echo "{complaints}"; [ "{complaints}" = "No broken 
     assert ("requires torch" in r.stderr) == bool(code)
     assert ("-m flashinfer download-kernels --sm sm90" in calls.read_text()) == (code == 0)
     assert (root / "environment.lock").exists() == (code == 0)
+
+
+def test_the_gpu_compiler_is_told_which_host_compiler_to_use(site):
+    """nvcc ignores CXX. With the system's old gcc the FP8 kernels do not compile, and the site's CUDA headers must not get in."""
+    root, _, _, env = site
+    show = lambda **more: subprocess.run(["bash", "-c", f'source {SCRIPTS}/common.sh; echo "${{NVCC_CCBIN:-none}} ${{CPATH:-none}}"'],
+                                         env={**env, "CPATH": "/old/cuda", **more}, capture_output=True, text=True).stdout.split()
+    assert show(CXX="/opt/gcc/14/bin/g++") == ["/opt/gcc/14/bin/g++", "none"] and show() == ["none", "none"]

@@ -222,3 +222,26 @@ The dates were checked again from the printed records: the cases are right. The 
 - *Inline condition, 9B*: 76 of its 103 findings at the memory writes cite no record at all, although the prompt asks for identifiers in brackets. No world is usable for H3.
 
 By the rules fixed in advance, **no confirmatory run with these models and settings**. Thresholds, prompts and hypotheses are unchanged.
+
+## 12.11 Two main models: feasibility, 2026-12-26
+
+The project owner replaced the pair of 12.4 as main models. The results of the 9B and 27B stay as preliminary experiments. The two new models come from different families and differ in architecture and size, so nothing here says what size does.
+
+| | DeepSeek-V4-Flash-0731 | Qwen3.5-122B-A10B-FP8 |
+|---|---|---|
+| Revision | `7872f01b1d1fe23eabc4c98b48bffcef5a386062` | `a099dee70ccfcd8d5dda56aaa0b60cb8ecadabc9` |
+| Licence | MIT, open access | Apache-2.0, open access |
+| Official precision | Experts in FP4 (MXFP4), most other weights in FP8 | FP8. Embeddings, output layer and gates in BF16 |
+| Files | 74, 166.9 GB | 53, 127.2 GB |
+| Loaded weights, computed from the file headers | about 145 GiB, without the draft model | about 117 GiB, without vision and draft model |
+| GPUs planned | 2, or 4 if memory is short | 2 |
+| Reasoning | On, effort "low": the checkpoint's default, which adds no text to the prompt | On. There are no levels |
+
+- **Files.** All 127 match the pinned SHA-256 sums.
+- **Engine.** The installed vLLM 0.35.0 has both architectures, so both use the existing environment, unchanged.
+- **FP4 on this GPU.** The DeepSeek card shows commands for Blackwell GPUs. On Hopper, vLLM has other kernels for the same stored weights, so no other precision format is needed. A public report describes this checkpoint on two GH200 modules with vLLM 0.26.0, with little memory to spare. No public report was found for the 122B on a GH200.
+- **Known failures of other versions.** vLLM 0.27 does not start this DeepSeek model on Hopper. An open report concerns newer Triton kernels than the ones installed here. Another open report describes repeated and garbled text with vLLM 0.31.0, without a cause.
+- **Compiler.** The FP8 kernels are compiled when the engine starts. The first start of the 122B failed there (job 3866869, 0.14 service units): the NVIDIA compiler took the system's GCC 7 instead of the GCC 14 named in the site settings. The job scripts now name it explicitly. The weights had loaded by then, 57.7 GiB on each GPU.
+- **Prompt of DeepSeek.** The checkpoint has an encoder script in place of a template. The engine's version wrote the same text as the official script for all 972 prompts of the smoke worlds. Without an explicit level, the engine would choose "high" and add an instruction to every prompt. We set "low".
+- **Reasoning is not an answer.** The output is split at the token that ends the reasoning. Only what follows is parsed. Evidence named only in the reasoning is not declared evidence, and reasoning that never ends counts as no answer. The raw output keeps both.
+- **Partition.** The site describes `ghx4-interactive` as meant for debugging and short tests of up to two hours, and sends larger or longer runs to `ghx4`. It costs two service units per GPU-hour there, and one in `ghx4`.
