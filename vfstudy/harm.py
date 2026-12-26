@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Iterable, Mapping
 
 from .metrics import changes_value, value_right
+from .backend import Decoding
 from .model import ChangeEvent, RuleView
 from .pipeline import Unit
 from .policies import NO_VIEW, select
@@ -47,10 +48,11 @@ def _wrong(w: World, e: ChangeEvent, value: str | None) -> bool:
     return value != ("yes" if truth else "no")
 
 
-def run_job(t: Trace, w: World, job: Job, seen: list[Decision] | None = None) -> Unit[bool]:
+def run_job(t: Trace, w: World, job: Job, seen: list[Decision] | None = None,
+            decoding: Decoding = Decoding()) -> Unit[bool]:
     """True if the later decision is wrong. An unusable answer counts as wrong. `seen` collects the decisions."""
     now, _ = after_event(w, job.event)
-    d = yield from decide_again(t, now, job.kept)
+    d = yield from decide_again(t, now, job.kept, decoding=decoding)
     if seen is not None:
         seen.append(d)
     return _wrong(w, job.event, d.value)

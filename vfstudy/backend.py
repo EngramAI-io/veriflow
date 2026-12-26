@@ -21,6 +21,7 @@ class Decoding:
     max_tokens: int = 1500
     output_mode: str = "free"        # free | json_schema. Always recorded, because it can hide format failures
     schema: str = ""
+    top_k: int = -1                  # -1: no limit
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,8 @@ class Request:
 
     def key(self, info: BackendInfo) -> str:
         known = {k: v for k, v in asdict(info).items() if v != ""}
-        body = json.dumps([self.prompt, asdict(self.decoding), known], sort_keys=True)
+        how = {k: v for k, v in asdict(self.decoding).items() if (k, v) != ("top_k", -1)}      # answers from before it existed
+        body = json.dumps([self.prompt, how, known], sort_keys=True)
         return hashlib.sha256(body.encode()).hexdigest()
 
 

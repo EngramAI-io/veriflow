@@ -53,7 +53,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if problems:
         return 2
     mark_checked(folder)                     # `local.load` refuses a checkpoint without this
-    x = sizes(load_tokenizer(folder, model), model, example_requests(c))
+    x = sizes(load_tokenizer(folder, model), model, example_requests(c, a.model))
     print(json.dumps(x, indent=1))
     return 2 if x["too_long"] else 0
 

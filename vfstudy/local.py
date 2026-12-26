@@ -41,6 +41,7 @@ class LocalModel:
     reasoning_ends_with: str = ""                 # the token that ends the reasoning. "": the model does not reason
     tokenizer: str = ""                           # "deepseek_v4": the checkpoint has an encoder in place of a template
     stop_token_ids: tuple[int, ...] = ()          # stated here, because the two sizes ship different defaults
+    sampling: Mapping[str, object] = field(default_factory=dict)   # temperature, top_p, top_k. Part of every request. Empty: greedy
     engine: Mapping[str, object] = field(default_factory=dict)     # further engine arguments, recorded with every answer
 
     def __post_init__(self):
@@ -50,6 +51,8 @@ class LocalModel:
             raise ValueError("at least one GPU is needed")
         if self.tokenizer not in ("", "deepseek_v4"):
             raise ValueError(f"unknown tokenizer {self.tokenizer}")
+        if set(self.sampling) - {"temperature", "top_p", "top_k"}:
+            raise ValueError(f"unknown sampling settings {sorted(self.sampling)}")
         object.__setattr__(self, "stop_token_ids", tuple(self.stop_token_ids))
 
     def engine_args(self) -> dict:
@@ -137,6 +140,13 @@ def _one_token(tokenizer, text: str) -> int:
     return ids[0]
 
 
+def seed_for(r: Request) -> int:
+    """With one seed for all requests, they would share their random numbers and worlds would not be independent."""
+    if r.decoding.temperature == 0:
+        return r.decoding.seed
+    return int.from_bytes(hashlib.sha256(f"{r.decoding.seed}|{r.prompt}".encode()).digest()[:4]) >> 1
+
+
 class LocalBackend:
     def __init__(self, engine, tokenizer, sampling_params, model: LocalModel, engine_version: str, load_seconds: float = 0.0,
                  modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}, effective: Mapping[str, object] = {}):
@@ -161,7 +171,7 @@ class LocalBackend:
             if len(ids) + d.max_tokens > self.model.max_model_len:
                 raise ValueError(f"a prompt of {len(ids)} tokens with {d.max_tokens} to generate does not fit {self.model.max_model_len}")
             inputs.append((text, ids))
-            params.append(self.sampling_params(temperature=d.temperature, top_p=d.top_p, top_k=-1, seed=d.seed,
+            params.append(self.sampling_params(temperature=d.temperature, top_p=d.top_p, top_k=d.top_k, seed=seed_for(r),
                                                max_tokens=d.max_tokens, repetition_penalty=1.0,
                                                stop_token_ids=list(self.model.stop_token_ids)))
         outputs = self.engine.generate([{"prompt_token_ids": ids} for _, ids in inputs], params, use_tqdm=False)

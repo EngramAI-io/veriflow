@@ -21,6 +21,9 @@ batch = 256
 "once, wording 2" = 21
 "once, grouped" = 21
 
+# Sampling is what each checkpoint ships in generation_config.json. Greedy decoding, used in the first pilot, sent the
+# reasoning of the 122B into endless loops in 2 of 40 answers of the smoke test. No penalty for repetition: it would
+# discourage naming records again that the reasoning has already named.
 [models.deepseek]
 checkpoint = "deepseek-ai/DeepSeek-V4-Flash-0731"
 revision = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
@@ -32,6 +35,7 @@ tokenizer = "deepseek_v4"
 template = { thinking = true, reasoning_effort = "low" }
 prompt_ends_with = "<think>"
 reasoning_ends_with = "</think>"
+sampling = { temperature = 1.0, top_p = 1.0 }
 stop_token_ids = [1]
 # Asynchronous scheduling reserves the attention's working state twice. On two GPUs that memory is needed for the answers.
 engine = { enable_prefix_caching = false, gpu_memory_utilization = 0.92, max_num_seqs = 64, max_num_batched_tokens = 8192, async_scheduling = false, block_size = 256, kv_cache_dtype = "fp8", kernel_config = { enable_flashinfer_autotune = false } }
@@ -45,5 +49,6 @@ max_model_len = 20480
 template = { enable_thinking = true }
 prompt_ends_with = "<think>\n"
 reasoning_ends_with = "</think>"
+sampling = { temperature = 0.6, top_p = 0.95, top_k = 20 }
 stop_token_ids = [248046, 248044]
 engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9, max_num_seqs = 64, kernel_config = { enable_flashinfer_autotune = false } }

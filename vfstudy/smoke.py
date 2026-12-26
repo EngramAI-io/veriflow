@@ -116,14 +116,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = p.parse_args(argv)
     c = smoke_config(load_config(a.config))
     if a.answers:
-        print(json.dumps({x.stem: read_again(example_requests(c), ResponseStore(x, read_only=True), a.requests) for x in sorted(a.answers.glob("*.db"))}, indent=1))
+        print(json.dumps({x.stem: read_again(example_requests(c, a.model or "example"), ResponseStore(x, read_only=True), a.requests) for x in sorted(a.answers.glob("*.db"))}, indent=1))
         return 0
     if not (a.model and a.weights and a.out):
         p.error("--model, --weights and --out are needed to run a model")
     backend = load(c.local(a.model), a.weights)
     a.out.mkdir(parents=True)
     stores = [ResponseStore(a.out / f"{x}.db") for x in ("first", "second", "again")]
-    requests = example_requests(c)
+    requests = example_requests(c, a.model)
     result = {**compare(backend, requests, *stores, n=a.requests)}
     chosen = spread(requests, a.requests)
     result |= {"outdated records": dated(chosen, [stores[0].get(r.key(backend.info)) for r in chosen], make_worlds(c)),

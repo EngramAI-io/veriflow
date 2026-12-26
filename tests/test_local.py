@@ -93,6 +93,27 @@ def test_model_output_is_never_edited():
     assert r.text == messy
 
 
+def test_sampling_is_passed_and_every_prompt_has_its_own_random_numbers():
+    e = Engine()
+    b = backend(e)
+    b.complete_batch(ask("abc", "abd", "abc", temperature=0.6, top_p=0.95, top_k=20))
+    p, q, again = e.batches[0][1]
+    assert (p.temperature, p.top_p, p.top_k) == (0.6, 0.95, 20) and p.seed == again.seed != q.seed and 0 <= p.seed < 2 ** 31
+    b.complete_batch(ask("abc", seed=1, temperature=0.6))
+    assert e.batches[1][1][0].seed != p.seed
+    with pytest.raises(ValueError, match="sampling"):
+        dataclasses.replace(MODEL, sampling={"presence": 1})
+
+
+def test_answers_stored_before_top_k_existed_are_still_found():
+    r = ask("abc")[0]
+    assert r.key(backend().info) == ask("abc", top_k=-1)[0].key(backend().info) != ask("abc", top_k=20)[0].key(backend().info)
+    import hashlib
+    known = {k: v for k, v in dataclasses.asdict(backend().info).items() if v != ""}
+    old = {"temperature": 0.0, "top_p": 1.0, "seed": 0, "max_tokens": 1500, "output_mode": "free", "schema": ""}
+    assert r.key(backend().info) == hashlib.sha256(json.dumps(["abc", old, known], sort_keys=True).encode()).hexdigest()
+
+
 # --- models that reason first ----------------------------------------------------------------------
 
 class Reasoner(Tokenizer):

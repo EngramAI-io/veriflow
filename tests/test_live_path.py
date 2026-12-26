@@ -320,6 +320,17 @@ def test_the_smoke_test_uses_worlds_the_pilot_does_not():
     assert all(right == n > 0 for by in x.values() for right, n in by.values()) and set(x) == {"probe", "claim"}
 
 
+def test_every_request_has_the_limit_and_the_sampling_of_its_model():
+    """Replays once kept the default limit of 1,500 tokens, which would cut off a model that reasons."""
+    c = load_config("configs/qualification.toml")
+    for model, want in (("deepseek", (1.0, 1.0, -1)), ("qwen", (0.6, 0.95, 20))):
+        requests = example_requests(c, model)
+        assert {r.tags["stage"] for r in requests} >= {"replay", "once", "attribute-once", "decide"}
+        assert {(r.decoding.max_tokens, r.decoding.temperature, r.decoding.top_p, r.decoding.top_k) for r in requests} == {(16384, *want)}
+    p = load_config("configs/pilot.toml")
+    assert {(r.decoding.max_tokens, r.decoding.temperature) for r in example_requests(p, "larger")} == {(1500, 0.0)}
+
+
 def test_sessions_and_batches_say_how_requests_were_scheduled(tmp_path, node):
     _, live = files(tmp_path)
     assert gather(live, tmp_path, "a") == 0

@@ -91,6 +91,10 @@ class Config:
     def local(self, name: str) -> LocalModel:
         return LocalModel(**self.models[name])
 
+    def decoding(self, model: str) -> Decoding:
+        """For every request of the model: traces, attributions and replays alike."""
+        return Decoding(max_tokens=self.max_tokens, **self.models.get(model, {}).get("sampling", {}))
+
 
 def load_config(source: Path | str | Mapping) -> Config:
     raw = dict(source) if isinstance(source, Mapping) else tomllib.loads(Path(source).read_text())
@@ -149,7 +153,7 @@ def collect_traces(c: Config, worlds: Sequence[World], model: str, backend: Back
     for i, r in enumerate(runs):
         for arm in c.arms:
             if i < c.arm_worlds.get(arm, len(runs)):
-                units.append(ARMS[arm](r.world.view, f"{model}/{r.id}/{arm}", Decoding(max_tokens=c.max_tokens)))
+                units.append(ARMS[arm](r.world.view, f"{model}/{r.id}/{arm}", c.decoding(model)))
                 where.append((r, arm))
     for (r, arm), t in zip(where, run_units(units, backend, store, usage, c.batch, order_seed=c.seed)):
         r.traces[arm] = t
@@ -174,7 +178,7 @@ def replay(c: Config, runs: Sequence[Run], backend: Backend, store: ResponseStor
         pair, plans = chosen[r.id]
         for j in [*(pair or ()), *(j for ps in plans.values() for p in ps for two in p.pairs for j in two)]:
             jobs[r.id, j] = r
-    done = run_units([run_job(r.traces["structured"], r.world, j, seen[i]) for (i, j), r in jobs.items()], backend, store, usage,
+    done = run_units([run_job(r.traces["structured"], r.world, j, seen[i], c.decoding(r.model)) for (i, j), r in jobs.items()], backend, store, usage,
                      c.batch, order_seed=c.seed)
     wrong = dict(zip(jobs, done))
     for r in runs[:c.replay_worlds or None]:
@@ -237,15 +241,15 @@ def execute(c: Config, store: ResponseStore | None = None, worlds: Sequence[Worl
 
 # --- counting -----------------------------------------------------------------------------------
 
-def example_requests(c: Config) -> list[Request]:
+def example_requests(c: Config, model: str = "example") -> list[Request]:
     """All requests of one model, as they come out when a scripted agent with moderate omissions answers them."""
-    return _example(c)[0]
+    return _example(c, model)[0]
 
 
-def _example(c: Config) -> tuple[list[Request], int]:
+def _example(c: Config, model: str = "example") -> tuple[list[Request], int]:
     worlds, omit = make_worlds(c), {"omit": {"parameter": 0.3, "absence": 0.3, "join": 0.3}}
     agent, store, usage = scripted_agent(worlds, omit, c.seed), ResponseStore(":memory:"), Usage()
-    runs = collect_traces(c, worlds, "example", agent, store, usage)
+    runs = collect_traces(c, worlds, model, agent, store, usage)
     main = len(agent.answered)
     if c.h6 or c.replay_policies:
         replay(c, runs, agent, store, usage)
