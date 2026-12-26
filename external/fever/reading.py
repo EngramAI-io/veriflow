@@ -7,6 +7,9 @@ import sys
 from math import sqrt
 from pathlib import Path
 
+import numpy as np
+
+SEED, DRAWS = 20261226, 10_000
 ARMS = ("direct", "direct, retrieved", "structured", "inline")
 KINDS = ("one sentence", "one page", "several pages")
 
@@ -50,15 +53,55 @@ def kappa(pairs: list) -> float | None:
     return None if chance == 1 else round((seen - chance) / (1 - chance), 3)
 
 
-def rates(answers: dict, enough: dict, strict: bool = False) -> dict:
-    """``strict``: a list with a complete annotated set lacks evidence too if it was read and found lacking."""
-    def lacks(x):
-        k = x["claim"], tuple(map(tuple, x["declared"]))
-        return not enough[k] if strict and k in enough else lacking(x, enough)
+def listed(x: dict) -> tuple:
+    return x["claim"], tuple(map(tuple, x["declared"]))
 
+
+def population(answers: dict, enough: dict) -> dict:
+    """Estimated share lacking evidence among all right labels, objections to complete annotated sets included.
+
+    Lists without a complete annotated set were all read (weight 1), as were empty ones by rule. The others were drawn with equal chance
+    from the distinct lists, so an objection counts drawn/distinct times over (Horvitz-Thompson). Denominators are all right labels.
+    Intervals resample claims within kind and label, each with all its answers from every model and arm."""
+    rows = [(m, x) for m, xs in answers.items() for a in ARMS for x in counted(xs, a)]
+    assert all(listed(x) in enough for _, x in rows if x["declared"] and not x["declared complete"]), "a list without an annotated set was not read"
+    passing = {listed(x) for _, x in rows if x["declared complete"]}
+    drawn = {k for k in passing if k in enough}
+    weight = len(passing) / len(drawn) if drawn else 0.0
+
+    def value(x):
+        if x["declared complete"]:
+            return weight * (listed(x) in drawn and not enough[listed(x)])
+        return float(lacking(x, enough))
+    stratum = {x["claim"]: (x["kind"], x["gold"]) for _, x in rows}
+    ids = sorted(stratum)
+    at = {c: i for i, c in enumerate(ids)}
+    rng, times = np.random.default_rng(SEED), np.zeros((DRAWS, len(ids)))
+    for s in sorted(set(stratum.values())):
+        members = [at[c] for c in ids if stratum[c] == s]
+        times[:, members] = rng.multinomial(len(members), [1 / len(members)] * len(members), size=DRAWS)
+
+    def cell(models, arms, kinds):
+        over, under = np.zeros(len(ids)), np.zeros(len(ids))
+        for m, x in rows:
+            if m in models and x["arm"] in arms and x["kind"] in kinds:
+                over[at[x["claim"]]] += value(x)
+                under[at[x["claim"]]] += 1
+        if not under.sum():
+            return {"n": 0}
+        low, high = np.nanpercentile((times @ over) / np.where(times @ under > 0, times @ under, np.nan), [2.5, 97.5])
+        return {"lacking, weighted": round(float(over.sum()), 2), "n": int(under.sum()), "claims": int((under > 0).sum()),
+                "share": round(float(over.sum() / under.sum()), 4), "low": round(float(low), 4), "high": round(float(high), 4)}
+    groups = {**{m: (m,) for m in answers}, "all models": tuple(answers)}
+    return {"distinct lists with a complete annotated set": len(passing), "of these read": len(drawn), "weight": round(weight, 4),
+            "cells": {g: {a: {k: cell(ms, arms, ks) for k, ks in (("all", KINDS), *((k, (k,)) for k in KINDS))}
+                          for a, arms in (("all arms", ARMS), *((a, (a,)) for a in ARMS))} for g, ms in groups.items()}}
+
+
+def rates(answers: dict, enough: dict) -> dict:
     def cell(xs, arm, kind=None):
         c = counted(xs, arm, kind)
-        return wilson(sum(map(lacks, c)), len(c))
+        return wilson(sum(lacking(x, enough) for x in c), len(c))
     cells = {m: {a: cell(xs, a) for a in ARMS} for m, xs in answers.items()}
     return {"verdict": verdict(cells), "verdict, inline alone": verdict({m: {"direct": c["inline"], "structured": c["inline"]} for m, c in cells.items()}),
             "lacking": cells, "by kind": {m: {a: {k: cell(xs, a, k) for k in KINDS} for a in ARMS} for m, xs in answers.items()}}
@@ -84,7 +127,7 @@ def main(key: str, a: str, b: str, out: str, *reports: str) -> None:
               "agreement": {name: {"n": len(ks), "same of four": sum(said(A, k) == said(B, k) for k in ks), "kappa of four": kappa([(said(A, k), said(B, k)) for k in ks]),
                                    "same on lacking or not": sum(fine(said(A, k)) == fine(said(B, k)) for k in ks), "kappa on lacking or not": kappa([(fine(said(A, k)), fine(said(B, k))) for k in ks])}
                             for name, ks in (("all", list(A)), ("complete annotated set", [k for k in A if k in full]), ("no complete annotated set", [k for k in A if k not in full])) if ks},
-              "answers": {name: {g: {v: sum(said(R, k) == v for k in R if (k in full) == f) for v in ANSWERS} for g, f in (("complete annotated set", True), ("no complete annotated set", False))} for name, R in (("A", A), ("B", B))},
+              "sample of read lists, unweighted": {name: {g: {v: sum(said(R, k) == v for k in R if (k in full) == f) for v in ANSWERS} for g, f in (("complete annotated set", True), ("no complete annotated set", False))} for name, R in (("A", A), ("B", B))},
               "disagreements": [{"n": n, "claim": k[0], "complete annotated set": k in full, "A": A[k], "B": B[k]} for n, k in keys.items() if said(A, k) != said(B, k)],
               "alternative sets, both readers": [{"claim": k[0], "declared": k[1], "needed A": [k[1][i - 1] for i in A[k]["needed"]], "needed B": [k[1][i - 1] for i in B[k]["needed"]]}
                                                  for k in A if k not in full and said(A, k) == said(B, k) == "sufficient"]}
@@ -92,8 +135,10 @@ def main(key: str, a: str, b: str, out: str, *reports: str) -> None:
     a2, b2 = ({k: said(R, k) == "sufficient" for k in R} for R in (A, B))
     result["rates"] = {"reader A": rates(answers, a1), "reader B": rates(answers, b1), "both say lacking": rates(answers, {k: a1[k] or b1[k] for k in A}),
                        "either says lacking": rates(answers, {k: a1[k] and b1[k] for k in A}),
-                       "both, ambiguous counted as lacking": rates(answers, {k: a2[k] or b2[k] for k in A}),
-                       "both, objections to annotated sets included": rates(answers, {k: a1[k] or b1[k] for k in A}, strict=True)}
+                       "both, ambiguous counted as lacking": rates(answers, {k: a2[k] or b2[k] for k in A})}
+    result["population estimates, weighted"] = {"reader A": population(answers, a1), "reader B": population(answers, b1),
+                                                "both say lacking": population(answers, {k: a1[k] or b1[k] for k in A}),
+                                                "either says lacking": population(answers, {k: a1[k] and b1[k] for k in A})}
     Path(out).write_text(json.dumps(result, indent=1, ensure_ascii=False))
 
 

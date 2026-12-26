@@ -32,6 +32,7 @@ Answer for every packet: `n`, `answer` (one of the four), `needed` and `why`.
 
 - Lacking evidence: `incomplete` or `irrelevant`. `ambiguous` does **not** count as lacking in the main figure and does in a second one.
 - The preset limits of section 13.10 are applied to each reader, to the lists that both call lacking, and to the lists that either calls lacking.
-- Lists with a complete annotated set count as sufficient in these rates, as fixed in 13.10. How often the readers object to them is reported separately, with the rate that would follow.
+- Lists with a complete annotated set count as sufficient in these rates, as fixed in 13.10. How often the readers object to them is reported separately.
+- **Estimates for all answers.** Every list without a complete annotated set is read, but only a random share of the others. A second set of rates therefore includes the objections to complete annotated sets, each weighted by distinct lists over lists read. Denominators are all right labels with the evidence shown. Intervals come from 10,000 bootstrap draws over claims, within kind and label, and each claim carries all its answers from both models and all arms. Plain counts of the sample are given apart from these estimates. The preset limits stay tied to the rates of 13.10; if the estimates would lead to another verdict, the report says so.
 - A list without a complete annotated set that both readers call sufficient is reported as an alternative evidence set that FEVER does not have.
 - Both readers are language models. This is not validation by people.
