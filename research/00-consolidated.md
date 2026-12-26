@@ -1907,6 +1907,22 @@ The project owner replaced the pair of 12.4 as main models. The results of the 9
 
 **DeepSeek-V4-Flash-0731.** The first job (3866917) stopped after six seconds without loading anything. A comparison of prompts run on the login node had left a Python cache file in the model folder, and the check of that folder refused it. The model files were unchanged. The folders are now read-only.
 
+The second job (3867212) ran without an enforced form and is the baseline:
+
+| | DeepSeek, sampling of the checkpoint |
+|---|---|
+| Usable answers | 40 of 40 in each of the three passes |
+| Claims from records answered correctly | All 34 in each pass. 19 of them have an outdated record that disagrees |
+| Tokens per answer | Median 1,140, longest 8,884 |
+| Tokens per second | 726 |
+| Load time | 1,035 s, of which most went into compiling kernels for the first time |
+| Same tokens when the same batch is repeated | 0 of 40 |
+| Memory per GPU | 73.8 GiB weights, 10.5 GiB cache, 58,464 tokens in all |
+
+- It needs no help with the form.
+- **It is not reproducible token by token**, unlike the 122B, even for the same batch in the same order. The random numbers are fixed, so the difference arises in the computation. The cause was not examined.
+- It fits on two GPUs, but the small cache limits how many answers are written at once.
+
 ### 12.13 Amendment: the engine enforces the form of the final answer, 2026-12-26
 
 **When.** Approved by the project owner after the unconstrained smoke tests of the 122B (12.12) and before any constrained answer or any answer about the pilot's worlds 42 to 83. The unconstrained smoke tests are kept as a baseline. Their configuration is the one of commit `4980c52`.
