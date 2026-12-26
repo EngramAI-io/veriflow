@@ -178,8 +178,8 @@ def test_the_verdict_after_reading():
     assert reading.verdict(both(cell(8), cell(0))) == "incompleteness persists"
     assert reading.verdict(both(cell(2), cell(0))) == "motivation stays weak"
     assert reading.verdict(both(cell(4), cell(0))) == "inconclusive" and reading.verdict(both(cell(0, 20), cell(0))) == "inconclusive"
-    x = {"claim": 1, "declared": [["P", 0]], "declared complete": False}
-    assert reading.lacking(x, {(1, (("P", 0),)): False}) and not reading.lacking(x, {(1, (("P", 0),)): True})
+    x = {"model": "m", "claim": 1, "declared": [["P", 0]], "declared complete": False}
+    assert reading.lacking(x, {("m", 1, (("P", 0),)): False}) and not reading.lacking(x, {("m", 1, (("P", 0),)): True})
     assert reading.lacking({**x, "declared": []}, {}) and not reading.lacking({**x, "declared complete": True}, {})
     assert reading.kappa([("a", "a"), ("b", "b")]) == 1.0 and reading.kappa([("a", "b"), ("b", "a")]) == -1.0 and reading.kappa([("a", "a")]) is None
 
@@ -194,11 +194,11 @@ def test_two_readings_are_merged(tmp_path):
                     "r": {"m": {"answers": [row(i, c, i == 2) for i, c in enumerate(lists)] + [row(3, [], False)]}}}.items():
         (tmp_path / name).write_text(json.dumps(x))
     f = lambda n: str(tmp_path / n)
-    reading.main(f("key"), f("a"), f("b"), f("o"), f("r"))
+    reading.main(f("o"), f("key"), f("a"), f("b"), f("r"))
     d = json.loads((tmp_path / "o").read_text())
     k = {n: x["lacking"]["m"]["direct"]["k"] for n, x in d["rates"].items()}
     assert k == {"reader A": 2, "reader B": 1, "both say lacking": 1, "either says lacking": 2, "both, ambiguous counted as lacking": 2}
-    assert d["alternative sets, both readers"] == [{"claim": 1, "declared": [["Q", 0], ["Q", 1]], "needed A": [["Q", 0]], "needed B": [["Q", 0]]}]
+    assert d["alternative sets, both readers"] == [{"model": "m", "claim": 1, "declared": [["Q", 0], ["Q", 1]], "needed A": [["Q", 0]], "needed B": [["Q", 0]]}]
     assert d["agreement"]["all"]["same of four"] == 2 and [x["claim"] for x in d["disagreements"]] == [0]
     cell = d["population estimates, weighted"]["both say lacking"]["cells"]["m"]["direct"]["all"]
     assert (cell["lacking, weighted"], cell["n"], cell["claims"]) == (2.0, 4, 4)                # the list with an annotated set was read by both and rejected
@@ -206,12 +206,30 @@ def test_two_readings_are_merged(tmp_path):
 
 def test_objections_to_annotated_sets_are_weighted_and_claims_resampled():
     import reading
-    row = lambda claim, full, arm="direct": {"claim": claim, "arm": arm, "kind": "one page", "gold": "SUPPORTS", "usable": True, "right": True, "shown complete": True,
+    row = lambda claim, full, arm="direct": {"model": "m", "claim": claim, "arm": arm, "kind": "one page", "gold": "SUPPORTS", "usable": True, "right": True, "shown complete": True,
                                               "declared": [["P", claim]], "declared complete": full}
-    key = lambda c: (c, (("P", c),))
+    key = lambda c, m="m": (m, c, (("P", c),))
     one = {"m": [row(c, c > 0) for c in range(5)]}
     p = reading.population(one, {key(0): False, key(1): False, key(2): True})                  # four lists pass, two were read, one of them rejected
-    assert p["weight"] == 2.0 and p["cells"]["m"]["direct"]["all"]["lacking, weighted"] == 3.0 and p["cells"]["m"]["direct"]["all"]["share"] == 0.6
+    assert p["weight"] == {"m": 2.0} and p["cells"]["m"]["direct"]["all"]["lacking, weighted"] == 3.0 and p["cells"]["m"]["direct"]["all"]["share"] == 0.6
     twice = {"m": one["m"] + [{**x, "arm": "inline"} for x in one["m"]]}
     a, b = (reading.population(x, {key(0): False, key(1): False, key(2): True})["cells"]["m"]["all arms"]["all"] for x in (one, twice))
     assert b["n"] == 2 * a["n"] and b["claims"] == a["claims"] and (a["low"], a["high"]) == (b["low"], b["high"])      # repeats of a claim add no certainty
+    other = {**one, "o": [{**x, "model": "o"} for x in one["m"]]}                              # the second model had all four read: its own weight, its own answers
+    p = reading.population(other, {key(0): False, key(1): False, key(2): True, **{key(c, "o"): c > 1 for c in range(5)}})
+    assert p["weight"] == {"m": 2.0, "o": 1.0} and [p["cells"][g]["direct"]["all"]["lacking, weighted"] for g in ("m", "o", "all models")] == [3.0, 2.0, 5.0]
+
+
+def test_two_models_read_apart_are_combined(tmp_path):
+    import json
+    import reading
+    f = lambda n, x: (tmp_path / n).write_text(json.dumps(x)) and str(tmp_path / n)
+    say = lambda v: [{"n": 0, "answer": v, "needed": [1] if v == "sufficient" else [], "why": ""}]
+    args = []
+    for m, a, b in (("x", "incomplete", "incomplete"), ("y", "sufficient", "incomplete")):
+        x = {"claim": 1, "arm": "direct", "kind": "one page", "gold": "SUPPORTS", "usable": True, "right": True, "shown complete": True, "declared": [["P", 0]], "declared complete": False}
+        args += [f(m + "k", {0: [1, [["P", 0]]]}), f(m + "a", say(a)), f(m + "b", say(b)), f(m + "r", {m: {"answers": [x]}})]
+    reading.main(str(tmp_path / "o"), *args)
+    d = json.loads((tmp_path / "o").read_text())
+    assert {m: c["direct"]["k"] for m, c in d["rates"]["both say lacking"]["lacking"].items()} == {"x": 1, "y": 0}
+    assert d["lists read for two models"] == {"A": {"n": 1, "answered differently": 1}, "B": {"n": 1, "answered differently": 0}} and d["packets"] == 2

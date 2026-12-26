@@ -1,6 +1,6 @@
 """Merges the two blind readings with the scored answers and applies the preset verdict.
 
-python3 reading.py PACKETS.key.json READER_A.json READER_B.json OUT.json REPORT.json...
+python3 reading.py OUT.json PACKETS.key.json READER_A.json READER_B.json REPORT.json [the same four for the next model ...]
 """
 import json
 import sys
@@ -26,7 +26,7 @@ def lacking(x: dict, enough: dict) -> bool:
     """Empty lists lack evidence; a complete annotated set suffices; the rest is what the reader said."""
     if x["declared complete"]:
         return False
-    return not x["declared"] or not enough[x["claim"], tuple(map(tuple, x["declared"]))]
+    return not x["declared"] or not enough[listed(x)]
 
 
 def counted(answers: list, arm: str, kind: str | None = None) -> list:
@@ -54,24 +54,24 @@ def kappa(pairs: list) -> float | None:
 
 
 def listed(x: dict) -> tuple:
-    return x["claim"], tuple(map(tuple, x["declared"]))
+    return x["model"], x["claim"], tuple(map(tuple, x["declared"]))
 
 
 def population(answers: dict, enough: dict) -> dict:
     """Estimated share lacking evidence among all right labels, objections to complete annotated sets included.
 
     Lists without a complete annotated set were all read (weight 1), as were empty ones by rule. The others were drawn with equal chance
-    from the distinct lists, so an objection counts drawn/distinct times over (Horvitz-Thompson). Denominators are all right labels.
+    from the model's distinct lists, so an objection counts distinct/drawn times (Horvitz-Thompson). Denominators are all right labels.
     Intervals resample claims within kind and label, each with all its answers from every model and arm."""
     rows = [(m, x) for m, xs in answers.items() for a in ARMS for x in counted(xs, a)]
     assert all(listed(x) in enough for _, x in rows if x["declared"] and not x["declared complete"]), "a list without an annotated set was not read"
-    passing = {listed(x) for _, x in rows if x["declared complete"]}
-    drawn = {k for k in passing if k in enough}
-    weight = len(passing) / len(drawn) if drawn else 0.0
+    passing = {m: {listed(x) for of, x in rows if of == m and x["declared complete"]} for m in answers}
+    drawn = {m: {k for k in ks if k in enough} for m, ks in passing.items()}
+    weight = {m: len(ks) / len(drawn[m]) if drawn[m] else 0.0 for m, ks in passing.items()}
 
     def value(x):
         if x["declared complete"]:
-            return weight * (listed(x) in drawn and not enough[listed(x)])
+            return weight[x["model"]] * (listed(x) in drawn[x["model"]] and not enough[listed(x)])
         return float(lacking(x, enough))
     stratum = {x["claim"]: (x["kind"], x["gold"]) for _, x in rows}
     ids = sorted(stratum)
@@ -93,7 +93,8 @@ def population(answers: dict, enough: dict) -> dict:
         return {"lacking, weighted": round(float(over.sum()), 2), "n": int(under.sum()), "claims": int((under > 0).sum()),
                 "share": round(float(over.sum() / under.sum()), 4), "low": round(float(low), 4), "high": round(float(high), 4)}
     groups = {**{m: (m,) for m in answers}, "all models": tuple(answers)}
-    return {"distinct lists with a complete annotated set": len(passing), "of these read": len(drawn), "weight": round(weight, 4),
+    return {"distinct lists with a complete annotated set": {m: len(k) for m, k in passing.items()}, "of these read": {m: len(k) for m, k in drawn.items()},
+            "weight": {m: round(w, 4) for m, w in weight.items()},
             "cells": {g: {a: {k: cell(ms, arms, ks) for k, ks in (("all", KINDS), *((k, (k,)) for k in KINDS))}
                           for a, arms in (("all arms", ARMS), *((a, (a,)) for a in ARMS))} for g, ms in groups.items()}}
 
@@ -111,16 +112,22 @@ def load_reader(path: str, keys: dict) -> dict:
     rows = json.loads(Path(path).read_text())
     assert sorted(r["n"] for r in rows) == sorted(keys), f"{path}: packets missing or repeated"
     for r in rows:
-        size = len(keys[r["n"]][1])
+        size = len(keys[r["n"]][2])
         assert r["answer"] in ANSWERS and all(isinstance(i, int) and 1 <= i <= size for i in r["needed"]) and bool(r["needed"]) == (r["answer"] == "sufficient"), r
     return {keys[r["n"]]: r for r in rows}
 
 
-def main(key: str, a: str, b: str, out: str, *reports: str) -> None:
-    keys = {int(n): (c, tuple(map(tuple, cited))) for n, (c, cited) in json.loads(Path(key).read_text()).items()}
-    A, B = load_reader(a, keys), load_reader(b, keys)
-    answers = {m: d["answers"] for r in reports for m, d in json.loads(Path(r).read_text()).items()}
-    full = {(x["claim"], tuple(map(tuple, x["declared"]))) for xs in answers.values() for x in xs if x["declared complete"]}
+def main(out: str, *files: str) -> None:
+    A, B, answers, keys = {}, {}, {}, {}
+    for key, a, b, report in zip(*[iter(files)] * 4, strict=True):
+        (model, d), = json.loads(Path(report).read_text()).items()
+        mine = {int(n): (model, c, tuple(map(tuple, cited))) for n, (c, cited) in json.loads(Path(key).read_text()).items()}
+        A |= load_reader(a, mine)
+        B |= load_reader(b, mine)
+        keys |= {(model, n): k for n, k in mine.items()}
+        answers[model] = [{**x, "model": model} for x in d["answers"]]
+    full = {listed(x) for xs in answers.values() for x in xs if x["declared complete"]}
+    twice = [k for k in A if any(m != k[0] and (m, *k[1:]) in A for m in answers)]
     said = lambda R, k: R[k]["answer"]
     fine = lambda v: v in ("sufficient", "ambiguous")
     result = {"readers": "two language models, no people", "packets": len(keys),
@@ -128,8 +135,10 @@ def main(key: str, a: str, b: str, out: str, *reports: str) -> None:
                                    "same on lacking or not": sum(fine(said(A, k)) == fine(said(B, k)) for k in ks), "kappa on lacking or not": kappa([(fine(said(A, k)), fine(said(B, k))) for k in ks])}
                             for name, ks in (("all", list(A)), ("complete annotated set", [k for k in A if k in full]), ("no complete annotated set", [k for k in A if k not in full])) if ks},
               "sample of read lists, unweighted": {name: {g: {v: sum(said(R, k) == v for k in R if (k in full) == f) for v in ANSWERS} for g, f in (("complete annotated set", True), ("no complete annotated set", False))} for name, R in (("A", A), ("B", B))},
-              "disagreements": [{"n": n, "claim": k[0], "complete annotated set": k in full, "A": A[k], "B": B[k]} for n, k in keys.items() if said(A, k) != said(B, k)],
-              "alternative sets, both readers": [{"claim": k[0], "declared": k[1], "needed A": [k[1][i - 1] for i in A[k]["needed"]], "needed B": [k[1][i - 1] for i in B[k]["needed"]]}
+              "lists read for two models": {name: {"n": len(twice) // 2, "answered differently": sum(said(R, k) != said(R, (m, *k[1:])) for k in twice for m in answers if m > k[0] and (m, *k[1:]) in R)}
+                                            for name, R in (("A", A), ("B", B))},
+              "disagreements": [{"model": n[0], "n": n[1], "claim": k[1], "complete annotated set": k in full, "A": A[k], "B": B[k]} for n, k in keys.items() if said(A, k) != said(B, k)],
+              "alternative sets, both readers": [{"model": k[0], "claim": k[1], "declared": k[2], "needed A": [k[2][i - 1] for i in A[k]["needed"]], "needed B": [k[2][i - 1] for i in B[k]["needed"]]}
                                                  for k in A if k not in full and said(A, k) == said(B, k) == "sufficient"]}
     a1, b1 = ({k: fine(said(R, k)) for k in R} for R in (A, B))
     a2, b2 = ({k: said(R, k) == "sufficient" for k in R} for R in (A, B))
