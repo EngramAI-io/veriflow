@@ -12,6 +12,7 @@ These change what gets built or spent.
 | Q4 | Aim for a workshop paper or preprint first? | Open. Recommended, given how fast the area is moving |
 | Q5 | Revise the README | **Approved** |
 | Q6 | Which checkpoints? | Open. Candidates in `12-deltaai-pilot-proposal.md` |
+| Q7 | Keep H3 as a primary hypothesis? | Open until the pilot. It uses only claims contained at the first write in both conditions, and may need thousands of worlds if containment is low (`11`, section 11.8) |
 
 ## Questions the pilot should answer
 

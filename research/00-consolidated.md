@@ -15,6 +15,7 @@ The measurement harness is built and tested offline (section 11). No language mo
 - 08. Phase 1B: what was built
 - 09. Threats to validity
 - 10. Open questions
+- 11. Phase 1B validation report
 - 12. Proposed preliminary pilot on DeltaAI
 
 ---
@@ -1389,6 +1390,7 @@ These change what gets built or spent.
 | Q4 | Aim for a workshop paper or preprint first? | Open. Recommended, given how fast the area is moving |
 | Q5 | Revise the README | **Approved** |
 | Q6 | Which checkpoints? | Open. Candidates in `12-deltaai-pilot-proposal.md` |
+| Q7 | Keep H3 as a primary hypothesis? | Open until the pilot. It uses only claims contained at the first write in both conditions, and may need thousands of worlds if containment is low (`11`, section 11.8) |
 
 ### Questions the pilot should answer
 
@@ -1419,6 +1421,146 @@ These change what gets built or spent.
 
 ---
 
+## 11. Phase 1B validation report
+
+**Verdict: the measurement harness is ready to support a small pilot. The pilot itself cannot start yet**, because the live backend does not exist and running it needs separate authorization (section 11.10).
+
+No language model has been run. Everything below checks the instrument. **None of it is evidence for or against any hypothesis**, even where a table says "supported": those verdicts describe scripted agents whose faults we chose.
+
+Date: 2026-12-26. Results are for code in commit `7743d33` on branch `phase1b-harness`.
+
+### 11.1 Implemented and validated, or only planned
+
+| Capability | State |
+|---|---|
+| Rule language, ground-truth oracle, structural checks | Built, validated |
+| World generator: 3 domains, 7 skeletons, 3 clutter levels, formula and prose rules, updates and withdrawals | Built, validated |
+| Recorder and dependency closure, response store, resume, sharding | Built, validated with scripted agents |
+| One call, structured, inline and automatic carriage, grouped links, control without records | Built, validated with scripted agents |
+| Post-hoc attribution, replays after a change | Built, validated with scripted agents |
+| Policies B0, B1s, B1r, B1c, B2v, B3, B3s, B4, B5f, B5g, B6, B9, B10, controls B11 and B12, prototype H0 | Built, validated |
+| Metrics, statistics, verdicts, harm, pilot planning | Built, validated |
+| Backend for a local engine | **Not built.** Only the interface exists |
+| B2m, B7, B8a, B8b, causal probes, cost sub-study, naturalistic campaign | **Planned only** |
+| Production hybrid system | **Not designed** |
+
+### 11.2 Tests
+
+608 tests in 19 files, all passing (Python 3.14.4, numpy 2.5.5, pytest 9.2.0). Run them with `scripts/test.sh`.
+
+**Do the tests notice errors?** We planted 28 bugs one at a time, such as crediting links a restated claim did not carry, or skipping the condition in H3. A first round of 22 found 20 and missed two. We added tests for those two, and six more bugs for the last fixes. **All 28 are now caught.**
+
+### 11.3 Ground truth
+
+| Check | Result |
+|---|---|
+| Two oracle methods on every admitted world | Must agree, or the world is refused |
+| Third oracle by exhaustive enumeration, sharing no code or simplifying assumption | Agrees on 73 adversarial rules, which are answered correctly or refused, and on at least 550 random rules |
+| Auditor's own oracle | 2,520 worlds, 8,641 propositions, no mismatch |
+| Auditor's own closure computation | 1,500 random traces, 9,299 artifacts, no mismatch |
+| Program that reads only the text of formula worlds | Rebuilds every answer and support set in the test sample |
+| Blind reading, round 1 (10 cases) | 35 of 35 answers, 35 of 35 complete families of evidence sets |
+| Blind reading, round 2 (10 cases, mostly prose, both wording sets) | 32 of 32 answers, 32 of 32 families |
+
+The blind reader was a **language model (Fable) and not a person**. It saw only the text and was told to reason by reading. It checks our wording and is not part of ground truth. Wording it called ambiguous was changed afterwards: after round 1, and again after round 2, where "stays within" became "does not go above" and the instructions now say that only a record can show something is not on file. The final wording has not been read blind again.
+
+The audits did find one real defect in the cases: 100 of 2,520 worlds had a formula in which two references looked the same. It is fixed, and admission now refuses such worlds.
+
+### 11.4 Recovering known faults
+
+126 worlds, three scripted agents, 16,076 requests. Intervals are 95%.
+
+| | Careful | Forgets permissive evidence | Loses links in prose |
+|---|---|---|---|
+| **What we set** | No faults | Omits 40% of parameter, absence and join records | Omits 10% of all roles. Loses 5% of links per carry in the field, 25% in text. 3% dropped, 3% changed |
+| **H1**, role gap | 0 [−0.09, 0.09] | **−0.37 [−0.43, −0.31]** | −0.03 [−0.08, 0.03] |
+| **H2**, loss along the chain | 0 [−0.03, 0.03] | 0 [−0.03, 0.03] | **−0.28 [−0.38, −0.20]** |
+| **H3**, structured minus inline | 0 [−0.03, 0.03] | 0 [−0.31, 0.31], 10 usable worlds | **0.45 [0.24, 0.63]**, 38 usable worlds |
+| **H4**, declared against attributed | 0 [−0.03, 0.03] | 0.08 [−0.02, 0.18] | 0.10 [−0.02, 0.22] |
+
+Each fault shows up in the contrast meant to detect it, and not in the others.
+
+- **By role.** The second agent keeps 60% of permissive records by construction. We measured 131 of 216 for absence, 79 of 126 for parameter and 14 of 18 for join, against 126 of 126 for value.
+- **Verdicts, pooled over agents.** H1 and H2 "supported". H3 "inconclusive", because one agent has fewer than 30 usable worlds, which is the rule working as intended.
+- **H4 is a near miss worth stating.** No difference was set, yet the pooled estimate is 0.06 [0.01, 0.11]. After correction the verdict is "inconclusive". One interval in twenty is expected to miss zero by chance.
+- **Rates match formulas.** Tests compare carriage loss, dropped and changed claims, fabrication, unsound groups, unusable output, attribution differences in both directions, and missed revocations with the values that follow from the settings.
+- **A role-blind agent**, run with 20 seeds, gave no false H1 signal at the strictest level, and 19 of 20 intervals contained zero.
+- **Harm.** Outdated claims believed 60% of the time should change 62.5% of decisions in these worlds. We measured 67.2%, with a 99% interval of 50.7% to 83.8% over 58 worlds.
+
+### 11.5 Baselines
+
+- **Definitions.** Tests check each policy where it should differ from its neighbours: scope, record and cell exposure; any-hit, any-survivor and grouped links; verification with fallback; attributed links; rule views.
+- **Independent recomputation.** An auditor rewrote the policies and compared them on 287,145 pairs each, with no mismatch. The same auditor recomputed 1,296 policy rates and 468 descriptive figures, also with no mismatch. The policy code has not changed since. The rule views given to B9 and H0 have: the same audit found that they revealed the outcome, and they were rewritten. The recheck read the new version and confirmed that it uses the rule alone, but did not recompute rates with it.
+- **Limits that must hold, do hold.** With a perfect grouped agent, B4, B9 with complete rules and the oracle make no error. B0 misses everything. B1c misses nothing and always over-invalidates on observed records. That last result is true by construction and is a reference point, not a finding.
+- **Prototype.** It beats its parts when types go missing. It does not when an agent makes no omissions, so its test can fail.
+- **Known property.** B5g rejects sound evidence about an entity that only the policy text names. This costs under 5% needless invalidations in the test.
+
+### 11.6 Reproducibility and isolation
+
+- Two runs of the experiment in 11.4 gave byte-identical results, harm records, worlds and manifests.
+- Each manifest records hashes of configuration, code, worlds, prompts and traces.
+- An interrupted run continues from stored answers and gives the same results and token counts. It is refused if the configuration or the program has changed.
+- Tests on the source confirm that agent-side modules cannot reach ground truth, and that nothing imports networking, starts another process or reads credentials. A configuration naming a live backend is refused.
+- All work stayed in this repository and its `.venv`. The Lineage repositories, services and environment were not touched.
+
+### 11.7 Independent reviews
+
+All reviews were done by Fable, a language model, in fresh contexts. **No human expert has reviewed this work.**
+
+| Review | Main findings | Outcome |
+|---|---|---|
+| Methodology, before implementation | Corrections to verdicts, carriage, harm and rule limits | Applied to the specification and code |
+| Measurement audit | 1 blocker: policies got credit for removing claims that were wrong from the start. Also equivalence declared too easily, intervals of zero width, rule views that revealed the outcome, and a prototype test averaged over models | All fixed, each with a test |
+| Ground-truth audit | 2 blockers: ambiguous formula references, and dropped claims asked again and scored as lost links. Also uneven reading of identifiers, thresholds without look-alikes, unbalanced answers | All fixed, each with a test |
+| Recheck of those fixes | No blocker. 9 of 12 fully resolved. Four further problems, listed below | Fixed, each with a test that failed first |
+
+The recheck found that:
+
+1. identifiers without brackets counted in the separate field and not in running text, which would have favoured H3,
+2. token counts were lost when a run resumed,
+3. a model that always says yes would have qualified,
+4. planned sample sizes were slightly below the formula in the specification.
+
+The last fixes have been tested by us and have not been reviewed independently.
+
+### 11.8 Remaining methodological limits
+
+1. **Scripted agents fail in simple, independent ways.** Real models may fail in ways nobody scripted, and the parser may meet formats nobody foresaw. The pilot exists to find out.
+2. **H3 may need far more worlds than the others.** It uses only claims that were contained at the first write in both conditions. When links are often incomplete, few remain: 10 and 38 of 126 for the two faulty agents, for which planning asks for 5,388 and 3,953 worlds. If real models behave like that, H3 cannot be a primary hypothesis in its present form.
+3. **Role is partly tied to wording.** Absence is phrased differently from values, and thresholds always sit in "general terms". H1 cannot fully separate role from phrasing.
+4. **The probe claim is always true.** Accuracy on it alone says little, so qualification also uses the other claims.
+5. **Wording hints at answers.** Among the other claims, positive wording alone predicts the answer 58% of the time. The control without records measures what can be guessed.
+6. **Few look-alikes for thresholds** in the least cluttered worlds (5% of them).
+7. **An identifier mentioned in passing counts as a link** in running text. This works against H3.
+8. **H1's planned size has no allowance for shared templates**, because 42 worlds cannot show one.
+9. **The worlds are synthetic**, and rules never use one fact twice. Findings will hold for rule-governed tasks and the models tested. A naturalistic campaign is planned (`04`, section 4.11).
+
+### 11.9 Deviations from the plan
+
+| Decision | Why |
+|---|---|
+| Worked on a branch in the existing checkout, without a separate worktree or a ledger | One line of work. Git history and this report are the record |
+| Evidence roles kept out of the records policies can see | Policies could otherwise read ground truth |
+| B5 split into flat and grouped forms | Separates verification from link format |
+| Evidence order fixed across conditions | Shared prompt prefixes and tighter pairing |
+| Grouped links get 75 words, others 25 | Listing alternatives repeats identifiers. This arm is never compared across carriage |
+| Prototype must win for more than half of the models individually | An average hid models where it lost |
+| No verdict below 30 usable worlds in any model | False alarms rose with fewer |
+
+### 11.10 Is it ready for the pilot?
+
+| | |
+|---|---|
+| Measurement harness | **Ready** for a pilot used only for planning |
+| Pilot design | Proposed in `12`. Its rules are fixed before any output is seen |
+| Local backend, environment, pinned checkpoints | **Not started.** Listed in `12`, section 12.6 |
+| Live inference | **Not authorized** |
+| Confirmatory study | **Not ready.** It needs pilot results, a decision on H3, and evidence lists written by two people for 60 worlds |
+
+The proposal: 42 worlds, two sizes of one open-weight family, at most 2,226 requests, and a cap of 5 DeltaAI service units.
+
+---
+
 ## 12. Proposed preliminary pilot on DeltaAI
 
 **Status: a proposal. Nothing has been installed, submitted or run.** It needs its own authorization. The configuration is `configs/pilot.toml`. It can be counted offline and cannot be run, because there is no live backend yet.
@@ -1432,7 +1574,7 @@ The pilot tests feasibility and supplies planning figures. It does not test hypo
 | Tokens per call, throughput, load time, failures of the engine | GPU-hours of the confirmatory run |
 | Share of answers that parse, and share of correct probe claims | Whether a model qualifies |
 | Containment at the end of the structured chain | Whether there is anything to study (stop rule in `03`, section 3.6) |
-| Discordance and variance of each primary contrast, usable share of worlds | Sample size (`05`, section 5.8) |
+| Discordance and variance of each primary contrast, usable share of worlds | Sample size (`05`, section 5.8), and whether H3 can stay a primary hypothesis |
 | 25 against 40 words, and two paraphrases of the request | The final length budget and wording |
 | How often answers change without any evidence shown | Whether the cases can be guessed |
 

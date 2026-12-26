@@ -11,7 +11,7 @@ The pilot tests feasibility and supplies planning figures. It does not test hypo
 | Tokens per call, throughput, load time, failures of the engine | GPU-hours of the confirmatory run |
 | Share of answers that parse, and share of correct probe claims | Whether a model qualifies |
 | Containment at the end of the structured chain | Whether there is anything to study (stop rule in `03`, section 3.6) |
-| Discordance and variance of each primary contrast, usable share of worlds | Sample size (`05`, section 5.8) |
+| Discordance and variance of each primary contrast, usable share of worlds | Sample size (`05`, section 5.8), and whether H3 can stay a primary hypothesis |
 | 25 against 40 words, and two paraphrases of the request | The final length budget and wording |
 | How often answers change without any evidence shown | Whether the cases can be guessed |
 
