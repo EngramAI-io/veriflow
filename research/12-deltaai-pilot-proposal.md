@@ -316,15 +316,15 @@ The second job (3867212) ran without an enforced form and is the baseline:
 
 The same 40 kinds of requests on worlds 84 to 125, now with the enforced form of 12.13. Correct form is the work of the engine.
 
-| | Qwen3.5-122B (job 3867677) |
-|---|---|
-| Usable answers, scored pass | 38 of 40, exactly the required 95% |
-| Usable answers, all three passes | 38, 39 and 40 of 40 |
-| Cause of all three failures | Endless loop in the reasoning, cut off at 16,384 tokens |
-| Claims from records answered correctly, scored pass | All 32. 18 of them have an outdated record that disagrees |
-| Tokens per answer, median | 7,854 |
-| Tokens per second | 1,736 |
-| Same tokens when the same batch is repeated | 1 of 40. It was 40 of 40 without the enforced form, so exact repetition is no longer claimed for it either |
+| | Qwen3.5-122B (job 3867677) | DeepSeek-V4-Flash (job 3867867) |
+|---|---|---|
+| Usable answers, scored pass | 38 of 40, exactly the required 95% | 40 of 40 |
+| Usable answers, all three passes | 38, 39 and 40 of 40 | 40, 39 and 40 of 40 |
+| Cause of the failures | All three: endless loop in the reasoning, cut off at 16,384 tokens | The one: a claim left out |
+| Claims from records answered correctly, scored pass | All 32. 18 of them have an outdated record that disagrees | All 34. 19 of them have one |
+| Tokens per answer, median | 7,854 | 1,176 |
+| Tokens per second | 1,736 | 638 |
+| Same tokens when the same batch is repeated | 1 of 40. It was 40 of 40 without the enforced form, so exact repetition is no longer claimed for it either | 0 of 40, as before |
 
 The 122B passes with nothing to spare. Loops can still take it below 95% in the pilot, and that would then be the result.
 
