@@ -1350,7 +1350,7 @@ Ordered by how much damage each could do. "Residual" is what remains after mitig
 | **Results true by construction.** Inside our harness context tracking never misses and always over-invalidates on observed atoms, missing core links imply missed revocations, and a clean type list catches any empty type | Stated openly in `03` and `05`. Such quantities are reference points, and H5 and H6 were rebuilt to avoid them. Such results are never presented as findings | Reviewers may still see part of the comparison as mechanical |
 | Partial rules are designed by us, so we choose how useful they are | The degradation scheme is fixed before the pilot. Several coverage levels. Wrong rules included as a condition | Real rule quality is unknown |
 | Conditioning on correct artifacts selects easier cases | Unconditional metrics, and analysis on worlds correct in both arms | Some selection remains |
-| Batched inference is not bit-reproducible | Checkpoint, tokenizer, engine and decoding settings recorded with every response. Responses cached and released | Exact reruns may differ slightly |
+| Batched inference is not bit-reproducible | Checkpoint, tokenizer, engine and decoding settings recorded with every response. Responses cached and released. Order of requests fixed and logged. A repeated order gave the same tokens in 40 of 40 answers (`12`, section 12.9) | Another order changed the declared evidence of 3 of 51 and 6 of 52 claims, so small differences in a single run mean little |
 | Harm of a policy inferred from averages | Measured on the cases each policy actually gets wrong | Few cases when misses are rare |
 | The probe claim is always true, so guessing "yes" looks like knowledge | Dropped findings are never asked for again. A condition without records measures guessing. Decisions and other claims are balanced | Accuracy on the probe alone says little |
 | Wording hints at answers. Non-probe claims worded positively are true somewhat more often: this cue alone is right for about 58% of them | Answers are balanced overall. A model qualifies only if it beats a reader who uses this cue alone. The condition without records measures what can be guessed, and a pilot rule stops the study if it is clearly above one half | A small advantage to guessing |
@@ -1807,8 +1807,25 @@ Two jobs in `ghx4-interactive`, together 5 min 7 s and **0.17 service units**. I
 - Under the rules of 12.3, **both models would fail to qualify** (95% usable output), for a reason of format. The project owner then approved the change of the parser in 12.3.
 - **Read again under the new rule**, without a GPU: 19 of 20 answers of the 27B and all 20 of the 9B are usable, so both meet the 95%, the 27B exactly. Its one failure is real: it answered C2 both "no" and "yes". The other conditions of 12.3 need the one-call condition, which these 20 requests do not contain. The pilot decides them.
 - The check in `smoke.json` did not show this, because it looked at whole answers and not at claims. It now counts both.
-- Greedy answers depend on the batch. Claims about exact reproduction are limited accordingly.
 - These answers are few, partly based on scripted earlier steps, and not evidence about any hypothesis.
+
+### 12.9 Do answers depend on the batch? Measured 2026-12-26
+
+A third job (3 min 10 s, 0.11 units) ran the final settings. The 20 requests were sent as one batch, again as the same batch, and reversed in batches of five.
+
+| | 27B | 9B |
+|---|---|---|
+| Same order, repeated in one session: same tokens | 20 of 20 | 20 of 20 |
+| Same order, in an earlier job on another node: same tokens | 20 of 20 | 20 of 20 |
+| Other order and batch size: same tokens | 12 of 20 | 15 of 20 |
+| ... of the claims, a different yes or no | 0 of 51 | 0 of 52 |
+| ... of the claims, **different declared evidence** | 3 of 51 | 6 of 52 |
+
+- **What is known.** The composition of the batch changes answers, and a repeated schedule did not. The usual explanation is that numbers are rounded differently when a batch has another size, and that a near tie between two tokens then falls the other way. We did not trace it to one operation.
+- **It touches what we measure.** Declared evidence moved in 3 of 51 and 6 of 52 claims. Differences between conditions of that size in a single run are not findings.
+- **What we do.** One process schedules everything, requests are shuffled with a fixed seed, batches hold 256 with 64 at once, both models share all settings, and kernels are not chosen by timing. Every batch is logged with the keys of its requests in order, and every session with the settings the engine chose for itself.
+- **What we do not claim.** The engine's documentation promises repeatable results only with the same hardware and version. Its mode for answers independent of the batch is a beta feature, Qwen3.5 is not on its list of tested models, and we found no provision for it in the source of the recurrent layers, which are three of four. We therefore left it off. Twenty requests are also a small sample, and a job that is interrupted inside a batch continues with other batches.
+- **So** exact reproduction of model answers is not claimed. The stored answers are the record, and everything computed from them is exactly repeatable.
 
 ---
 

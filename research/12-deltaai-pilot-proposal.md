@@ -171,5 +171,22 @@ Two jobs in `ghx4-interactive`, together 5 min 7 s and **0.17 service units**. I
 - Under the rules of 12.3, **both models would fail to qualify** (95% usable output), for a reason of format. The project owner then approved the change of the parser in 12.3.
 - **Read again under the new rule**, without a GPU: 19 of 20 answers of the 27B and all 20 of the 9B are usable, so both meet the 95%, the 27B exactly. Its one failure is real: it answered C2 both "no" and "yes". The other conditions of 12.3 need the one-call condition, which these 20 requests do not contain. The pilot decides them.
 - The check in `smoke.json` did not show this, because it looked at whole answers and not at claims. It now counts both.
-- Greedy answers depend on the batch. Claims about exact reproduction are limited accordingly.
 - These answers are few, partly based on scripted earlier steps, and not evidence about any hypothesis.
+
+## 12.9 Do answers depend on the batch? Measured 2026-12-26
+
+A third job (3 min 10 s, 0.11 units) ran the final settings. The 20 requests were sent as one batch, again as the same batch, and reversed in batches of five.
+
+| | 27B | 9B |
+|---|---|---|
+| Same order, repeated in one session: same tokens | 20 of 20 | 20 of 20 |
+| Same order, in an earlier job on another node: same tokens | 20 of 20 | 20 of 20 |
+| Other order and batch size: same tokens | 12 of 20 | 15 of 20 |
+| ... of the claims, a different yes or no | 0 of 51 | 0 of 52 |
+| ... of the claims, **different declared evidence** | 3 of 51 | 6 of 52 |
+
+- **What is known.** The composition of the batch changes answers, and a repeated schedule did not. The usual explanation is that numbers are rounded differently when a batch has another size, and that a near tie between two tokens then falls the other way. We did not trace it to one operation.
+- **It touches what we measure.** Declared evidence moved in 3 of 51 and 6 of 52 claims. Differences between conditions of that size in a single run are not findings.
+- **What we do.** One process schedules everything, requests are shuffled with a fixed seed, batches hold 256 with 64 at once, both models share all settings, and kernels are not chosen by timing. Every batch is logged with the keys of its requests in order, and every session with the settings the engine chose for itself.
+- **What we do not claim.** The engine's documentation promises repeatable results only with the same hardware and version. Its mode for answers independent of the batch is a beta feature, Qwen3.5 is not on its list of tested models, and we found no provision for it in the source of the recurrent layers, which are three of four. We therefore left it off. Twenty requests are also a small sample, and a job that is interrupted inside a batch continues with other batches.
+- **So** exact reproduction of model answers is not claimed. The stored answers are the record, and everything computed from them is exactly repeatable.
