@@ -45,6 +45,7 @@ class Call:
     retrieved: tuple[str, ...]          # in scope but not in the prompt
     artifacts: tuple[str, ...]
     status: str = ""
+    faults: tuple[int, int, int] = (0, 0, 0)    # unknown claim names, invalid entries, malformed references
 
 
 class ContextBuilder:
@@ -100,13 +101,14 @@ class Trace:
 
     # -- writing --
 
-    def record(self, stage: str, request: Request, response: Response, status: str = "") -> str:
+    def record(self, stage: str, request: Request, response: Response, status: str = "",
+               faults: tuple[int, int, int] = (0, 0, 0)) -> str:
         call_id = f"{self.unit}/{stage}"
         if call_id in self.calls:
             raise ValueError(f"{call_id} already recorded")
         t = request.tags
         self._put_call(Call(call_id, stage, request.prompt, response.text, response.finish, tuple(t["atoms"]),
-                            tuple(t["retrieved"]), tuple(t["artifacts"]), status))
+                            tuple(t["retrieved"]), tuple(t["artifacts"]), status, faults))
         return call_id
 
     def _put_call(self, call: Call) -> None:
@@ -269,6 +271,11 @@ class Trace:
                         stack.append(x)
         return frozenset(atoms)
 
+    def cited(self, artifact_id: str, kind: str = "declared") -> frozenset[str]:
+        """Other artifacts this one cites directly."""
+        found = (self._resolve(artifact_id, r) for g in self.raw(artifact_id, kind) for r in g)
+        return frozenset(x for how, x in filter(None, found) if how == "artifact")
+
     def declared(self, artifact_id: str, kind: str = "declared") -> frozenset[str]:
         """All records in any declared alternative."""
         return frozenset().union(*self.groups(artifact_id, kind))
@@ -298,7 +305,7 @@ class TraceStore:
         script = """
             CREATE TABLE IF NOT EXISTS units (unit TEXT PRIMARY KEY, harness_carries INTEGER);
             CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, unit TEXT, n INTEGER, stage TEXT, prompt TEXT,
-                output TEXT, finish TEXT, atoms TEXT, retrieved TEXT, artifacts TEXT, status TEXT);
+                output TEXT, finish TEXT, atoms TEXT, retrieved TEXT, artifacts TEXT, status TEXT, faults TEXT);
             CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY, unit TEXT, n INTEGER, call TEXT, stage TEXT,
                 claim TEXT, value TEXT, note TEXT, completeness INTEGER);
             CREATE TABLE IF NOT EXISTS links (artifact TEXT, kind TEXT, unit TEXT, groups TEXT, PRIMARY KEY (artifact, kind));"""
@@ -312,9 +319,9 @@ class TraceStore:
         with self.db:
             self.db.execute("INSERT INTO units VALUES (?,?)", (t.unit, t.harness_carries))
             for n, c in enumerate(t.calls.values()):
-                self.db.execute("INSERT INTO calls VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
+                self.db.execute("INSERT INTO calls VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (
                     c.id, t.unit, n, c.stage, c.prompt, c.output, c.finish, json.dumps(c.atoms), json.dumps(c.retrieved),
-                    json.dumps(c.artifacts), c.status))
+                    json.dumps(c.artifacts), c.status, json.dumps(c.faults)))
             for n, a in enumerate(t.artifacts.values()):
                 self.db.execute("INSERT INTO artifacts VALUES (?,?,?,?,?,?,?,?,?)",
                                 (a.id, t.unit, n, a.call, a.stage, a.claim, a.value, a.note, a.completeness))
@@ -327,14 +334,14 @@ class TraceStore:
         if flag is None:
             raise KeyError(unit)
         t = Trace(view, unit, bool(flag[0]))
-        rows = self.db.execute("SELECT id, stage, prompt, output, finish, atoms, retrieved, artifacts, status "
+        rows = self.db.execute("SELECT id, stage, prompt, output, finish, atoms, retrieved, artifacts, status, faults "
                                "FROM calls WHERE unit=? ORDER BY n", (unit,)).fetchall()
         artifacts = self.db.execute("SELECT id, call, stage, claim, value, note, completeness FROM artifacts "
                                     "WHERE unit=? ORDER BY n", (unit,)).fetchall()
         for a in artifacts:
             t.artifacts[a[0]] = Artifact(*a)
         for r in rows:
-            t._put_call(Call(*r[:5], *(tuple(json.loads(x)) for x in r[5:8]), r[8]))
+            t._put_call(Call(*r[:5], *(tuple(json.loads(x)) for x in r[5:8]), r[8], tuple(json.loads(r[9]))))
         for a in t.artifacts.values():
             t._siblings[a.call][a.claim] = a.id
         for artifact, kind, groups in self.db.execute("SELECT artifact, kind, groups FROM links WHERE unit=?", (unit,)):

@@ -82,3 +82,60 @@ def random_read_once_rule(seed, max_cells=6, max_categories=3, int_width=40):
 def subsets(items):
     items = sorted(items)
     return [frozenset(c for i, c in enumerate(items) if m >> i & 1) for m in range(1 << len(items))]
+
+
+# --- a small world built by hand ----------------------------------------------------------------
+
+def toy(rule=None, values=None, roles=None):
+    """Truth for C1 is {A,B} or {C,D} unless another rule is given. Ids are the cell's letter four times.
+
+    W shares A's type but is about someone else. O is an outdated version of A. Z is irrelevant.
+    H is an undisplayed field of A's record. V was retrieved and never displayed.
+    """
+    from vfstudy.model import Atom, ClaimSpec, Role, TaskView
+    from vfstudy.worlds import World
+    yes = lambda f: Is(Cell(f"src{f}", "S1", f), "y")
+    rule = rule or Any(All(yes("A"), yes("B")), All(yes("C"), yes("D")))
+    cells = {f: Cell(f"src{f}", "S1", f) for f in "ABCD"}
+    from vfstudy.rules import cells_of
+    used = {c.field: c for c in cells_of(rule)}
+    values = {**{f: "y" for f in used}, **(values or {})}
+    atoms = [Atom(f.lower() * 4, c, 2, values[f], "S1", 0, f"{f.lower() * 4} | {f} is {values[f]}") for f, c in sorted(used.items())]
+    a = cells["A"]
+    atoms += [Atom("wwww", Cell(a.source, "S2", "A"), 2, "y", "S2", 0, "wwww | A of S2 is y"),
+              Atom("oooo", a, 1, "n", "S1", 0, "oooo | A was n"),
+              Atom("zzzz", Cell("srcZ", "S1", "Z"), 2, "blue", "S1", 0, "zzzz | Z is blue"),
+              Atom("eeee", Cell("srcE", "S1", "E"), 2, "green", "S1", 1, "eeee | E is green"),
+              Atom("hhhh", Cell(a.source, "S1", "hidden"), 2, "a", "S1", 0, "hhhh | hidden", shown=False),
+              Atom("vvvv", Cell("archive", "note", "hidden"), 2, "a", "S2", 0, "vvvv | hidden", shown=False)]
+    claims = (ClaimSpec("C1", "it holds", "S1", 0), ClaimSpec("DECISION", "approve", "S1", None))
+    view = TaskView("toy", tuple(atoms), claims, "DECISION", "policy", "dictionary")
+    given = {c: values[f] for f, c in used.items()}
+    current = {x.cell: x for x in atoms if x.id != "oooo"}
+    role = {f.lower() * 4: (roles or {}).get(f, Role.VALUE) for f in used}
+    return World(view, "toy", ("S4", "S1"), 0.5, "prose", "dev", 0, "t", {"C1": rule, "DECISION": rule}, given,
+                 {c: YN for c in given}, role, "C1", True, {}, current, {"C1": "yes"}, False, {}, 0, {})
+
+
+def ids(letters):
+    return frozenset(x.lower() * 4 for x in letters)
+
+
+def told(w, declared, claim="C1", value="yes", note="", batch=0, attributed=None, stage="once", status="ok"):
+    """A trace with one answer that declares the given alternatives, each a string of letters."""
+    from vfstudy.backend import Decoding, Response
+    from vfstudy.recorder import ContextBuilder, Trace
+    t = Trace(w.view, "u")
+    hidden = [a.id for a in w.view.atoms if a.batch == batch and not a.shown]
+    r = ContextBuilder(w.view).atoms(w.view.shown(batch), retrieved=hidden).build(Decoding())
+    c = t.record(stage, r, Response("", "stop"), status)
+    if status == "ok":
+        a = t.add_artifact(c, claim, value, note, [ids(g) if g.isalpha() else {g} for g in declared])
+        if attributed is not None:
+            t.add_links(a.id, [ids(g) for g in attributed], "attributed")
+    return t
+
+
+def withdrawn(letters, kind="withdraw"):
+    from vfstudy.model import ChangeEvent
+    return ChangeEvent(kind, ids(letters))

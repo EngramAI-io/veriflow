@@ -11,7 +11,7 @@ import random
 from dataclasses import dataclass, field, replace
 
 from .lexicon import DOMAINS, FILLER, LAYOUTS, ON_FILE, PHRASING, YES_NO
-from .model import (PERMISSIVE, Atom, Categories, Cell, ChangeEvent, ClaimSpec, IntRange, Role, TaskView)
+from .model import (PERMISSIVE, POLICY_ENTITY, Atom, Categories, Cell, ChangeEvent, ClaimSpec, IntRange, Role, TaskView)
 from .oracle import core, support_sets, support_sets_brute, witness_problems
 from .rules import (All, Any, AtLeast, Choose, Compare, Is, Not, Rule, SumAtMost, UnsupportedRule, cell_uses,
                     cells_of, evaluate)
@@ -19,7 +19,7 @@ from .rules import (All, Any, AtLeast, Choose, Compare, Is, Not, Rule, SumAtMost
 SKELETONS = ("S1", "S2", "S3", "S4", "S5", "S6", "S7")
 DILUTIONS = (0.25, 0.5, 0.8)
 PROBES = ("S4", "S5")
-POLICY = "policy"
+POLICY = POLICY_ENTITY
 CONSONANTS = "bcdfghjklmnpqrstvwxz"
 
 
@@ -347,7 +347,7 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
     order.shuffle(atoms)
     links = {}
     for a in atoms:
-        if a.shown and a.cell.field == lex["join"][0]:
+        if a.shown and current[a.cell] is a and a.cell.field == lex["join"][0]:
             links.setdefault(a.entity, []).append(a.value)
     specs = [ClaimSpec(names[i], title[names[i]], b.subject, batch[i]) for i in ordered]
     specs.append(ClaimSpec("DECISION", title["DECISION"], b.subject, None))

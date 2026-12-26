@@ -39,7 +39,8 @@ def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitatio
         parsed = parse(response.text, tuple(asked), Elicitation.FLAT, Carriage.STRUCTURED, response.finish)
     else:
         parsed = parse(response.text, tuple(asked), elicitation, carriage, response.finish)
-    call = trace.record(stage, request, response, parsed.status)
+    call = trace.record(stage, request, response, parsed.status,
+                        (len(parsed.unmapped), parsed.invalid, parsed.bad_refs))
     shown = {trace.artifacts[a].claim: trace.artifacts[a] for a in trace.calls[call].artifacts}
     out = []
     for c in parsed.claims:

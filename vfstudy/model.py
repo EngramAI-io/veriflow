@@ -59,6 +59,7 @@ class Role(StrEnum):
     AUTHORITY = "authority"
 
 
+POLICY_ENTITY = "policy"
 PERMISSIVE = frozenset({Role.PARAMETER, Role.ABSENCE, Role.JOIN})
 
 
@@ -120,6 +121,14 @@ class TaskView:
 
     def shown(self, batch: int | None = None) -> tuple[Atom, ...]:
         return tuple(a for a in self.atoms if a.shown and (batch is None or a.batch == batch))
+
+
+@dataclass(frozen=True)
+class RuleView:
+    """What a rule-based policy is told about requirements, by proposition. Built by `rule_views`."""
+    kind: str = "none"       # none | slots | slots_missing | slots_wrong | complete
+    slots: Mapping[str, tuple[frozenset[EvidenceType], ...]] = field(default_factory=dict)
+    supports: Mapping[str, frozenset[frozenset[str]]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

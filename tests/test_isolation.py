@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parent.parent / "vfstudy"
-LABEL_MODULES = {"oracle", "worlds", "rule_views", "scripted", "metrics", "lexicon", "run"}
-PUBLIC_SIDE = ["model", "backend", "recorder", "schema", "pipeline", "attribution", "policies"]
+LABEL_MODULES = {"oracle", "worlds", "rule_views", "scripted", "metrics", "lexicon", "harm", "analysis", "run"}
+PUBLIC_SIDE = ["model", "backend", "recorder", "schema", "pipeline", "attribution", "replay", "policies", "stats"]
 
 
 def imports(path):
@@ -38,8 +38,7 @@ def reach(module, seen=None):
 
 @pytest.mark.parametrize("module", PUBLIC_SIDE)
 def test_public_side_cannot_reach_labels(module):
-    if not (ROOT / f"{module}.py").exists():
-        pytest.skip("not built yet")
+    assert (ROOT / f"{module}.py").exists()
     assert not reach(module) & LABEL_MODULES
 
 

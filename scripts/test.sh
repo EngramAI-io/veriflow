@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 jobs=$(( $(nproc) / 2 )); (( jobs < 1 )) && jobs=1; (( jobs > 8 )) && jobs=8
-ls tests/test_*.py | xargs -P "$jobs" -I{} sh -c \
+ls -S tests/test_*.py | xargs -P "$jobs" -I{} sh -c \
   '.venv/bin/python -m pytest -q -p no:cacheprovider "$1" >"$2/$(basename "$1").log" 2>&1; echo $? >"$2/$(basename "$1").code"' _ {} "$out"
 fail=0
 for f in tests/test_*.py; do
