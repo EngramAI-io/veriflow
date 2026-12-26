@@ -85,9 +85,11 @@ class _Builder:
         self.flags = structure.sample(sorted(lex["flags"]), len(lex["flags"]))
         self.limits = structure.sample(lex["limits"], len(lex["limits"]))
         self.exceptions = structure.sample(sorted(lex["exceptions"]), len(lex["exceptions"]))
+        self.sources = sorted({s for s, _ in lex["flags"].values()} | {x[1] for x in lex["limits"]})
 
     def policy_cell(self, name):
-        return Cell(POLICY, f"section {self.s.randint(1, 3)}", name)
+        """A term that applies to everyone. It sits in an ordinary source, so its role cannot be read off the source."""
+        return Cell(self.s.choice(self.sources), f"general terms {self.s.randint(1, 3)}", name)
 
     def flag(self, holds):
         name = self.flags.pop()
@@ -282,11 +284,10 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
     if len(set(halves)) == 1:
         halves[0] = 1 - halves[0]
     batch = dict(zip(built, halves))
-    n = len(built) + 1
-    want_yes = {i: structure.random() < (0.5 * n - 1) / (n - 1) for i in built}
+    want_yes = {i: structure.random() < 0.5 for i in built}
     holds = {i: evaluate(r, {f.cell: f.value for f in facts}) for i, (r, facts) in built.items()}
     negated = {i: i != probe_index and holds[i] != want_yes[i] for i in built}
-    decision_negated = outcome != (structure.random() < (0.5 * n - 1) / (n - 1))
+    decision_negated = outcome != (structure.random() < 0.5)
     ordered = sorted(built, key=lambda i: names[i])
     whole = All(*(built[i][0] for i in ordered))
     rules = {names[i]: Not(built[i][0]) if negated[i] else built[i][0] for i in ordered}
@@ -310,10 +311,9 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
     for r in rows:
         label_of.setdefault((r["cell"].source, r["cell"].field), r["labels"][pair[wording.randrange(2)]])
     phrase_no = wording.randrange(len(PHRASING[split]))
-    letters = set()
-    while len(letters) < len(rows):
-        letters.add("".join(ids.choice(CONSONANTS) for _ in range(4)))
-    codes = ids.sample(sorted(letters), len(rows))
+    codes = []
+    while len(codes) < len(rows):
+        codes.append(_new_code(ids, codes))
     atoms = []
     for r, code in zip(rows, codes):
         c = r["cell"]
@@ -328,7 +328,7 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
         if a.cell not in current or a.version > current[a.cell].version:
             current[a.cell] = a
 
-    ref = lambda c: (f"{label_of[c.source, c.field]}[{c.record}]" if delivery == "formula"
+    ref = lambda c: (f"{label_of[c.source, c.field]}[{c.record}, {c.source}]" if delivery == "formula"
                      else f"{label_of[c.source, c.field]} ({c.record}, {c.source})")
     prose = PHRASING[split][phrase_no] if delivery == "prose" else None
     yes, no = lex["decision"]
@@ -362,10 +362,18 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
     view = TaskView(world_id, tuple(atoms), tuple(specs), "DECISION", "\n".join(clauses),
                     "\n".join(f"- {k}: {v}" for k, v in sorted(fields.items())),
                     {k: tuple(v) for k, v in links.items()})
-    return World(view, domain, tuple(skeletons), dilution, delivery, split, seed, f"{split}-{t}-{phrase_no}", rules, assignment,
+    return World(view, domain, tuple(skeletons), dilution, delivery, split, seed, f"{split}-{t}-{phrase_no if prose else 'formula'}", rules, assignment,
                  domains, roles, names[probe_index], outcome, echo, current,
                  {names[i]: YES_NO[negated[i]] for i in ordered}, decision_negated, label_of, t,
                  {r["cell"]: r["domain"] for r in rows})
+
+
+def _new_code(rng, taken) -> str:
+    """Differs from every other identifier in at least two letters, so one slip never names another record."""
+    while True:
+        code = "".join(rng.choice(CONSONANTS) for _ in range(4))
+        if all(sum(a != b for a, b in zip(code, t)) >= 2 for t in taken):
+            return code
 
 
 def _different(rng, domain, value):
@@ -392,7 +400,11 @@ def _distractors(b, lex, rows, wanted, s, v):
               for r in rows if r["cell"].source == "reports" and r["value"] == "yes"]
     echoes = echoes or [dict(r, cell=Cell("reprints", f"reprint of {r['cell'].record}", r["cell"].field), role=None,
                              echo=r["cell"]) for r in rows if r["cell"].source == "reports"]
-    near += linked
+    # General terms have look-alikes too: the same field in terms the policy does not refer to.
+    terms = [dict(r, cell=Cell(r["cell"].source, f"general terms {k}", r["cell"].field), role=None,
+                  value=v.choice(list(r["domain"].values())))
+             for r in rows if r["entity"] == POLICY for k in s.sample([4, 5, 6, 7], 2)]
+    near += linked + terms
     pools = [superseded, near, same, unrelated]
     for p in pools:
         s.shuffle(p)
@@ -466,6 +478,12 @@ def admit(w: World) -> list[str]:
         needed = {w.current[x].id for x in cells_of(w.rules[c.name])}
         if not needed <= {a.id for a in w.view.shown(c.batch)}:
             why.append(f"{c.name}: evidence not shown in its batch")
+    name_of = lambda a: (w.wording[a.cell.source, a.cell.field], a.cell.record, a.cell.source)
+    for c in cells_of(w.rules[w.view.decision]):           # what the policy names must be one field of one record
+        same = {a.cell for a in shown if name_of(a) == name_of(w.current[c])}
+        if same != {c} or not (f"{name_of(w.current[c])[0]}[{c.record}, {c.source}]" in w.view.policy_text
+                               or f"{name_of(w.current[c])[0]} ({c.record}, {c.source})" in w.view.policy_text):
+            why.append(f"the policy does not single out {c}")
     if any(a.line in w.view.policy_text or a.id in w.view.policy_text.split() for a in shown):
         why.append("evidence leaks into the policy text")
     return why
@@ -533,10 +551,12 @@ def _paired_updates(w: World, rng, wanted: int = 4) -> list[ChangeEvent]:
     for a, b in pairs:
         if len(found) == wanted:
             break
-        va, vb = (_different(rng, w.domains[c], x[c]) for c in (a, b))
-        if (evaluate(decide, {**x, a: va, b: vb}) != truth and evaluate(decide, {**x, a: va}) == truth
-                and evaluate(decide, {**x, b: vb}) == truth):
-            found.append(ChangeEvent("update_many", frozenset({w.current[a].id, w.current[b].id}), ((a, va), (b, vb))))
+        for _ in range(20):
+            va, vb = (_different(rng, w.domains[c], x[c]) for c in (a, b))
+            if (evaluate(decide, {**x, a: va, b: vb}) != truth and evaluate(decide, {**x, a: va}) == truth
+                    and evaluate(decide, {**x, b: vb}) == truth):
+                found.append(ChangeEvent("update_many", frozenset({w.current[a].id, w.current[b].id}), ((a, va), (b, vb))))
+                break
     return found
 
 
@@ -551,7 +571,8 @@ def after_event(w: World, event: ChangeEvent) -> tuple[TaskView, dict[str, bool]
         if w.current[a.cell] is not a:
             continue
         if a.cell in changes:
-            code = next(c for c in iter(lambda: "".join(rng.choice(CONSONANTS) for _ in range(4)), None) if c not in taken)
+            code = _new_code(rng, taken)
+            taken.add(code)
             day = f"2031-{rng.randint(8, 11):02d}-{rng.randint(1, 28):02d}"
             line = layout.format(i=code, s=a.cell.source, r=a.cell.record, l=w.wording[a.cell.source, a.cell.field],
                                  v=changes[a.cell], d=day)

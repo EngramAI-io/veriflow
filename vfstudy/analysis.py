@@ -12,8 +12,9 @@ from .model import PERMISSIVE, Role, RuleView
 from .policies import POLICIES
 from .recorder import Trace
 from .rule_views import KINDS, build_view
+from .schema import CLAIM_WORDS, GROUPED_WORDS, Carriage, words_used
 from .stats import ALPHA, MIN_WORLDS, Interval, bootstrap, bounded, critical, enough, holm, lower_band, verdict, wald
-from .worlds import World, enumerate_events, support_ids
+from .worlds import World, enumerate_events, labels, support_ids
 
 IMPERFECT = ("slots_missing", "slots_wrong")
 WEIGHTS = tuple(float(x) for x in np.round(np.logspace(-2, 1, 25), 6))
@@ -278,16 +279,16 @@ def describe(runs: Sequence[Run]) -> dict:
                     for links in ("declared", "attributed") if arm == "once" and any(
                             c.stage == "attribute-once" for c in t.calls.values()) else ("declared",):
                         s = score(t, w, stage, claim, links, earlier=order[:i])
-                        out.setdefault(r.model, {}).setdefault(f"{arm}/{stage}/{links}", {}).setdefault(kind, []).append(s)
-    return {m: {k: {kind: _summary(ss, "grouped" in k) for kind, ss in kinds.items()} for k, kinds in arms.items()} for m, arms in out.items()}
+                        out.setdefault(r.model, {}).setdefault(f"{arm}/{stage}/{links}", {}).setdefault(kind, []).append((s, labels(w)[claim]))
+    return {m: {k: {kind: _summary([s for s, _ in ss], "grouped" in k, sum(y for _, y in ss)) for kind, ss in kinds.items()} for k, kinds in arms.items()} for m, arms in out.items()}
 
 
-def _summary(ss, grouped: bool) -> dict:
+def _summary(ss, grouped: bool, yes: int) -> dict:
     right = [s for s in ss if s.correct and s.contained is not None]
     roles = {role.value: [sum(s.roles[role][k] for s in right if role in s.roles) for k in (0, 1)] for role in Role}
     declared, written = sum(s.declared for s in right), sum(s.written for s in ss)
     return {
-        "asked": len(ss), "stated": sum(s.status in ("ok", "no attribution") for s in ss), "correct": sum(s.correct for s in ss),
+        "asked": len(ss), "stated": sum(s.status in ("ok", "no attribution") for s in ss), "correct": sum(s.correct for s in ss), "correct if always answering the commoner way": max(yes, len(ss) - yes),
         "containment": _mean(s.contained for s in right), "containment, all asked": _mean(s.contained_unconditional for s in ss),
         "group soundness (grouped links only)": _mean(s.sound for s in right) if grouped else None, "fully supported": _mean(s.fully_supported for s in ss),
         "core recall": _mean(s.core_recall for s in right), "best-set recall": _mean(s.best_recall for s in right),
@@ -512,7 +513,15 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
         blank = [score(r.traces["no records"], r.world, "once", c.name).correct for r in mine if "no records" in r.traces
                  for c in r.world.view.claims]
         fine, right = sum(c.status == "ok" for c in calls) / len(calls), _mean(s.correct for s in once)
+        kept = [(arm, t, x) for r in mine for arm, t in r.traces.items() for x in t.artifacts.values()]
+        over = lambda arm, t, x: words_used(x.note, t.raw(x.id), Carriage.INLINE if arm.startswith("inline") else Carriage.STRUCTURED)
+        limit = lambda arm: GROUPED_WORDS if "grouped" in arm else 40 if "40 words" in arm else CLAIM_WORDS
         out["models"][m] = {
+            "answers with": {name: sum(c.faults[i] > 0 for c in calls) for i, name in enumerate(
+                ("unknown claim names", "invalid entries", "malformed or missing evidence", "references recognised after tidying"))},
+            "entries over the word limit": {arm: [sum(over(a, t, x) > limit(a) for a, t, x in kept if a == arm),
+                                                  sum(a == arm for a, _, _ in kept)] for arm in sorted({a for a, _, _ in kept})},
+            "entries that copy a whole record": sum(any(i.line in x.note for i in t.view.shown()) for _, t, x in kept),
             "usable output": round(fine, 6), "correct probe claims, single call": right,
             "qualifies": right is not None and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES,
             "end of structured chain: probes, correct, correct but not contained": [

@@ -73,7 +73,7 @@ def test_missing_roles_are_named():
     assert s(["A"], w=AX).missing_roles == {Role.ABSENCE}
 
 
-def passed_on(first, second, value="yes", stated=True, faults=(0, 0, 0)):
+def passed_on(first, second, value="yes", stated=True, faults=(0, 0, 0, 0)):
     from vfstudy.backend import Decoding, Response
     from vfstudy.recorder import ContextBuilder
     t = told(W, first, stage="write0")
@@ -89,7 +89,7 @@ def passed_on(first, second, value="yes", stated=True, faults=(0, 0, 0)):
     (passed_on(["AB"], ["A"]), "identifier loss"), (passed_on(["AB"], []), "identifier loss"),
     (passed_on(["AB"], ["AB"], value="no"), "changed"),
     (passed_on(["AB"], [], stated=False), "dropped"),
-    (passed_on(["AB"], [], stated=False, faults=(1, 0, 0)), "dropped or renamed")])
+    (passed_on(["AB"], [], stated=False, faults=(1, 0, 0, 0)), "dropped or renamed")])
 def test_transitions(t, state):
     assert transition(t, "C1", "write0", "decide") == state
     assert transition(t, "DECISION", "write0", "decide") is None

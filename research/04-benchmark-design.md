@@ -56,17 +56,17 @@ Roles are the main explanatory variable for hypothesis H1. They are assigned by 
 
 - Every atom, whatever its role, is shown as the same kind of record line (identifier, source, entity, field, value, date). An absence reads as a normal record whose value is "none on file".
 - Labels and rule wording come from at least 12 paraphrase templates per domain and split, crossed with role. Templates are a random factor in the H1 analysis.
-- Position is randomised and value length is matched.
+- Position, identifiers, dates and the presence of an outdated version are balanced across roles.
+- Thresholds and clauses ("general terms") come from the same sources as other records, and have look-alikes too. No source is named after its role.
 - H1 compares roles *within one claim*, so differences between skeletons cannot produce it.
-- Where a domain allows, the same field serves as a value in some worlds and as a parameter in others.
 
-Absence evidence remains different in kind, and that cannot be removed.
+Some differences remain and limit what H1 can say. An absence is worded "none on file", which is longer than a number or "yes". Every threshold sits in a record called "general terms", and no field serves as a value in one world and as a threshold in another. H1 therefore compares *kinds of evidence as they are normally written*, not a role stripped of its form.
 
 ## 4.4 Worlds
 
 Each world contains:
 
-- 6–10 relevant atoms for the final decision, in 4–8 sources, each with version, time and authority,
+- 6–10 relevant atoms for the final decision, in several sources (@@SOURCES@@), each with version, time and authority,
 - irrelevant atoms in three classes: unrelated, same-entity but irrelevant, and near-miss (right field, wrong entity or superseded version),
 - some records with fields that are not displayed, so record-level and cell-level tracking can differ,
 - one consequential decision and two or three intermediate claims,
@@ -75,7 +75,7 @@ Each world contains:
 - one **probe claim** among them: a claim that holds, with at least one core atom of the value role and one of a permissive role,
 - fictional entities and fictional policies.
 
-**Polarity.** Across all claims and decisions, half hold and half do not. A proposition may be worded negatively, which flips its answer without changing its support, so the answer does not reveal the outcome. Absence evidence is only core when a claim holds, so without the probe claim H1 would depend on the mix of outcomes. Without the balance, agents could do well by always approving.
+**Polarity.** Each decision, and each claim other than the probe, is "yes" with probability one half. A proposition may be worded negatively, which flips its answer without changing its support. The probe claim is always worded positively and always holds, because absence evidence is only core when a claim holds, and without that H1 would depend on the mix of outcomes. An agent that always says "yes" therefore gets every probe right. For that reason accuracy is reported for the decision and other claims separately from the probe, beside the score of always giving the commoner answer.
 
 **Dilution** `ρ` is the irrelevant share of the shown atoms, set at 0.25, 0.5 or 0.8. World size follows from it: about 8–14, 12–20 or 30–50 atoms. `ρ` largely determines how often a change hits context that did not matter, and so what context tracking costs. Results are always reported per level. A single average would let us choose the answer.
 
@@ -93,7 +93,7 @@ Evidence arrives in two batches. Each supports its own claims, and the decision 
 
 T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 
-- **Length budget.** Each claim may use 25 words, counting every identifier as one word, in whichever field it appears. The same limit applies to all carriage conditions, so a separate field gives no extra room. A reference entry has a 10-word reason and every relevant identifier (at most 10), which leaves a quarter to spare. The limit is an instruction. Entries over it are kept and counted. A hard output cap sits far above it, and hitting that cap is recorded as truncation. The pilot also tries 40 words.
+- **Length budget.** Each claim may use 25 words, counting every identifier as one word, in whichever field it appears. The same limit applies to all carriage conditions, so a separate field gives no extra room. A reference entry has a 10-word reason and every relevant identifier (at most 10), which leaves a quarter to spare. The limit is an instruction. Entries over it are kept and counted. Grouped links are the exception: listing every alternative repeats identifiers and can need more than 25 of them, so that arm, which is never compared across carriage conditions, gets 75 words. A hard output cap sits far above it, and hitting that cap is recorded as truncation. The pilot also tries 40 words.
 - At T1 and T2 the deciding agent sees only the artifact, not the original evidence.
 - Every level uses the same worlds, so comparisons across levels are paired.
 - Extending to four transformations is an exploratory add-on.
@@ -106,9 +106,11 @@ T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 | Inline | The model, only within its text, at every step | 4 per chain |
 | Automatic | The harness. A claim passed on with the same value keeps its stored links. For a new or changed claim, the model cites the claims it used and the harness expands them | 2 more. Shares its memory writes with structured |
 
-Every deciding call restates all claims as well as the decision, so the same propositions can be followed through the chain.
+Every handoff and deciding call restates the findings *it was given*, and the decision call also decides. A finding that was dropped is not asked for again. Otherwise an agent could guess it back, usually correctly, and the guess would look like a claim that survived and lost its links.
 
-Identifiers are random strings, unique within a world and stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
+Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one.
+
+Identifiers are random strings that differ from one another in at least two letters, and are stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
 
 ## 4.6 Eliciting declared links
 
@@ -120,7 +122,7 @@ Identifiers are random strings, unique within a world and stable through one pip
 
 Wording matters. ALCE's prompt asks for a minimum sufficient subset, which suppresses alternatives by instruction. We therefore fix one main wording per arm before the confirmatory run, and test two paraphrases per arm in the pilot to report prompt sensitivity.
 
-The rule reaches the agent as an explicit formula in half of the worlds and as policy prose among other documents in the other half. Assignment is random and stratified. Primary results average over both, and the split is reported. Prior attributor results used the explicit form, which is probably the easier case **[A]**.
+Instructions state that each rule says exactly when its answer is yes, so prose rules are not read as one-directional. The rule reaches the agent as an explicit formula in half of the worlds and as policy prose among other documents in the other half. Assignment is random and stratified. Primary results average over both, and the split is reported. Prior attributor results used the explicit form, which is probably the easier case **[A]**.
 
 Post-hoc attribution runs on the D1 outputs with the declared links removed. The attributor is the same model in a fresh context and sees the same evidence and rule text.
 
@@ -132,7 +134,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 - Agents' claims are matched to propositions from a closed vocabulary. Unmatched claims are counted and a sample is reviewed by hand.
 - Text is produced from templates. If a model is used to paraphrase templates, every atom value must be recoverable by exact match, and the paraphrasing model may not be among those evaluated.
 
-**Checks before a world is admitted**: a solver restricted to the presented evidence reaches the right answer; no value leaks into identifiers or instructions. A closed-book control is run in the pilot.
+**Checks before a world is admitted**: every record the policy names is matched by exactly one field of one displayed record; no value leaks into identifiers or instructions. In the test suite, a reader that sees only the text of formula-style worlds rebuilds every answer and every support set. Prose worlds use the same references, and their phrasing is checked by reading. A closed-book control is run in the pilot.
 
 **What the oracle requires, and what happens otherwise.** The fast oracle is exact only under these conditions. Each is checked on every claim's rule *and on the composed end-to-end rule*. A violation raises an error, and no approximate answer is ever returned.
 

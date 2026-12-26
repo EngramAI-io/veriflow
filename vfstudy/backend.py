@@ -49,7 +49,7 @@ class Request:
 @dataclass(frozen=True)
 class Response:
     text: str
-    finish: str                       # stop | length | error
+    finish: str                       # stop | length. An engine failure must raise, and "error" is refused
     prompt_tokens: int = 0
     cached_prompt_tokens: int = 0
     generated_tokens: int = 0
@@ -87,6 +87,14 @@ class ResponseStore:
         self.db.execute("INSERT INTO responses VALUES (?,?,?,?,?)", (
             request.key(info), json.dumps(asdict(response)), json.dumps(asdict(info)),
             json.dumps(asdict(request.decoding)), request.prompt))
+
+    def merge(self, other: "ResponseStore") -> int:
+        """Take over answers from another shard's store. A key answered twice keeps the first answer."""
+        before = self.db.total_changes
+        for row in other.db.execute("SELECT key, body, info, decoding, prompt FROM responses ORDER BY key"):
+            self.db.execute("INSERT OR IGNORE INTO responses VALUES (?,?,?,?,?)", row)
+        self.db.commit()
+        return self.db.total_changes - before
 
     def commit(self) -> None:
         self.db.commit()
@@ -151,6 +159,8 @@ def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStor
         answers = backend.complete_batch(part)
         if len(answers) != len(part):
             raise RuntimeError(f"backend returned {len(answers)} answers for {len(part)} requests")
+        if any(a.finish == "error" for a in answers):          # a stored error would be served forever
+            raise RuntimeError("the engine reported an error: nothing from this batch was stored")
         for r, a in zip(part, answers):
             store.put(r, backend.info, a)
             if usage is not None:
@@ -159,7 +169,7 @@ def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStor
     return [store.get(k) for k in keys]
 
 
-def shard(unit_ids: Sequence[str], index: int, count: int) -> list[str]:
-    """Deterministic split by world, for independent array jobs."""
-    where = lambda u: int(hashlib.sha256(u.encode()).hexdigest(), 16) % count
-    return sorted(u for u in unit_ids if where(u) == index)
+def shard(world_ids: Sequence[str], index: int, count: int) -> list[str]:
+    """Deterministic split of worlds, for independent array jobs. Shared steps of one world stay together."""
+    where = lambda w: int(hashlib.sha256(w.encode()).hexdigest(), 16) % count
+    return sorted(w for w in world_ids if where(w) == index)

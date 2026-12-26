@@ -153,11 +153,11 @@ LAYOUTS = {
 # Three ways of phrasing rules in prose per split.
 PHRASING = {
     "dev": (
-        {"open": "{c}: we say \"{t}\" when {b}.", "and": ", and ", "or": ", or else ", "not": "there is no case where {b}",
-         "k": "at least {k} of the following are true: {b}", "if": "where {c}, {a}; where that is not so, {o}",
+        {"open": "{c}: we say \"{t}\" when {b}.", "and": ", and ", "or": ", or else ", "not": "it is false that {b}",
+         "k": "at least {k} of the following are true: {b}", "if": "in cases where {c}, {a}; in all remaining cases, {o}",
          "le": "{x} does not exceed {y}", "sum": "{x}, added together, do not exceed {y}", "is": "{x} reads \"{v}\"", "none": "no {x} is on file"},
         {"open": "For {c}, \"{t}\" applies if {b}.", "and": " and also ", "or": " or alternatively ", "not": "it is not true that {b}",
-         "k": "no fewer than {k} of these hold: {b}", "if": "if {c}, then {a}; if not, {o}",
+         "k": "no fewer than {k} of these hold: {b}", "if": "if {c}, then {a}; in every other case, {o}",
          "le": "{x} is no more than {y}", "sum": "the total of {x} is no more than {y}", "is": "{x} is \"{v}\"", "none": "nothing is on file as {x}"},
         {"open": "{c} (\"{t}\") is satisfied provided {b}.", "and": "; in addition ", "or": "; failing that, ", "not": "the following is untrue: {b}",
          "k": "{k} or more of the following can be shown: {b}", "if": "given that {c}, {a}; in any other case, {o}",
@@ -166,18 +166,18 @@ PHRASING = {
         {"open": "Condition {c}, \"{t}\", is met so long as {b}.", "and": " as well as the fact that ", "or": " or, in the alternative, ", "not": "it fails to be the case that {b}",
          "k": "a minimum of {k} among these are met: {b}", "if": "supposing {c}, {a}; supposing otherwise, {o}",
          "le": "{x} lies at or below {y}", "sum": "{x} sum to {y} or less", "is": "{x} is given as \"{v}\"", "none": "{x} is absent from the file"},
-        {"open": "\"{t}\" ({c}) requires that {b}.", "and": ", together with the requirement that ", "or": ", or by a separate route that ", "not": "one cannot say that {b}",
+        {"open": "\"{t}\" ({c}) holds exactly if {b}.", "and": ", together with the condition that ", "or": ", or by a separate route that ", "not": "one cannot say that {b}",
          "k": "{k} at least out of these are established: {b}", "if": "on the footing that {c}, {a}; on any other footing, {o}",
          "le": "{x} is not above {y}", "sum": "the combined {x} are not above {y}", "is": "{x} is recorded as \"{v}\"", "none": "no entry exists for {x}"},
-        {"open": "Treat {c} (\"{t}\") as true only where {b}.", "and": ", with the further point that ", "or": ", or on the other branch ", "not": "this does not hold: {b}",
+        {"open": "Treat {c} (\"{t}\") as true just where {b}.", "and": ", with the further point that ", "or": ", or on the other branch ", "not": "this does not hold: {b}",
          "k": "of the following, {k} or more hold: {b}", "if": "in the event that {c}, {a}; in the opposite event, {o}",
          "le": "{x} keeps to {y} or lower", "sum": "adding up {x} gives {y} or lower", "is": "{x} carries the value \"{v}\"", "none": "searching the file for {x} finds nothing"}),
 }
 
 FILLER = {
     "dev": ("Staff should answer questions politely and within two working days.",
-            "Records are kept for seven years and then removed.",
-            "This text replaces all earlier editions.",
+            "Meeting rooms can be booked at reception.",
+            "The cover page was redesigned last spring.",
             "Questions about wording go to the policy desk.",
             "Seasonal opening hours are announced separately."),
     "confirmatory": ("Paper copies may be requested from the front office.",

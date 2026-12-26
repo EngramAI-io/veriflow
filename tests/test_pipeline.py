@@ -122,7 +122,40 @@ def test_entries_over_the_limit_are_kept_and_counted():
     assert words_used("a b [x, y]", (frozenset({"x", "y"}),), I) == 4
     w = world()
     (t,), _ = go([one_call(w.view, "a", FLAT)], w, wordy=60)
-    assert t.at("once", w.probe) is not None and t.over_limit("a/once", 25) == len(w.view.claims)
+    kept = [a for a in t.artifacts.values() if a.stage == "once"]
+    assert len(kept) == len(w.view.claims) and all(words_used(a.note, t.raw(a.id), S) > 25 for a in kept)
+
+
+def test_a_finding_that_was_dropped_is_not_asked_for_again():
+    """Found by audit: a guess at the end used to count as a surviving claim that had lost its links."""
+    w = world()
+    (t,), agent = go([chain(w.view, "a", S, FLAT)], w, drop_rate=0.5)
+    asked = {r.tags["stage"]: set(r.tags["asked"]) for r in agent.answered}
+    at = lambda stage: {a.claim for a in t.artifacts.values() if a.stage == stage}
+    assert asked["handoff"] == at("write0") | at("write1")
+    assert asked["decide"] == at("handoff") | {"DECISION"}
+    assert at("handoff") < asked["handoff"]
+    question = t.calls["a/decide"].prompt.split("Decide whether")[1]
+    assert not any(f"- {n}:" in question for n in asked["handoff"] - at("handoff"))
+
+
+def test_a_chain_with_nothing_to_pass_on_still_decides():
+    w = world()
+    (t,), agent = go([chain(w.view, "a", S, FLAT)], w, garble_stages=("write0", "write1"))
+    assert [r.tags["stage"] for r in agent.answered] == ["write0", "write1", "decide"]
+    assert agent.answered[-1].tags["asked"] == ("DECISION",) and "(none)" in t.calls["a/decide"].prompt
+
+
+def test_quoting_a_record_does_not_stop_the_run():
+    from vfstudy.backend import Response
+    w = world()
+    line = w.view.shown(0)[0].line
+    class Quoting(ScriptedAgent):
+        def _complete(self, r):
+            a = super()._complete(r)
+            return Response(a.text.replace("because of the records", line.replace('"', "'")), a.finish)
+    (t,) = run_units([chain(w.view, "a", S, FLAT)], Quoting({w.view.world_id: w}), ResponseStore(":memory:"))
+    assert line in t.calls["a/decide"].prompt and t.at("decide", "DECISION") is not None
 
 
 def test_stored_run_replays_exactly():

@@ -45,7 +45,7 @@ class Call:
     retrieved: tuple[str, ...]          # in scope but not in the prompt
     artifacts: tuple[str, ...]
     status: str = ""
-    faults: tuple[int, int, int] = (0, 0, 0)    # unknown claim names, invalid entries, malformed references
+    faults: tuple[int, int, int, int] = (0, 0, 0, 0)    # unknown names, invalid entries, malformed and tidied references
 
 
 class ContextBuilder:
@@ -75,8 +75,7 @@ class ContextBuilder:
         return self
 
     def artifact(self, artifact: Artifact, line: str) -> "ContextBuilder":
-        if any(a.line in line for a in self.view.atoms):
-            raise ValueError("artifact line repeats a source record")
+        """A finding may quote a record its author saw. That is the author's choice, so it is passed on as written."""
         self._artifacts.append(artifact.id)
         self.parts.append(line)
         return self
@@ -102,7 +101,7 @@ class Trace:
     # -- writing --
 
     def record(self, stage: str, request: Request, response: Response, status: str = "",
-               faults: tuple[int, int, int] = (0, 0, 0)) -> str:
+               faults: tuple[int, int, int, int] = (0, 0, 0, 0)) -> str:
         call_id = f"{self.unit}/{stage}"
         if call_id in self.calls:
             raise ValueError(f"{call_id} already recorded")
@@ -289,14 +288,6 @@ class Trace:
     def at(self, stage: str, claim: str) -> Artifact | None:
         return self.artifacts.get(f"{self.unit}/{stage}/{claim}")
 
-    def over_limit(self, call_id: str, words: int) -> int:
-        """Entries in one answer that used more words than allowed."""
-        return sum(len(a.note.split()) + (0 if self._inline(a) else sum(map(len, self.raw(a.id)))) > words
-                   for a in self.artifacts.values() if a.call == call_id)
-
-    def _inline(self, a: Artifact) -> bool:
-        return bool(self.raw(a.id)) and all(r in a.note for g in self.raw(a.id) for r in g)
-
     def digest(self) -> str:
         body = json.dumps([[vars(c) for c in self.calls.values()], [vars(a) for a in self.artifacts.values()],
                            [[*k, [sorted(g) for g in v]] for k, v in sorted(self._links.items())]], sort_keys=True)
@@ -356,3 +347,6 @@ class TraceStore:
 
     def units(self) -> list[str]:
         return [r[0] for r in self.db.execute("SELECT unit FROM units ORDER BY unit")]
+
+    def __contains__(self, unit: str) -> bool:
+        return self.db.execute("SELECT 1 FROM units WHERE unit=?", (unit,)).fetchone() is not None

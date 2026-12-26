@@ -60,6 +60,7 @@ For multi-step derivations, `𝓔(d)` is computed on the end-to-end rule over so
 - A **new** proposition may cite earlier claims. Such a citation stands for the links of the copy it was shown.
 - A **restated** proposition has only the source identifiers written with it at that step. Citing its own earlier version, or another claim, adds nothing. Otherwise closure would silently restore every lost identifier.
 - Under *automatic* carriage the harness does exactly that restoring, on purpose.
+- New claims in one answer that cite each other in a circle are each credited with everything the circle cites. This is generous and expected to be rare.
 
 No containment holds between these in general:
 

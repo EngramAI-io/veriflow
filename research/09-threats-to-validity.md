@@ -9,7 +9,7 @@ Ordered by how much damage each could do. "Residual" is what remains after mitig
 | **Our rule defines what is "required".** Other standards of support are possible | Rules are explicit, simple and released. Two people list required evidence for 60 worlds before the confirmatory run | Results are relative to rule-governed tasks. They do not cover open judgement |
 | **Structured claims make declaration easier than real use** | Inline carriage and policy-prose conditions. External check on natural text | Rates may be optimistic |
 | **Prompt wording determines what gets declared** | Fixed wording, two pilot paraphrases per arm, sensitivity reported | We measure models *under given instructions*, not a stable trait |
-| **Role is confounded with wording, position or decision outcome** | One record format for every role, at least 12 templates crossed with role, comparison within one probe claim, balanced outcomes, templates resampled | Absence evidence is different in kind |
+| **Role is confounded with wording, position or decision outcome** | One record format for every role, at least 12 templates crossed with role, comparison within one probe claim, thresholds stored in ordinary sources with look-alikes, templates resampled | Absence evidence is worded differently, thresholds always sit in "general terms", and the two cannot be separated from their role |
 | **What is required depends on the possible values** | Domains are published to the agent and sufficiency uses all of them | Real data rarely comes with stated ranges |
 | Rules never use the same input twice, so that ground truth stays exact | Enforced on composed rules, violations rejected | Real policies often reuse a fact in several clauses |
 | Containment treats a set missing one of eight items like one missing all | Best-set and core recall reported alongside | None |
@@ -24,6 +24,7 @@ Ordered by how much damage each could do. "Residual" is what remains after mitig
 | Conditioning on correct artifacts selects easier cases | Unconditional metrics, and analysis on worlds correct in both arms | Some selection remains |
 | Batched inference is not bit-reproducible | Checkpoint, tokenizer, engine and decoding settings recorded with every response. Responses cached and released | Exact reruns may differ slightly |
 | Harm of a policy inferred from averages | Measured on the cases each policy actually gets wrong | Few cases when misses are rare |
+| The probe claim is always true, so guessing "yes" looks like knowledge | Dropped findings are never asked for again. A condition without records measures guessing. Decisions and other claims are balanced | Accuracy on the probe alone says little |
 | Losing a link confused with changing a claim | Same proposition, same chain, same correct value. Other outcomes counted separately | Conditioning drops some worlds |
 | Training-data familiarity | Fictional entities and unusual thresholds, closed-book control | Models may know the *kind* of policy |
 | Bugs in the oracle | Two implementations, mock agents with known omissions | Shared misunderstanding of a rule |

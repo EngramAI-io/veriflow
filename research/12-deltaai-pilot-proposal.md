@@ -77,7 +77,7 @@ The rates are unknown until measured. Every response is stored as it arrives, so
 2. **An environment** that works on ARM with the installed CUDA version. Current vLLM builds may expect a newer CUDA than the PyTorch module provides, so a container is the likelier route. Two reported GH200 issues (vLLM #49158, #37096) need reading.
 3. **Pinned versions**: checkpoint revision, tokenizer revision, engine version, precision. The harness already records them with each response.
 4. **Model files downloaded in advance** to project storage. Network access from compute nodes was not verified, and the run should not need it.
-5. **Reasoning output off**, checked on the raw text and not only on the setting.
+5. **Reasoning output off**, checked on the raw text and not only on the setting. The parser rejects text with two answers in it, so a draft inside a reasoning block must be removed by a stated rule before parsing, and the raw text kept.
 6. **Chat formatting** applied by the model's own template, with the formatted text stored.
 7. **Batch effects**: a repeat of 20 requests in another order shows how often greedy answers differ.
 

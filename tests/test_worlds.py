@@ -49,7 +49,9 @@ def test_probe_claim_holds_and_has_both_kinds_of_core_evidence():
 
 def test_answers_and_outcomes_are_balanced():
     ws = [world(i, d, s) for i, d, s in product(range(20), DOMAINS, SKELETONS)]
-    assert 0.45 <= mean(v for w in ws for v in labels(w).values()) <= 0.55
+    assert all(labels(w)[w.probe] for w in ws)                       # the probe always holds, by design
+    assert 0.44 <= mean(labels(w)["DECISION"] for w in ws) <= 0.56   # neither answer can be guessed
+    assert 0.44 <= mean(v for w in ws for n, v in labels(w).items() if n not in (w.probe, "DECISION")) <= 0.56
     assert 0.42 <= mean(w.outcome for w in ws) <= 0.58
 
 
@@ -122,6 +124,39 @@ def test_paired_updates_reach_decisions_with_redundant_support():
 def test_templates_combine_layout_and_phrasing():
     ids = {generate(i, *CFG).template_id for i in range(400)}
     assert len(ids) == 36
+    plain = {generate(i, "refund", ("S4", "S3"), 0.5, "formula").template_id for i in range(200)}
+    assert len(plain) == 12 and not plain & ids                     # formula worlds use no phrasing
+
+
+def test_general_terms_look_like_any_other_record():
+    """Found by audit: every threshold used to come from a source called 'policy', which H1 could not tell from its role."""
+    per_role, lookalikes = {}, []
+    for i, d, s in product(range(6), DOMAINS, SKELETONS):
+        w = world(i, d, s, 0.8)
+        for a in core(support_ids(w, w.probe)):
+            atom = w.view.atom(a)
+            per_role.setdefault(w.roles[a], set()).add((d, atom.cell.source))
+            if w.roles[a] is Role.PARAMETER:
+                lookalikes.append(any(type_of(o) == type_of(atom) and o.cell != atom.cell for o in w.view.shown()))
+    assert not any("policy" in s for v in per_role.values() for _, s in v)
+    assert len(per_role[Role.PARAMETER] & per_role[Role.VALUE]) >= 6
+    assert mean(lookalikes) > 0.5
+
+
+def test_one_wrong_letter_never_names_another_record():
+    for i in range(20):
+        codes = [a.id for a in world(i, rho=0.8).view.atoms]
+        assert all(sum(x != y for x, y in zip(a, b)) >= 2 for k, a in enumerate(codes) for b in codes[:k])
+
+
+def test_policy_text_singles_out_every_record_it_needs():
+    """Found by audit: both branches of a conditional could print the same reference."""
+    for i, d in product(range(12), DOMAINS):
+        for how in ("formula", "prose"):
+            w = world(i, d, "S6", 0.5, how)
+            names = [f"{w.wording[c.source, c.field]}|{c.record}|{c.source}" for c in cells_of(w.rules["DECISION"])]
+            assert len(set(names)) == len(names)
+            assert all(w.view.policy_text.count(f"{c.record}, {c.source}") for c in cells_of(w.rules["DECISION"]))
 
 
 def test_public_view_has_no_labels():

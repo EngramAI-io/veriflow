@@ -40,7 +40,7 @@ def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitatio
     else:
         parsed = parse(response.text, tuple(asked), elicitation, carriage, response.finish)
     call = trace.record(stage, request, response, parsed.status,
-                        (len(parsed.unmapped), parsed.invalid, parsed.bad_refs))
+                        (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied))
     shown = {trace.artifacts[a].claim: trace.artifacts[a] for a in trace.calls[call].artifacts}
     out = []
     for c in parsed.claims:
@@ -79,14 +79,16 @@ def chain(view: TaskView, unit: str, carriage: Carriage, elicitation: Elicitatio
                    .instruction("Your findings will be stored and read later by someone who cannot see these records."))
         memory += yield from _finish(trace, f"write{b}", builder, [c.name for c in claims if c.batch == b],
                                      elicitation, writing, decoding, wording, words)
-    names = [c.name for c in claims]
-    if handoff:
+    # Only findings that arrived are asked for. Asking for one that was dropped would invite a guess, which
+    # would then look like a claim that survived and lost its links.
+    arrived = lambda: [c.name for c in claims if any(a.claim == c.name for a in memory)]
+    if handoff and memory:
         builder = _with_findings(trace, opening(view), memory, elicitation, carriage).instruction(
             "Pass these findings on to a colleague who will decide. Restate each finding you were given.")
-        memory = yield from _finish(trace, "handoff", builder, names, elicitation, carriage, decoding, wording, words)
+        memory = yield from _finish(trace, "handoff", builder, arrived(), elicitation, carriage, decoding, wording, words)
     builder = _with_findings(trace, opening(view), memory, elicitation, carriage).instruction(
         "Restate each finding you were given, then decide.")
-    yield from _finish(trace, "decide", builder, [*names, view.decision], elicitation, carriage, decoding, wording, words)
+    yield from _finish(trace, "decide", builder, [*arrived(), view.decision], elicitation, carriage, decoding, wording, words)
     return trace
 
 

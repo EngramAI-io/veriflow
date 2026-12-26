@@ -128,6 +128,22 @@ def test_runs_are_reproducible_to_the_byte_and_never_overwritten(tmp_path, capsy
     assert (tmp_path / "x" / "results.json").read_bytes() != (tmp_path / "z" / "results.json").read_bytes()
 
 
+def test_an_unfinished_run_continues_from_its_stored_answers(tmp_path, capsys):
+    f, whole, broken = tmp_path / "c.toml", tmp_path / "whole", tmp_path / "broken"
+    f.write_text(CONFIG)
+    assert main(["--config", str(f), "--out", str(whole)]) == 0
+    broken.mkdir()
+    for name in ("config.toml", "responses.db", "traces.db"):
+        (broken / name).write_bytes((whole / name).read_bytes())
+    assert main(["--config", str(f), "--out", str(broken)]) == 0 and "continuing" in capsys.readouterr().err
+    assert (whole / "results.json").read_bytes() == (broken / "results.json").read_bytes()
+    a, b = (json.loads((d / "manifest.json").read_text()) for d in (whole, broken))
+    assert a["traces_sha256"] == b["traces_sha256"] and all(u["requests"] == 0 for u in b["usage"].values())
+    (broken / "manifest.json").unlink()
+    f.write_text(CONFIG.replace("worlds = 6", "worlds = 7"))
+    assert main(["--config", str(f), "--out", str(broken)]) == 2                    # not the same experiment
+
+
 def test_live_inference_is_refused(tmp_path, capsys):
     assert main(["--config", "configs/pilot.toml", "--out", str(tmp_path / "o")]) == 2
     assert "only scripted agents can run" in capsys.readouterr().err and not (tmp_path / "o").exists()

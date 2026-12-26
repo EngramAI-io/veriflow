@@ -103,3 +103,21 @@ def test_usage_adds_up_and_derives_gpu_hours():
     u.add_wall(seconds=1800, gpus=2)
     assert (u.requests, u.prompt_tokens, u.cached_prompt_tokens, u.generated_tokens) == (2, 150, 60, 50)
     assert u.gpu_hours == 1.0 and u.generated_per_second == pytest.approx(50 / 1800) and u.truncated == 1
+
+
+def test_engine_errors_are_never_stored(tmp_path):
+    class Broken(Echo):
+        def complete_batch(self, requests):
+            return [Response("", "error") for _ in requests]
+    store = ResponseStore(tmp_path / "r.db")
+    with pytest.raises(RuntimeError):
+        run_batch(reqs("a"), Broken(), store)
+    assert run_batch(reqs("a"), Echo(), store)[0].text == "A"
+
+
+def test_shards_can_be_merged(tmp_path):
+    a, b = ResponseStore(tmp_path / "a.db"), ResponseStore(tmp_path / "b.db")
+    run_batch(reqs("a", "b"), Echo(), a)
+    run_batch(reqs("b", "c"), Echo(), b)
+    assert a.merge(b) == 1 and a.merge(b) == 0
+    assert [r.text for r in CachedBackend(a, INFO).complete_batch(reqs("a", "b", "c"))] == ["A", "B", "C"]

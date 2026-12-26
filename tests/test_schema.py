@@ -62,10 +62,34 @@ def test_flat_and_grouped_evidence():
     assert parse(out(claim(evidence=[])), ASKED).claims[0].groups == ()
 
 
-def test_malformed_evidence_is_no_evidence():
-    p = parse(out(claim(evidence="bdfg"), claim("C2", evidence=[1, "x", None])), ASKED)
+def test_malformed_evidence_is_counted():
+    p = parse(out(claim(evidence=7), claim("C2", evidence=[1, "x", None])), ASKED)
     assert p.claims[0].groups == () and p.claims[1].groups == (frozenset({"x"}),)
     assert p.bad_refs == 3
+    assert parse(out(claim()), ASKED).bad_refs == 1                       # the field is missing altogether
+    assert parse(out(claim(evidence=["bdfg"])), ASKED, Elicitation.GROUPED).bad_refs == 1
+    assert parse(out(claim(evidence=[])), ASKED).bad_refs == 0
+
+
+@pytest.mark.parametrize("field, note", [
+    (["bdfg", "hjkl"], "[bdfg, hjkl]"), (["[bdfg]", "[hjkl]"], "[bdfg] [hjkl]"), ([" BDFG ", "hjkl"], "[BDFG, hjkl]"),
+    ("bdfg, hjkl", "[bdfg hjkl]"), ([["bdfg", "hjkl"]], "[bdfg and hjkl]"), (["bdfg/hjkl"], "[bdfg/hjkl,]"),
+    (["record bdfg", "\"hjkl\""], "[record bdfg], (hjkl)"), (["bdfg", "[hjkl] order O21 (shop): paid = yes"], "x [bdfg] and [hjkl]")])
+def test_both_carriers_read_the_same_habits_alike(field, note):
+    """Found by audit: brackets around an identifier used to count as a fabricated link in one arm only."""
+    want = (frozenset({"bdfg", "hjkl"}),)
+    a = parse(out(claim(evidence=field)), ASKED)
+    b = parse(json.dumps({"claims": [{"claim": "C1", "answer": "yes", "note": note}]}), ASKED, carriage=Carriage.INLINE)
+    assert a.claims[0].groups == b.claims[0].groups == want and a.bad_refs == b.bad_refs == 0
+    exact = field == ["bdfg", "hjkl"]
+    assert (a.tidied == 0) is exact
+
+
+def test_ordinary_brackets_are_not_references():
+    for note in ("[the notes]", "[1]", "[yes]", "(paid in time)", "(note)"):
+        p = parse(json.dumps({"claims": [{"claim": "C1", "answer": "yes", "note": note}]}), ASKED, carriage=Carriage.INLINE)
+        assert p.claims[0].groups == (), note
+    assert parse(out(claim(evidence=["order O21"])), ASKED).claims[0].groups == (frozenset({"order O21"}),)   # kept, and never resolves
 
 
 def test_inline_identifiers_are_read_from_the_note_only():
@@ -78,6 +102,6 @@ def test_no_elicitation_yields_no_links():
     assert parse(VALID, ASKED, elicitation=Elicitation.NONE).claims[0].groups == ()
 
 
-@pytest.mark.parametrize("value, want", [(0, 0), (100, 100), (101, None), ("80", None), (True, None), (79.5, None)])
+@pytest.mark.parametrize("value, want", [(0, 0), (100, 100), (101, None), ("80", 80), (80.0, 80), ("high", None), (True, None), (79.5, None)])
 def test_completeness_range(value, want):
     assert parse(out(claim(completeness=value)), ASKED).claims[0].completeness == want

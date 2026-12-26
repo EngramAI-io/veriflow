@@ -34,11 +34,16 @@ class Parsed:
     claims: tuple[ParsedClaim, ...] = ()
     unmapped: tuple[str, ...] = ()
     invalid: int = 0
-    bad_refs: int = 0
+    bad_refs: int = 0                       # not usable as references, or no evidence field at all
+    tidied: int = 0                         # references recognised despite brackets, case or separators
 
 
 _BRACKETS = re.compile(r"\[([^\[\]]*)\]")
-_TOKEN = re.compile(r"[A-Za-z0-9]+")
+_PARENTHESES = re.compile(r"\(([^()]*)\)")
+_SEPARATORS = re.compile(r"[\s,;/&+\[\]()\"'`.:]+")
+_REFERENCE = re.compile(r"[a-z]{4}|c\d+|decision", re.I)
+_IDENTIFIER = re.compile(r"[bcdfghjklmnpqrstvwxz]{4}", re.I)      # no vowels, so never an English word
+_FILLER = {"and", "or", "record", "records", "id", "ids", "evidence", "finding", "findings"}
 
 
 def _answers(text: str) -> list[dict]:
@@ -56,14 +61,51 @@ def _answers(text: str) -> list[dict]:
     return found
 
 
+def _references(text: str, shape: re.Pattern = _REFERENCE) -> list[str]:
+    """The references in a piece of text that holds nothing else, in their standard spelling. Otherwise none.
+
+    Both the separate field and the running text go through here. If one were read more strictly than the
+    other, a habit of formatting would look like a difference in links.
+    """
+    parts = [p for p in _SEPARATORS.split(text) if p and p.lower() not in _FILLER]
+    if not parts or not all(shape.fullmatch(p) for p in parts):
+        return []
+    return [p.lower() if len(p) == 4 else p.upper() for p in parts]
+
+
+def _inline(note: str) -> tuple[frozenset[str], int]:
+    refs, tidied = set(), 0
+    for pattern, shape in ((_BRACKETS, _REFERENCE), (_PARENTHESES, _IDENTIFIER)):
+        for inside in pattern.findall(note):
+            found = _references(inside, shape)
+            refs |= set(found)
+            tidied += bool(found) and (pattern is _PARENTHESES or [p.strip() for p in inside.split(",")] != found)
+    return frozenset(refs), tidied
+
+
 def inline_refs(note: str) -> frozenset[str]:
-    """Identifiers in square brackets. A bracket holding anything else is ordinary text."""
-    refs = set()
-    for inside in _BRACKETS.findall(note):
-        parts = [p.strip() for p in re.split(r"[,;]", inside)]
-        if all(_TOKEN.fullmatch(p) for p in parts):
-            refs |= set(parts)
-    return frozenset(refs)
+    """Identifiers in brackets. A bracket holding anything else is ordinary text."""
+    return _inline(note)[0]
+
+
+def _listed(value) -> tuple[frozenset[str], int, int]:
+    """(references, malformed, tidied) of one evidence field. An unknown string stays as written and counts as a reference."""
+    refs, bad, tidied = set(), 0, 0
+    if isinstance(value, str):
+        value, tidied = [value], 1
+    if not isinstance(value, list):
+        return frozenset(), 1, 0
+    for x in value:
+        if isinstance(x, list):
+            inner = _listed(x)
+            refs, bad, tidied = refs | inner[0], bad + inner[1], tidied + 1 + inner[2]
+        elif isinstance(x, str) and x.strip():
+            found = _references(x) or sorted(inline_refs(x)) or [x.strip()]
+            refs |= set(found)
+            tidied += found != [x]
+        else:
+            bad += 1
+    return frozenset(refs), bad, tidied
 
 
 def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitation.FLAT,
@@ -71,7 +113,7 @@ def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitat
     answers = _answers(text)
     if len(answers) != 1:
         return Parsed("truncated" if finish == "length" else "unparseable")
-    claims, unmapped, invalid, bad_refs = [], [], 0, 0
+    claims, unmapped, invalid, bad_refs, tidied = [], [], 0, 0, 0
     names = [c.get("claim") for c in answers[0]["claims"] if isinstance(c, dict)]
     for c in answers[0]["claims"]:
         if not isinstance(c, dict) or not isinstance(c.get("claim"), str):
@@ -88,34 +130,35 @@ def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitat
         groups: list[frozenset[str]] = []
         if elicitation is not Elicitation.NONE:
             if carriage is Carriage.INLINE:
-                raw = [sorted(inline_refs(note))]
+                good, extra = _inline(note)
+                read = [(good, 0, extra)]
             elif elicitation is Elicitation.FLAT:
-                raw = [c.get("evidence", [])]
+                read = [_listed(c.get("evidence"))]                          # a missing field counts as malformed
             else:
-                raw = c.get("evidence_sets", [])
-                if not isinstance(raw, list):
-                    raw, bad_refs = [], bad_refs + 1
-            for group in raw:
-                if not isinstance(group, list):
-                    bad_refs += 1
-                    continue
-                good = frozenset(r for r in group if isinstance(r, str))
-                bad_refs += sum(not isinstance(r, str) for r in group)
+                raw = c.get("evidence_sets")
+                read = [_listed(g) if isinstance(g, list) else (frozenset(), 1, 0) for g in raw] if isinstance(
+                    raw, list) else [(frozenset(), 1, 0)]
+            for good, bad, extra in read:
+                bad_refs, tidied = bad_refs + bad, tidied + extra
                 if good and good not in groups:
                     groups.append(good)
         done = c.get("completeness")
-        done = done if isinstance(done, int) and not isinstance(done, bool) and 0 <= done <= 100 else None
+        done = int(done) if isinstance(done, str) and done.strip().isdecimal() else done
+        done = int(done) if isinstance(done, (int, float)) and not isinstance(done, bool) and (
+            0 <= done <= 100 and done == int(done)) else None
         claims.append(ParsedClaim(name, c["answer"], note, tuple(groups), done))
-    return Parsed("ok", tuple(claims), tuple(unmapped), invalid, bad_refs)
+    return Parsed("ok", tuple(claims), tuple(unmapped), invalid, bad_refs, tidied)
 
 
 # --- prompts ------------------------------------------------------------------------------------
 # The shared part comes first, so that arms of one world share a long prefix.
 
 CLAIM_WORDS = 25     # a 10-word reason and up to 10 identifiers, with a quarter to spare
+GROUPED_WORDS = 75   # listing every alternative repeats identifiers and can need far more room
 
-INTRO = ("You check requirements against records. Use only the records and policy given here. If a field of a "
-         "record appears with several dates, the latest one applies. Withdrawn or missing records cannot be assumed.")
+INTRO = ("You check requirements against records. Use only the records and policy given here. If one source lists the "
+         "same field of the same record several times, its latest date applies. Withdrawn or missing records cannot be "
+         "assumed. Each policy rule says exactly when its answer is yes. In every other case the answer is no.")
 
 EVIDENCE_WORDING = {
     (Elicitation.FLAT, 0): "In \"evidence\", list the identifier of every record your answer depends on.",

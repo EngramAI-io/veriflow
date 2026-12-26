@@ -78,8 +78,9 @@ class Backend(Protocol):
 - `BackendInfo` holds the exact checkpoint and revision, tokenizer revision, engine and version, precision and quantization. `Decoding` holds temperature, top-p, seed, output limit and output mode.
 - **Cache key**: a hash of the prompt, `BackendInfo` and `Decoding`. Any change to one of them is a cache miss, so responses are never reused across settings.
 - **Structured output** is a recorded mode (`free` or `json_schema`). Truncated and invalid outputs are kept as they are. Nothing is repaired or retried.
-- **Resuming**: every response is written to an append-only store as it arrives. A restarted campaign skips finished requests.
-- **Sharding**: work is split by world, deterministically, so a SLURM array can run shards independently and merge their stores.
+- **Resuming**: every response is written to an append-only store as it arrives. Restarting an unfinished run with the same configuration continues from it. Finished runs are never overwritten.
+- **Sharding**: work is split by world, deterministically, and stores can be merged, so a SLURM array can run shards independently. The command line does not start shards yet.
+- **Replays** are in the response store and the harm table, not in the trace store.
 - **Accounting**: input, cached input and generated tokens, wall time, GPU count and derived GPU-hours, per request and per campaign.
 
 | Backend | Status |

@@ -192,6 +192,7 @@ The rates are unknown until the pilot measures them, so no total is given here. 
 - Identifiers are random but stay fixed within a world.
 - Requests are shuffled across conditions within each batch, so position in the queue is not confounded with condition.
 - Each arm runs in a fresh context.
+- An engine failure stops the batch and is never stored as an answer. Unusable text from a model is stored and counted.
 
 ## 5.10 Analysis
 

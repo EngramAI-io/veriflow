@@ -31,7 +31,7 @@ from .policies import POLICIES, select
 from .recorder import Trace, TraceStore
 from .replay import memory
 from .rule_views import build_view
-from .schema import CLAIM_WORDS, Carriage, Elicitation
+from .schema import GROUPED_WORDS, Carriage, Elicitation
 from .scripted import ScriptedAgent
 from .worlds import DILUTIONS, SKELETONS, World, admitted_world, enumerate_events, to_json, with_probe
 
@@ -52,7 +52,7 @@ ARMS = {
     "inline, 40 words": lambda v, u, d: chain(v, u, Carriage.INLINE, FLAT, words=40, decoding=d),
     "once, wording 1": lambda v, u, d: one_call(v, u, FLAT, wording=1, decoding=d),
     "once, wording 2": lambda v, u, d: one_call(v, u, FLAT, wording=2, decoding=d),
-    "once, grouped": lambda v, u, d: one_call(v, u, Elicitation.GROUPED, decoding=d),
+    "once, grouped": lambda v, u, d: one_call(v, u, Elicitation.GROUPED, words=GROUPED_WORDS, decoding=d),
     "once, no links": lambda v, u, d: one_call(v, u, Elicitation.NONE, decoding=d),
     "no records": lambda v, u, d: one_call(v, u, Elicitation.NONE, decoding=d, records=False),
     "short chain": lambda v, u, d: chain(v, u, Carriage.STRUCTURED, FLAT, handoff=False, decoding=d),
@@ -279,8 +279,8 @@ def manifest(o: Outcome, config_text: str) -> dict:
 
 
 def write(o: Outcome, out: Path, config_text: str) -> None:
+    """The manifest comes last: a directory without one holds an unfinished run."""
     dump = lambda name, x: (out / name).write_text(json.dumps(x, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
-    dump("manifest.json", manifest(o, config_text))
     dump("results.json", o.results)
     dump("harm.json", {f"{r.model}/{r.id}": {**r.harm, "policy": {f"{p} | {s}": x for (p, s), x in r.harm["policy"].items()}}
                        for r in o.runs if r.harm})
@@ -288,7 +288,9 @@ def write(o: Outcome, out: Path, config_text: str) -> None:
     traces = TraceStore(out / "traces.db")
     for r in o.runs:
         for t in r.traces.values():
-            traces.save(t)
+            if t.unit not in traces:
+                traces.save(t)
+    dump("manifest.json", manifest(o, config_text))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -306,10 +308,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ConfigError("--out is needed")
         if c.backend != "scripted":
             raise ConfigError("live inference is not part of this phase: only scripted agents can run")
+        text, kept = a.config.read_text(), a.out / "config.toml"
         if a.out.exists() and any(a.out.iterdir()):
-            raise ConfigError(f"{a.out} is not empty: runs are never overwritten")
+            if (a.out / "manifest.json").exists() or not kept.exists() or kept.read_text() != text:
+                raise ConfigError(f"{a.out} is not empty: runs are never overwritten")
+            print("continuing an unfinished run", file=sys.stderr)
         a.out.mkdir(parents=True, exist_ok=True)
-        write(execute(c, ResponseStore(a.out / "responses.db")), a.out, a.config.read_text())
+        kept.write_text(text)
+        write(execute(c, ResponseStore(a.out / "responses.db")), a.out, text)
     except ConfigError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

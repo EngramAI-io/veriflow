@@ -48,7 +48,7 @@ def attribute(trace: Trace, stage: str, wording: int = 0, words: int = CLAIM_WOR
     response = yield request
     parsed = parse(response.text, asked, Elicitation.FLAT, Carriage.STRUCTURED, response.finish)
     trace.record(f"attribute-{stage}", request, response, parsed.status,
-                 (len(parsed.unmapped), parsed.invalid, parsed.bad_refs))
+                 (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied))
     given = {a.claim: a for a in answers}
     for c in parsed.claims:
         if c.value == given[c.name].value:
