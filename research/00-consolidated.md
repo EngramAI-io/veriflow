@@ -1956,7 +1956,7 @@ The same 40 kinds of requests on worlds 84 to 125, now with the enforced form of
 |---|---|---|
 | Usable answers, scored pass | 38 of 40, exactly the required 95% | 40 of 40 |
 | Usable answers, all three passes | 38, 39 and 40 of 40 | 40, 39 and 40 of 40 |
-| Cause of the failures | All three: endless loop in the reasoning, cut off at 16,384 tokens | The one: a claim left out |
+| Cause of the failures | All three: endless loop in the reasoning, cut off at 16,384 tokens | The one: the same claim given three times, which the rule rejects |
 | Claims from records answered correctly, scored pass | All 32. 18 of them have an outdated record that disagrees | All 34. 19 of them have one |
 | Tokens per answer, median | 7,854 | 1,176 |
 | Tokens per second | 1,736 | 638 |
