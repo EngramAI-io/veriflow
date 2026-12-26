@@ -1,0 +1,161 @@
+"""Where responses come from. Phase 1B has stored responses and scripted agents only.
+
+A local engine on DeltaAI would implement `Backend`. Nothing here starts one, and no hosted service
+is supported.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Mapping, Protocol, Sequence
+
+
+@dataclass(frozen=True)
+class Decoding:
+    temperature: float = 0.0
+    top_p: float = 1.0
+    seed: int = 0
+    max_tokens: int = 1500
+    output_mode: str = "free"        # free | json_schema. Always recorded, because it can hide format failures
+    schema: str = ""
+
+
+@dataclass(frozen=True)
+class BackendInfo:
+    """Everything needed to say exactly what produced a response."""
+    checkpoint: str
+    checkpoint_revision: str
+    tokenizer_revision: str
+    engine: str
+    engine_version: str
+    precision: str
+    quantization: str
+
+
+@dataclass(frozen=True)
+class Request:
+    prompt: str
+    decoding: Decoding
+    tags: Mapping[str, object] = field(default_factory=dict, compare=False)   # bookkeeping, never sent
+
+    def key(self, info: BackendInfo) -> str:
+        body = json.dumps([self.prompt, asdict(self.decoding), asdict(info)], sort_keys=True)
+        return hashlib.sha256(body.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Response:
+    text: str
+    finish: str                       # stop | length | error
+    prompt_tokens: int = 0
+    cached_prompt_tokens: int = 0
+    generated_tokens: int = 0
+    latency_s: float = 0.0
+
+
+class Backend(Protocol):
+    info: BackendInfo
+
+    def complete_batch(self, requests: Sequence[Request]) -> list[Response]: ...
+
+
+class CacheMiss(KeyError):
+    pass
+
+
+class ResponseStore:
+    """Append-only, content-addressed store of responses. Doubles as the checkpoint of a campaign."""
+
+    def __init__(self, path: Path | str):
+        self.db = sqlite3.connect(path)
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS responses (key TEXT PRIMARY KEY, body TEXT NOT NULL, info TEXT NOT NULL,
+                                                  decoding TEXT NOT NULL, prompt TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS no_update BEFORE UPDATE ON responses
+                BEGIN SELECT RAISE(ABORT, 'append only'); END;
+            CREATE TRIGGER IF NOT EXISTS no_delete BEFORE DELETE ON responses
+                BEGIN SELECT RAISE(ABORT, 'append only'); END;""")
+
+    def get(self, key: str) -> Response | None:
+        row = self.db.execute("SELECT body FROM responses WHERE key=?", (key,)).fetchone()
+        return Response(**json.loads(row[0])) if row else None
+
+    def put(self, request: Request, info: BackendInfo, response: Response) -> None:
+        self.db.execute("INSERT INTO responses VALUES (?,?,?,?,?)", (
+            request.key(info), json.dumps(asdict(response)), json.dumps(asdict(info)),
+            json.dumps(asdict(request.decoding)), request.prompt))
+
+    def commit(self) -> None:
+        self.db.commit()
+
+
+class CachedBackend:
+    def __init__(self, store: ResponseStore, info: BackendInfo):
+        self.store, self.info = store, info
+
+    def complete_batch(self, requests: Sequence[Request]) -> list[Response]:
+        out = []
+        for r in requests:
+            found = self.store.get(r.key(self.info))
+            if found is None:
+                raise CacheMiss(r.key(self.info))
+            out.append(found)
+        return out
+
+
+@dataclass
+class Usage:
+    requests: int = 0
+    prompt_tokens: int = 0
+    cached_prompt_tokens: int = 0
+    generated_tokens: int = 0
+    truncated: int = 0
+    wall_seconds: float = 0.0
+    gpu_seconds: float = 0.0
+
+    def add(self, r: Response) -> None:
+        self.requests += 1
+        self.prompt_tokens += r.prompt_tokens
+        self.cached_prompt_tokens += r.cached_prompt_tokens
+        self.generated_tokens += r.generated_tokens
+        self.truncated += r.finish == "length"
+
+    def add_wall(self, seconds: float, gpus: int) -> None:
+        self.wall_seconds += seconds
+        self.gpu_seconds += seconds * gpus
+
+    @property
+    def gpu_hours(self) -> float:
+        return self.gpu_seconds / 3600
+
+    @property
+    def generated_per_second(self) -> float:
+        return self.generated_tokens / self.wall_seconds if self.wall_seconds else 0.0
+
+
+def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStore, batch_size: int = 4096,
+              usage: Usage | None = None) -> list[Response]:
+    """Answer requests, skipping finished ones and saving after every sub-batch."""
+    keys = [r.key(backend.info) for r in requests]
+    todo = {k: r for k, r in zip(keys, requests) if store.get(k) is None}
+    pending = list(todo.values())
+    for i in range(0, len(pending), batch_size):
+        part = pending[i:i + batch_size]
+        answers = backend.complete_batch(part)
+        if len(answers) != len(part):
+            raise RuntimeError(f"backend returned {len(answers)} answers for {len(part)} requests")
+        for r, a in zip(part, answers):
+            store.put(r, backend.info, a)
+            if usage is not None:
+                usage.add(a)
+        store.commit()
+    return [store.get(k) for k in keys]
+
+
+def shard(unit_ids: Sequence[str], index: int, count: int) -> list[str]:
+    """Deterministic split by world, for independent array jobs."""
+    where = lambda u: int(hashlib.sha256(u.encode()).hexdigest(), 16) % count
+    return sorted(u for u in unit_ids if where(u) == index)
