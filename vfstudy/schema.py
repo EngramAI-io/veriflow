@@ -95,7 +95,7 @@ def inline_refs(note: str, known: frozenset[str] | None = None) -> frozenset[str
 
 
 def _listed(value, known: frozenset[str] | None = None, depth: int = 0) -> tuple[frozenset[str], int, int]:
-    """(references, malformed, tidied) of one evidence field. An unknown string stays as written and counts as a reference."""
+    """(references, malformed, tidied) of one evidence field. A string without any reference in it is malformed."""
     refs, bad, tidied = set(), 0, 0
     if isinstance(value, str):
         value, tidied = [value], 1
@@ -108,7 +108,10 @@ def _listed(value, known: frozenset[str] | None = None, depth: int = 0) -> tuple
         elif isinstance(x, str) and x.strip(" []()\"'`.").lower() in _NOTHING:
             tidied += bool(x.strip())
         elif isinstance(x, str):
-            found = _references(x) or sorted(inline_refs(x, known)) or [x.strip()]
+            found = _references(x) or sorted(inline_refs(x, known))
+            if not found:                     # "the policy" names no record. In running text it would not count either
+                bad += 1
+                continue
             refs |= set(found)
             tidied += found != [x]
         else:

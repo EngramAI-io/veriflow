@@ -91,7 +91,7 @@ repo/deltaai/download_models.sh
 | Qwen/Qwen3.5-9B | `c202236235762e1c871ad0ccb60c8ee5ba337b9a` | 19.3 GB | Apache-2.0 |
 
 - The documentation does not say whether a 75 GB download is acceptable on a login node. Check the site rules first. An interrupted download continues.
-- Every file is compared with the SHA-256 list in `checkpoints.json`. Missing, changed and extra files are all reported.
+- Every file is compared with the SHA-256 list in `checkpoints.json`. Missing, changed and extra files are all reported. A model that passes gets a file `<folder>.checked.json`, and the program refuses to load a model without it, or if a file has changed since.
 - No account or token is needed. Both models are open.
 
 ## 5. Check prompts without a model
@@ -131,6 +131,7 @@ Twenty requests per model, twice, in different orders. Read `runs/smoke/<job>/<m
 |---|---|---|
 | `status` | Nearly all `ok` | Read the raw answers. Do not change the parser to make them fit |
 | `reasoning tags` | 0 | Reasoning is not off. Stop |
+| `answers checked for corrupted numbers` | 20 | The engine is not checking its own output. Find out why before the pilot |
 | `truncated` | 0 | Look for repetition loops |
 | `same text in both orders` | Any value. It is a measurement | Report it. Low agreement limits claims about exact reproduction |
 | `generated_tokens`, `seconds`, `load_seconds` | The pilot fits its time limit, see below | Raise it with the project owner before the pilot |
@@ -156,9 +157,10 @@ sacct -j <job ids> --format=JobID,Elapsed,AllocTRES%60,State        # the cluste
 ```
 
 - **If a job is killed**, submit the same command again. Finished answers are kept, at most one batch of 256 is lost.
-- **If the program changed in between**, the run is refused. Start a new directory with `--reuse <old directory>`. Answers are found by their exact input and engine settings, so only matching ones are used.
+- **If the program changed in between**, the run is refused. Submit a new attempt with a name, such as `deltaai/submit.sh larger second`. It writes to `runs/pilot/larger-second` and takes over the answers of `runs/pilot/larger` that match its exact input and engine settings.
 - **If the engine fails on a request**, the job stops, and the failure is in the log table of `responses.db`. Nothing is retried in silence. Report it.
-- **The budget** is checked before each submission. A job counts with its full limit from submission until it has ended, and then with its real time. If you cancel a job that never started, add `end<TAB>JOBID<TAB>TIME` to `runs/jobs.tsv`, with the time from its start line.
+- **Two jobs for one model** wait for each other and never run at once.
+- **The budget** is checked before each submission, and again when a job starts. A job counts with its full limit from submission until it has ended, and then with its real time. If a job was cancelled or died before it started its work, add `end<TAB>JOBID<TAB>TIME` to `runs/jobs.tsv`, with the time from its start line.
 
 ## What is recorded
 

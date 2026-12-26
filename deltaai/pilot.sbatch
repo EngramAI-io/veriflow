@@ -14,8 +14,12 @@
 set -euo pipefail
 HOURS=2
 MODEL="${1:?larger or smaller}"
+ATTEMPT="${2:-}"
 source "${VERIFLOW_REPO:-$(dirname "$0")/..}/deltaai/common.sh"
 begin "$HOURS"
 cd "$REPO"
-work "$PYTHON" -m vfstudy.run --config "$CONFIG" --model "$MODEL" --weights "$MODELS" --out "$RUNS/pilot/$MODEL"
-"$PYTHON" -m vfstudy.accounting "$RUNS/pilot/$MODEL"
+OUT="$RUNS/pilot/$MODEL${ATTEMPT:+-$ATTEMPT}"
+REUSE=()
+if [ -n "$ATTEMPT" ]; then REUSE=(--reuse "$RUNS/pilot/$MODEL"); fi
+work "$PYTHON" -m vfstudy.run --config "$CONFIG" --model "$MODEL" --weights "$MODELS" --out "$OUT" "${REUSE[@]}"
+"$PYTHON" -m vfstudy.accounting "$OUT"

@@ -1,11 +1,12 @@
-# 08. Phase 1B: what was built
+# 08. Phases 1B and 1C: what was built
 
 This replaces the step-by-step plan that guided the work, which remains in the git history. Results are in `11-harness-validation.md`.
 
 ## 8.1 Constraints that hold throughout
 
-- No live inference, no paid or remote model providers, no credentials or environment variables read. A test enforces this on the source.
-- Everything stays in this repository. The only dependencies are `numpy` and `pytest`, in its own `.venv`.
+- No paid or remote model providers, and no credentials read. Only `local` may import an inference engine or read environment variables, and it refuses to start outside a SLURM job. Tests enforce this on the source.
+- No live inference has taken place. It needs separate authorization.
+- Everything stays in this repository. The only dependencies here are `numpy` and `pytest`, in its own `.venv`. The engine is installed on DeltaAI alone.
 - Ground truth is never produced by a language model.
 - Modules on the agents' side cannot import, directly or indirectly, anything that knows ground truth. A test enforces this.
 - Observed, declared and attributed links are never merged.
@@ -19,7 +20,9 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 | `rules` | Rule language, evaluation, structural checks | — |
 | `oracle` | Support sets by two methods, witness check | Yes |
 | `lexicon`, `worlds` | Vocabulary, wording, world generation, admission, change events | Yes |
-| `backend` | Backend interface, response store, cache, usage, sharding | No |
+| `backend` | Backend interface, response store with a log of sessions, batches and failures, cache, usage, sharding | No |
+| `local` | The only module that touches an engine: vLLM's offline interface, inside a SLURM job, with a pinned checkpoint | No |
+| `preflight`, `smoke`, `accounting` | File and prompt checks without a model. First contact with a model. Tokens, GPU time and service units | Through `run` only |
 | `schema` | What agents are asked to write, and strict parsing | No |
 | `recorder` | Prompt building, traces, closure of links, storage | No |
 | `pipeline` | One call, or memory writes, handoff and decision. Lockstep batching | No |
@@ -32,7 +35,9 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 | `analysis`, `run` | Hypotheses, tables, configuration, manifest, command line | Yes |
 | `scripted` | Agents with known faults | Yes, by design |
 
-`scripts/test.sh` runs the test files in parallel. `configs/` holds the scripted experiment and the proposed pilot.
+`scripts/test.sh` runs the test files in parallel. `configs/` holds the scripted experiment and the proposed pilot. `deltaai/` holds the job scripts, the checksums of the models, the deployment guide and the handoff prompt.
+
+**Collecting and analysing are separate.** The GPU job only stores answers. Scoring happens later, without a GPU, from the stored answers, so an error in the analysis never costs GPU time.
 
 ## 8.3 Differences from the original plan
 
@@ -47,7 +52,7 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 
 ## 8.4 Not built
 
-- A live backend, and anything that starts an engine or submits a job.
+- The adapters for Fallout, FEVER and RECON. Section 13 plans them.
 - B2m (model screening), B7 (leave-one-out), B8 (re-reading), and the causal probes. All need live calls.
 - The cost sub-study with long records and the naturalistic campaign.
 - Any enforcement or general agent framework.

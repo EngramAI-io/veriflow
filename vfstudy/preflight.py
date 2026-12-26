@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from .backend import Request
-from .local import LocalModel, load_tokenizer, model_folder, rendered
+from .local import LocalModel, _files, load_tokenizer, mark_checked, model_folder, rendered
 from .run import example_requests, load_config
 
 
@@ -24,8 +24,8 @@ def _sha256(path: Path) -> str:
 
 
 def check(folder: Path, expected: Mapping[str, str]) -> list[str]:
-    """Problems with the files of a checkpoint. `.cache` is where the download tool keeps its notes."""
-    here = {str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file() and ".cache" not in p.relative_to(folder).parts}
+    """Problems with the files of a checkpoint."""
+    here = set(_files(folder))
     return ([f"missing: {n}" for n in sorted(set(expected) - here)] + [f"unexpected: {n}" for n in sorted(here - set(expected))]
             + [f"wrong content: {n}" for n in sorted(here & set(expected)) if _sha256(folder / n) != expected[n]])
 
@@ -52,6 +52,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(json.dumps({"folder": str(folder), "file problems": problems}, indent=1))
     if problems:
         return 2
+    mark_checked(folder)                     # `local.load` refuses a checkpoint without this
     x = sizes(load_tokenizer(folder), model, example_requests(c))
     print(json.dumps(x, indent=1))
     return 2 if x["too_long"] else 0

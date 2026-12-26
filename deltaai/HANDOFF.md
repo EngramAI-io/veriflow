@@ -35,6 +35,8 @@ Clone it to its final place, which `deltaai/README.md` describes. Then read, in 
    - NVIDIA driver version. The engine needs 580 or newer.
    - Whether vLLM 0.35.0 and PyTorch 2.14.0 for CUDA 13.2 install on this system, and import without loading a model.
    - Whether vLLM 0.35.0 knows `Qwen3_5ForConditionalGeneration`. Look it up in the installed package.
+   - Whether the installed engine reads `VLLM_COMPUTE_NANS_IN_LOGITS` and fills `metrics` in offline use. Without it, corrupted answers would go unnoticed. Look it up in the installed package.
+   - Whether `module load` works inside a batch script, as `deltaai/common.sh` uses it.
    - Whether every engine argument in `configs/pilot.toml` and `vfstudy/local.py` exists in the installed version.
    - Whether one GH200 is billed for `--gpus-per-node=1 --cpus-per-task=16 --mem=90G`, whether elapsed or requested time is charged, and any minimum charge.
    - Whether SQLite files work reliably on the chosen file system. The tests exercise this if the temporary directory is placed there (`TMPDIR`).

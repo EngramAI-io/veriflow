@@ -55,17 +55,17 @@ def test_contradictory_duplicates_are_both_rejected():
 
 
 def test_flat_and_grouped_evidence():
-    flat = parse(out(claim(evidence=["a", "b", "a"])), ASKED).claims[0]
-    assert flat.groups == (frozenset({"a", "b"}),)
-    grouped = parse(out(claim(evidence_sets=[["a", "b"], ["c"], []])), ASKED, elicitation=Elicitation.GROUPED).claims[0]
-    assert set(grouped.groups) == {frozenset({"a", "b"}), frozenset({"c"})}
+    flat = parse(out(claim(evidence=["bbbb", "cccc", "bbbb"])), ASKED).claims[0]
+    assert flat.groups == (frozenset({"bbbb", "cccc"}),)
+    grouped = parse(out(claim(evidence_sets=[["bbbb", "cccc"], ["dddd"], []])), ASKED, elicitation=Elicitation.GROUPED).claims[0]
+    assert set(grouped.groups) == {frozenset({"bbbb", "cccc"}), frozenset({"dddd"})}
     assert parse(out(claim(evidence=[])), ASKED).claims[0].groups == ()
 
 
 def test_malformed_evidence_is_counted():
-    p = parse(out(claim(evidence=7), claim("C2", evidence=[1, "x", None])), ASKED)
-    assert p.claims[0].groups == () and p.claims[1].groups == (frozenset({"x"}),)
-    assert p.bad_refs == 3
+    p = parse(out(claim(evidence=7), claim("C2", evidence=[1, "zzzz", "x", None])), ASKED)
+    assert p.claims[0].groups == () and p.claims[1].groups == (frozenset({"zzzz"}),)
+    assert p.bad_refs == 4
     assert parse(out(claim()), ASKED).bad_refs == 1                       # the field is missing altogether
     assert parse(out(claim(evidence=["bdfg"])), ASKED, Elicitation.GROUPED).bad_refs == 1
     assert parse(out(claim(evidence=[])), ASKED).bad_refs == 0
@@ -89,7 +89,8 @@ def test_ordinary_brackets_are_not_references():
     for note in ("[the notes]", "[1]", "[yes]", "(paid in time)", "(note)"):
         p = parse(json.dumps({"claims": [{"claim": "C1", "answer": "yes", "note": note}]}), ASKED, carriage=Carriage.INLINE)
         assert p.claims[0].groups == (), note
-    assert parse(out(claim(evidence=["order O21"])), ASKED).claims[0].groups == (frozenset({"order O21"}),)   # kept, and never resolves
+    p = parse(out(claim(evidence=["order O21"])), ASKED)
+    assert p.claims[0].groups == () and p.bad_refs == 1                   # nor are they in the separate field
 
 
 def test_inline_identifiers_are_read_from_the_note_only():
@@ -135,6 +136,17 @@ def test_absurd_nesting_is_malformed_and_stops_nothing():
     deep = "[" * 900 + '"bdfg"' + "]" * 900
     p = parse('{"claims": [{"claim": "C1", "answer": "yes", "note": "", "evidence": %s}]}' % deep, ASKED)
     assert p.status == "unparseable" or p.bad_refs == 1
+
+
+def test_an_invented_identifier_counts_and_other_text_does_not_in_both_forms():
+    """Found by audit: any text in the separate field was a fabricated link, and in running text it was nothing."""
+    known = frozenset({"bdfg"})
+    field = lambda *e: parse(out(claim(evidence=list(e))), ASKED, known=known)
+    text = lambda n: parse(out(claim(note=n)), ASKED, carriage=Carriage.INLINE, known=known)
+    assert field("bdfg", "zzzz").claims[0].groups == text("[bdfg, zzzz]").claims[0].groups == (frozenset({"bdfg", "zzzz"}),)
+    for x in ("the policy", "see above", "record 12"):
+        a, b = field("bdfg", x), text(f"[bdfg] [{x}]")
+        assert a.claims[0].groups == b.claims[0].groups == (frozenset({"bdfg"}),) and a.bad_refs == 1
 
 
 def test_ordinary_words_without_vowels_are_not_identifiers():

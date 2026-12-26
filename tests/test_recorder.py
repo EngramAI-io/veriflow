@@ -160,6 +160,21 @@ def test_store_round_trip_and_append_only(tmp_path):
         store.save(t)
 
 
+def test_a_huge_product_of_alternatives_is_cut_short_before_it_is_built():
+    import time
+    ids = [f"b{x}{y}b" for x in "bcdf" for y in "bcd"]
+    view = TaskView("w", tuple(atom(x) for x in ids), VIEW.claims, "DECISION", "policy", "- f: one of yes, no")
+    t = Trace(view, "u")
+    c = call(t, "write0", view.shown(0))
+    many = [{ids[i % 12], ids[i * 5 % 12], ids[i * 7 // 3 % 12]} for i in range(60)]
+    names = ["C1", "C2", "C3", "C4", "C5", "C6"]
+    for n in names:
+        t.add_artifact(c, n, "yes", "n", many)
+    user = t.add_artifact(c, "DECISION", "yes", "n", [set(names)])
+    start = time.perf_counter()
+    assert t.groups(user.id) and time.perf_counter() - start < 5
+
+
 def test_a_flood_of_alternatives_flattens_only_the_claim_that_has_it_and_is_reported(monkeypatch):
     monkeypatch.setattr("vfstudy.recorder._MAX_GROUPS", 2)
     t = Trace(VIEW, "u")

@@ -6,12 +6,12 @@ import pytest
 
 from fake_engine import Engine, Params, Tokenizer
 from vfstudy import local, run
-from vfstudy.accounting import main as accounting, service_units
-from vfstudy.backend import ResponseStore
+from vfstudy.accounting import main as accounting, service_units, summary
+from vfstudy.backend import Decoding, Request, ResponseStore, run_batch
 from vfstudy.local import LocalBackend, NotAllocated
 from vfstudy.preflight import check, sizes
 from vfstudy.run import ConfigError, collect, example_requests, load_config, main, scripted_agent, make_worlds
-from vfstudy.smoke import compare
+from vfstudy.smoke import compare, spread
 
 REVISION = "c" * 40
 SCRIPTED = '''name = "small"
@@ -69,6 +69,10 @@ def files(tmp_path):
 
 def gather(config, tmp_path, name):
     return main(["--config", config, "--model", name, "--weights", str(tmp_path), "--out", str(tmp_path / name)])
+
+
+def gather_more(config, tmp_path, name, out, *more):
+    return main(["--config", config, "--model", name, "--weights", str(tmp_path), "--out", str(tmp_path / out), *more])
 
 
 def test_the_live_path_gives_exactly_the_results_of_the_scripted_path(tmp_path, node):
@@ -143,6 +147,45 @@ def test_answers_can_be_carried_into_a_new_run_after_a_program_change(tmp_path, 
     assert node["a"].batches == []
     note, = ResponseStore(tmp_path / "n" / "responses.db").log("reused")
     assert note["answers"] > 50 and note["from"] == str(tmp_path / "a")
+    assert gather_more(live, tmp_path, "b", "m", "--reuse", str(tmp_path / "a")) == 0             # nothing in it fits this model
+    note, = ResponseStore(tmp_path / "m" / "responses.db").log("reused")
+    assert note["answers"] == 0
+
+
+def test_mistakes_are_found_before_a_model_is_loaded(tmp_path, monkeypatch, capsys):
+    _, live = files(tmp_path)
+    monkeypatch.setattr(run, "load", lambda *a: pytest.fail("a model was loaded for nothing"))
+    (tmp_path / "empty").mkdir()
+    for old in ("missing", "empty"):
+        assert gather_more(live, tmp_path, "a", "n", "--reuse", str(tmp_path / old)) == 2
+        assert "no answers" in capsys.readouterr().err
+    assert not (tmp_path / "n").exists() and not list((tmp_path / "empty").iterdir())
+    (tmp_path / "n").mkdir()
+    (tmp_path / "n" / "config.toml").write_text("another")
+    assert gather_more(live, tmp_path, "a", "n") == 2
+
+
+def test_analysis_says_so_if_it_reads_the_answers_differently_and_never_touches_them(tmp_path, node, monkeypatch, capsys):
+    _, live = files(tmp_path)
+    for name in "ab":
+        assert gather(live, tmp_path, name) == 0
+    folders = [str(tmp_path / "a"), str(tmp_path / "b")]
+    before = [(tmp_path / x / "responses.db").read_bytes() for x in "ab"]
+    capsys.readouterr()
+    assert main(["--config", live, "--answers", *folders, "--out", str(tmp_path / "same")]) == 0
+    assert capsys.readouterr().err == ""
+    same = json.loads((tmp_path / "same" / "manifest.json").read_text())
+    assert same["read_as_when_collected"] == {"a": True, "b": True}
+    x = json.loads((tmp_path / "a" / "collected.json").read_text())
+    (tmp_path / "a" / "collected.json").write_text(json.dumps({**x, "traces_sha256": "0" * 64}))
+    assert main(["--config", live, "--answers", *folders, "--out", str(tmp_path / "other")]) == 0
+    assert "read differently" in capsys.readouterr().err
+    assert json.loads((tmp_path / "other" / "manifest.json").read_text())["read_as_when_collected"] == {"a": False, "b": True}
+    # a request that was never answered
+    monkeypatch.setattr("vfstudy.schema.INTRO", "x")
+    monkeypatch.setattr("vfstudy.pipeline.INTRO", "x")
+    assert main(["--config", live, "--answers", *folders, "--out", str(tmp_path / "miss")]) == 2
+    assert [(tmp_path / x / "responses.db").read_bytes() for x in "ab"] == before
 
 
 def test_without_an_allocation_nothing_is_created(tmp_path, monkeypatch, capsys):
@@ -177,6 +220,23 @@ def test_accounting_reports_time_tokens_and_failures(tmp_path, node, capsys):
     assert x["gpu_seconds"] == pytest.approx(12.5 + x["batch_seconds"], abs=1e-3) and x["truncated"] == 0
 
 
+def test_accounting_counts_only_the_answers_the_run_rests_on(tmp_path):
+    store = ResponseStore(tmp_path / "responses.db")
+    old, new = (LocalBackend(Engine(), Tokenizer(), Params, local.LocalModel("o/a", REVISION), v) for v in ("1", "2"))
+    ask = [Request(p, Decoding(max_tokens=9)) for p in "abc"]
+    for b, n in ((old, 3), (new, 2)):
+        store.note("session", {"info": dataclasses.asdict(b.info), "load_seconds": 1, "gpus": 1})
+        run_batch(ask[:n], b, store)
+    x = summary(tmp_path)
+    assert x["requests"] == 2 and x["answers under other settings, not used"] == 3 and x["preemptions"] == 2
+
+
+def test_an_unreadable_job_list_is_not_reported_as_over_budget(tmp_path, capsys):
+    (tmp_path / "jobs.tsv").write_text("end\t9\t100\n")
+    assert accounting(["--jobs", str(tmp_path / "jobs.tsv"), "--request", "1", "--limit", "5"]) == 2
+    assert "job 9" in capsys.readouterr().err
+
+
 def test_service_units_count_unfinished_jobs_in_full(tmp_path):
     jobs = tmp_path / "jobs.tsv"
     jobs.write_text("start\t1\t1000\t1\t2\nend\t1\t4600\nstart\t2\t5000\t2\t1.5\n")
@@ -208,11 +268,13 @@ def test_preflight_measures_the_real_prompts_and_checks_files(tmp_path):
 def test_smoke_test_compares_two_orders_and_reports_what_would_break_the_pilot(tmp_path, answers):
     c = load_config(run.tomllib.loads(LOCAL))
     requests = example_requests(c)
+    assert "attribute" in {r.tags["kind"] for r in spread(requests, 20)}
     told = {r.prompt: '{"claims": []}' for r in requests}
     model = dataclasses.replace(c.local("a"), max_model_len=20_000)
     steady = LocalBackend(Engine(told), Tokenizer(), Params, model, "0")
     x = compare(steady, requests, ResponseStore(tmp_path / "1.db"), ResponseStore(tmp_path / "2.db"), n=20)
     assert x["requests"] == 20 and x["same text in both orders"] == 20 and x["reasoning tags"] == 0
+    assert x["answers checked for corrupted numbers"] == 20
     assert x["status"] == {"ok": 20} and len({len(b[0]) for b in steady.engine.batches}) == 2
     odd = Engine({p: "<think>hm</think>" for p in told})
     x = compare(LocalBackend(odd, Tokenizer(), Params, model, "0"), requests, ResponseStore(":memory:"), ResponseStore(":memory:"), n=20)

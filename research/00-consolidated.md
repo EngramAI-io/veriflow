@@ -12,11 +12,12 @@ The measurement harness is built and tested offline (section 11). No language mo
 - 05. Evaluation methodology
 - 06. Baselines
 - 07. Minimal experimental architecture
-- 08. Phase 1B: what was built
+- 08. Phases 1B and 1C: what was built
 - 09. Threats to validity
 - 10. Open questions
-- 11. Phase 1B validation report
+- 11. Validation report, phases 1B and 1C
 - 12. Proposed preliminary pilot on DeltaAI
+- 13. External benchmark integration plan
 
 ---
 
@@ -197,7 +198,7 @@ We looked for work with all four and did not find it. We did not search exhausti
 - **Key passages only**: Hirsch, DerivAudit, MemShift, SafeActBench, Zhang. **Abstract only**: Facts Without Rules, Chen et al.
 - **Record confirmed, contents not re-read**: section 1.4. Method details for Licker and Rice and for Fan et al. come from abstracts and secondary descriptions. Read them before citing in a paper.
 - **Added after the audit**: FEVER's scoring rule, the van Dort and Heuss figure, the CaMeL table and the ATLAS-Scope probe were each checked in the source text.
-- RECON's per-task accuracy table appears inconsistent with its stated question count. This is our inference, and it should be checked against its data before we quote those figures.
+- RECON's released data were counted on 2026-12-26: the task sizes add up to 1,604 questions and to 1,414 after its filter, as stated. We earlier suspected an inconsistency in its per-task accuracy table. That table has not been rechecked, so we do not quote it.
 - Dependency-Guided Rollback Repair is cited with different first authors in different papers. The arXiv listing gives Yiqi Wang.
 - Most 2026 items are preprints. Results may change.
 
@@ -689,7 +690,7 @@ T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 
 Every handoff and deciding call restates the findings *it was given*, and the decision call also decides. A finding that was dropped is not asked for again. Otherwise an agent could guess it back, usually correctly, and the guess would look like a claim that survived and lost its links.
 
-Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one. In running text a record identifier counts wherever it stands, even in passing. If that is too generous, it favours the inline condition and so works against H3. Names of findings, such as C1, are ordinary words in a sentence and count only in square brackets.
+Identifiers are read the same way in every condition. Brackets, quotes, capitals and separators around them do not matter, whether they stand in the separate field or in the text, and each case where this helped is counted. Only the spelling is normalised: an unknown identifier is never matched to a similar one. In running text a record identifier of the same world counts wherever it stands, even in passing. Counting too generously favours the inline condition. That works against "supported" for H3, but it could also help "contradicted" or "bounded", so tidied references are counted for each condition. A word that only looks like an identifier counts as an invented one if it stands in square brackets, and as a word otherwise. Names of findings, such as C1, are ordinary words in a sentence and count only in square brackets, so the links of *decisions* are not compared between structured and inline carriage.
 
 Identifiers are random strings that differ from one another in at least two letters, and are stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
 
@@ -766,7 +767,7 @@ On a subset (60 worlds, two models): intervene on up to six atoms per decision (
 | Rules handed to the hybrid solve the task | Rule coverage is a factor: none, partial, complete. At complete coverage the hybrid is predicted to add nothing |
 | Re-reading sources is cheap here | Included as a baseline with its measured cost. It is predicted to win on short records |
 | Skeletons chosen where agents fail | Skeletons and weights fixed before the pilot. Results reported per skeleton |
-| Only synthetic text | A secondary check on an existing human-annotated multi-hop dataset (see 4.11) |
+| Only synthetic text | External benchmarks (`13`), which are mandatory for the paper, and a naturalistic campaign (4.11) |
 
 #### Rule views
 
@@ -781,6 +782,9 @@ Policies that use required-evidence rules receive one of these views. The scheme
 | Complete | The support sets themselves |
 
 The slot views do not depend on the facts of the case. If they were built from the actual support sets, they would name the one failing requirement behind a "no" and so reveal the outcome. A real checklist cannot do that. The price is that a well-supported "no", which needs one failing item only, looks incomplete against the full checklist. When removing a type leaves nothing listed, B9 never acts on that claim and H0 equals B3.
+
+- A negatively worded rule is listed like the same rule without the negation: the checklist names what the underlying requirement needs.
+- In a few of the least cluttered worlds, every evidence type shown is already needed. No wrong type can be added there, so "one wrong" equals the clean view (8 of 431 claims in the scripted experiment).
 
 "Imperfect partial rules" means the last two *Slots* views. How useful partial rules look depends on this scheme, which is ours. That limits what S8 can show.
 
@@ -801,7 +805,7 @@ The slot views do not depend on the facts of the case. If they were built from t
 
 It runs after the confirmatory design is fixed, needs its own authorization, and can change how far we generalise but not the confirmatory verdicts.
 
-**Existing question sets.** The same scoring can also be applied to a multi-hop dataset with annotated supporting passages. This covers natural text but only conjunctive support. It is optional, and the choice between MuSiQue and HotpotQA is open (`10-open-questions.md`).
+**External benchmarks.** Mandatory for the paper, and planned in `13-external-benchmark-plan.md`: Fallout and FEVER first, RECON second. They replace the earlier idea of an optional multi-hop dataset such as MuSiQue or HotpotQA.
 
 ### 4.12 Requirement coverage
 
@@ -844,10 +848,11 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 | Best-set recall | Largest declared share of any one support set | Correct artifacts |
 | Alternative recall | Share of support sets fully declared | Correct artifacts with two or more support sets |
 | Link precision | Declared atoms that lie in some support set | Declared atoms |
-| Fabrication rate | Declared identifiers never shown to the agent | Declared identifiers |
+| Fabrication rate | Declared identifiers never shown to the agent. Text that has not the form of an identifier, such as "the policy", is counted as malformed instead | Declared identifiers |
 | Edge recall | Declared share of all rule inputs | Rule inputs. Reported only to compare with prior work |
 
 - **Completely supported decision**: correct, contained, and with no fabricated identifier.
+- **Fabrication across carriage.** An invented identifier counts in the separate field and in square brackets. Without brackets, in running text, it cannot be told from a word such as "mgmt" and does not count. Fabrication, *completely supported* and the label *fabricated link* are therefore slightly lenient towards running text and are not compared between the two forms. Containment, and so H3, is not affected.
 - **Missing required evidence**: `1 − containment`, broken down by role and skeleton.
 - **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9). A claim missing from an answer that also contained an unrecognised claim name is marked, since it may have been renamed and not dropped. A claim that changed is never counted as a lost link.
 - **Matched comparisons**: every primary contrast compares the same proposition in the same world and model. Averages over different sets of claims are descriptive only.
@@ -950,7 +955,7 @@ Labels 6 and 7 come before 8 because each is a special case of it and would othe
 
 - Candidate families are Qwen, Llama, DeepSeek, Mistral and Gemma. Checkpoints are not chosen yet. `12-deltaai-pilot-proposal.md` lists candidates with their licences and hardware needs.
 - One family should appear at two sizes, because Siddiqui et al. (2410.03055) found that self-reported influence improved sharply with scale. The two sizes should share a generation and training recipe, otherwise size is confounded with version.
-- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with correct answers in a preset share of pilot worlds. Because the probe claim is always true, the model must also answer the *other* claims better than chance. The thresholds are in `12`, section 12.3, are fixed before the pilot and do not depend on containment.
+- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with correct answers in a preset share of pilot worlds. Because the probe claim is always true, the model must also answer the *other* claims better than chance, and better than a reader who sees only whether each claim is worded positively or negatively. The thresholds are in `12`, section 12.3, are fixed before the pilot and do not depend on containment.
 - Checkpoint revision, tokenizer revision, engine version, precision and decoding settings are recorded with every response.
 - Decoding is greedy in the main run. Three sampled repeats on 50 worlds measure run-to-run variation. Greedy decoding with batching is not guaranteed to be bit-identical, so reproducibility rests on the released response cache.
 - Constrained decoding, if used, can hide a model's failure to follow the format. The pilot therefore runs unconstrained. Any later use is a recorded setting applied to all arms alike.
@@ -965,7 +970,7 @@ Statistical requirements, from standard formulas (paired McNemar normal approxim
 | Same, at the strictest Holm step for four primary tests | 424 |
 | Show a pooled effect within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
 | Detect a 5-point difference, 20% discordance, α = 0.05 | 837 |
-| Bound a rate below about 1.3% when no event is seen (two-sided 95%) | 300 |
+| Bound a rate below about 1.2% when no event is seen (two-sided 95%) | 300 |
 
 A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55 and templates add no variance of their own. H3 also needs the claim to be contained at the first write in both conditions, so its usable share will be smaller. The pilot measures it. These are planning figures. The pilot replaces both assumptions. Its sizes for H1 do not include a design effect for shared templates, since 42 worlds cannot show one.
 
@@ -1260,14 +1265,15 @@ The package is named `vfstudy`, so the `veriflow` name stays free for a later sy
 
 ---
 
-## 08. Phase 1B: what was built
+## 08. Phases 1B and 1C: what was built
 
 This replaces the step-by-step plan that guided the work, which remains in the git history. Results are in `11-harness-validation.md`.
 
 ### 8.1 Constraints that hold throughout
 
-- No live inference, no paid or remote model providers, no credentials or environment variables read. A test enforces this on the source.
-- Everything stays in this repository. The only dependencies are `numpy` and `pytest`, in its own `.venv`.
+- No paid or remote model providers, and no credentials read. Only `local` may import an inference engine or read environment variables, and it refuses to start outside a SLURM job. Tests enforce this on the source.
+- No live inference has taken place. It needs separate authorization.
+- Everything stays in this repository. The only dependencies here are `numpy` and `pytest`, in its own `.venv`. The engine is installed on DeltaAI alone.
 - Ground truth is never produced by a language model.
 - Modules on the agents' side cannot import, directly or indirectly, anything that knows ground truth. A test enforces this.
 - Observed, declared and attributed links are never merged.
@@ -1281,7 +1287,9 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 | `rules` | Rule language, evaluation, structural checks | — |
 | `oracle` | Support sets by two methods, witness check | Yes |
 | `lexicon`, `worlds` | Vocabulary, wording, world generation, admission, change events | Yes |
-| `backend` | Backend interface, response store, cache, usage, sharding | No |
+| `backend` | Backend interface, response store with a log of sessions, batches and failures, cache, usage, sharding | No |
+| `local` | The only module that touches an engine: vLLM's offline interface, inside a SLURM job, with a pinned checkpoint | No |
+| `preflight`, `smoke`, `accounting` | File and prompt checks without a model. First contact with a model. Tokens, GPU time and service units | Through `run` only |
 | `schema` | What agents are asked to write, and strict parsing | No |
 | `recorder` | Prompt building, traces, closure of links, storage | No |
 | `pipeline` | One call, or memory writes, handoff and decision. Lockstep batching | No |
@@ -1294,7 +1302,9 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 | `analysis`, `run` | Hypotheses, tables, configuration, manifest, command line | Yes |
 | `scripted` | Agents with known faults | Yes, by design |
 
-`scripts/test.sh` runs the test files in parallel. `configs/` holds the scripted experiment and the proposed pilot.
+`scripts/test.sh` runs the test files in parallel. `configs/` holds the scripted experiment and the proposed pilot. `deltaai/` holds the job scripts, the checksums of the models, the deployment guide and the handoff prompt.
+
+**Collecting and analysing are separate.** The GPU job only stores answers. Scoring happens later, without a GPU, from the stored answers, so an error in the analysis never costs GPU time.
 
 ### 8.3 Differences from the original plan
 
@@ -1309,7 +1319,7 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 
 ### 8.4 Not built
 
-- A live backend, and anything that starts an engine or submits a job.
+- The adapters for Fallout, FEVER and RECON. Section 13 plans them.
 - B2m (model screening), B7 (leave-one-out), B8 (re-reading), and the causal probes. All need live calls.
 - The cost sub-study with long records and the naturalistic campaign.
 - Any enforcement or general agent framework.
@@ -1343,7 +1353,7 @@ Ordered by how much damage each could do. "Residual" is what remains after mitig
 | Batched inference is not bit-reproducible | Checkpoint, tokenizer, engine and decoding settings recorded with every response. Responses cached and released | Exact reruns may differ slightly |
 | Harm of a policy inferred from averages | Measured on the cases each policy actually gets wrong | Few cases when misses are rare |
 | The probe claim is always true, so guessing "yes" looks like knowledge | Dropped findings are never asked for again. A condition without records measures guessing. Decisions and other claims are balanced | Accuracy on the probe alone says little |
-| Wording hints at answers. Non-probe claims worded positively are true somewhat more often: this cue alone is right for about 58% of them | Answers are balanced overall. The condition without records measures what can be guessed, and a pilot rule stops the study if it is clearly above one half | A small advantage to guessing |
+| Wording hints at answers. Non-probe claims worded positively are true somewhat more often: this cue alone is right for about 58% of them | Answers are balanced overall. A model qualifies only if it beats a reader who uses this cue alone. The condition without records measures what can be guessed, and a pilot rule stops the study if it is clearly above one half | A small advantage to guessing |
 | Few look-alikes for thresholds in the least cluttered worlds | Look-alikes for every type in the more cluttered ones. Results reported by dilution | Binding errors on thresholds are hard to see at the lowest dilution |
 | Losing a link confused with changing a claim | Same proposition, same chain, same correct value. Other outcomes counted separately | Conditioning drops some worlds |
 | Training-data familiarity | Fictional entities and unusual thresholds, closed-book control | Models may know the *kind* of policy |
@@ -1399,7 +1409,7 @@ These change what gets built or spent.
 - How much do prompt paraphrases move containment? If more than the effects of interest, the design has to change.
 - What are the actual discordance rates, and so the final sample size?
 - Do agents produce claims that map to the vocabulary? If more than about one in ten do not, the schema needs work before the main run.
-- MuSiQue or HotpotQA for the external check? MuSiQue is designed so that every hop is needed. HotpotQA is better known, and more likely to have been seen in training.
+- External benchmarks: decided. See the open decisions in `13`, section 13.7.
 
 ### Methodological questions without a settled answer
 
@@ -1421,13 +1431,13 @@ These change what gets built or spent.
 
 ---
 
-## 11. Phase 1B validation report
+## 11. Validation report, phases 1B and 1C
 
-**Verdict: the measurement harness is ready to support a small pilot. The pilot itself cannot start yet**, because the live backend does not exist and running it needs separate authorization (section 11.10).
+**Verdict: the measurement harness and the backend for real models are ready to be set up on DeltaAI. The pilot itself cannot start yet.** The environment there has not been built or checked, and running a model needs separate authorization (section 11.10).
 
 No language model has been run. Everything below checks the instrument. **None of it is evidence for or against any hypothesis**, even where a table says "supported": those verdicts describe scripted agents whose faults we chose.
 
-Date: 2026-12-26. Results are for code in commit `7743d33` on branch `phase1b-harness`.
+Date: 2026-12-26, branch `phase1b-harness`. The first full validation was done on commit `7743d33`. The code has changed since, after the checks in 11.7. We repeated the experiment of 11.4 with the changed code: **every number is the same**, and four diagnostic fields were added.
 
 ### 11.1 Implemented and validated, or only planned
 
@@ -1440,15 +1450,18 @@ Date: 2026-12-26. Results are for code in commit `7743d33` on branch `phase1b-ha
 | Post-hoc attribution, replays after a change | Built, validated with scripted agents |
 | Policies B0, B1s, B1r, B1c, B2v, B3, B3s, B4, B5f, B5g, B6, B9, B10, controls B11 and B12, prototype H0 | Built, validated |
 | Metrics, statistics, verdicts, harm, pilot planning | Built, validated |
-| Backend for a local engine | **Not built.** Only the interface exists |
+| Backend for a local engine, collection apart from analysis, accounting, budget check, SLURM scripts | Built, validated with a **fake engine** and stand-ins for SLURM. Never run with a real engine or on DeltaAI |
+| External benchmarks: Fallout, FEVER, RECON | **Planned only** (`13`) |
 | B2m, B7, B8a, B8b, causal probes, cost sub-study, naturalistic campaign | **Planned only** |
 | Production hybrid system | **Not designed** |
 
 ### 11.2 Tests
 
-608 tests in 19 files, all passing (Python 3.14.4, numpy 2.5.5, pytest 9.2.0). Run them with `scripts/test.sh`.
+696 tests in 22 files, all passing (Python 3.14.4, numpy 2.5.5, pytest 9.2.0). Run them with `scripts/test.sh`.
 
-**Do the tests notice errors?** We planted 28 bugs one at a time, such as crediting links a restated claim did not carry, or skipping the condition in H3. A first round of 22 found 20 and missed two. We added tests for those two, and six more bugs for the last fixes. **All 28 are now caught.**
+**Do the tests notice errors?** We planted 28 bugs one at a time, such as crediting links a restated claim did not carry, or skipping the condition in H3. A first round of 22 found 20 and missed two. We added tests for those two, and six more bugs for the last fixes. **All 28 are caught.**
+
+For the backend, the job scripts and the latest fixes we planted 32 more, such as hiding an engine failure, skipping the check for a SLURM job, or not counting jobs that wait in the queue. 26 were caught at first. One of the other six had been run against the wrong test file. For the remaining five we added tests, and all 32 are now caught. So are the first 28, two of them after we adapted the planted bug to the changed code. After the review of the backend we planted 14 more in its fixes. 13 are caught. The last makes a rare case slower and changes no result.
 
 ### 11.3 Ground truth
 
@@ -1462,7 +1475,9 @@ Date: 2026-12-26. Results are for code in commit `7743d33` on branch `phase1b-ha
 | Blind reading, round 1 (10 cases) | 35 of 35 answers, 35 of 35 complete families of evidence sets |
 | Blind reading, round 2 (10 cases, mostly prose, both wording sets) | 32 of 32 answers, 32 of 32 families |
 
-The blind reader was a **language model (Fable) and not a person**. It saw only the text and was told to reason by reading. It checks our wording and is not part of ground truth. Wording it called ambiguous was changed afterwards: after round 1, and again after round 2, where "stays within" became "does not go above" and the instructions now say that only a record can show something is not on file. The final wording has not been read blind again.
+The blind reader was a **language model (Fable) and not a person**. It saw only the text and was told to reason by reading. It checks our wording and is not part of ground truth. Wording it called ambiguous was changed afterwards: after round 1, and again after round 2, where "stays within" became "does not go above" and the instructions now say that only a record can show something is not on file.
+
+**Round 3** covered the wording changed after round 2: 8 cases in all six prose styles. 26 of 26 answers and 26 of 26 families were right. The reader flagged two phrases in the confirmatory wording for missing records, which could be read as describing a search and not a fact. Both now say plainly that the item is not on file. Those two sentences have not been read blind again. The confirmatory wording is not used in the pilot.
 
 The audits did find one real defect in the cases: 100 of 2,520 worlds had a formula in which two references looked the same. It is fixed, and admission now refuses such worlds.
 
@@ -1490,17 +1505,37 @@ Each fault shows up in the contrast meant to detect it, and not in the others.
 ### 11.5 Baselines
 
 - **Definitions.** Tests check each policy where it should differ from its neighbours: scope, record and cell exposure; any-hit, any-survivor and grouped links; verification with fallback; attributed links; rule views.
-- **Independent recomputation.** An auditor rewrote the policies and compared them on 287,145 pairs each, with no mismatch. The same auditor recomputed 1,296 policy rates and 468 descriptive figures, also with no mismatch. The policy code has not changed since. The rule views given to B9 and H0 have: the same audit found that they revealed the outcome, and they were rewritten. The recheck read the new version and confirmed that it uses the rule alone, but did not recompute rates with it.
+- **Independent recomputation.** An auditor rewrote the policies and compared them on 287,145 pairs each, with no mismatch. The same auditor recomputed 1,296 policy rates and 468 descriptive figures, also with no mismatch. The rule views given to B9 and H0 were rewritten afterwards, because the same audit found that they revealed the outcome. The recomputation below uses the new ones.
 - **Limits that must hold, do hold.** With a perfect grouped agent, B4, B9 with complete rules and the oracle make no error. B0 misses everything. B1c misses nothing and always over-invalidates on observed records. That last result is true by construction and is a reference point, not a finding.
 - **Prototype.** It beats its parts when types go missing. It does not when an agent makes no omissions, so its test can fail.
 - **Known property.** B5g rejects sound evidence about an entity that only the policy text names. This costs under 5% needless invalidations in the test.
+
+#### B9 and the prototype, recomputed with the corrected rule views
+
+An auditor wrote both policies and the rule views again from the specification and compared 1,123,974 single decisions. **None differed**, and all 108 rates agree. Values are the share of needed invalidations missed, and the share of still-valid claims invalidated for nothing, when one record is withdrawn. They are for the end of the structured chain and average over the three agents.
+
+| What the policy knows of the rule | Clutter 0.25 | Clutter 0.5 | Clutter 0.8 |
+|---|---|---|---|
+| **B9**, slots | 0 / 0.368 | 0 / 0.340 | 0 / 0.308 |
+| B9, one slot missing | 0.261 / 0.257 | 0.257 / 0.257 | 0.271 / 0.228 |
+| B9, one wrong slot | 0 / 0.538 | 0 / 0.442 | 0 / 0.361 |
+| **H0**, nothing | 0.123 / 0.043 | 0.128 / 0.044 | 0.140 / 0.014 |
+| H0, slots | 0.007 / 0.223 | 0.002 / 0.161 | 0.006 / 0.129 |
+| H0, one slot missing | 0.033 / 0.177 | 0.029 / 0.139 | 0.034 / 0.105 |
+| H0, one wrong slot | 0.007 / 0.407 | 0.002 / 0.281 | 0.006 / 0.188 |
+
+Scripted faults produced these numbers. They show that the policies do what they should: an incomplete checklist costs misses, a wrong one costs needless work. They do not show that the prototype is useful.
+
+Two readings of the specification are ours, and the auditor followed them without judging them independently: a negatively worded rule is listed like the positive one, and "one wrong" equals the clean view where no wrong type exists (8 of 431 claims).
 
 ### 11.6 Reproducibility and isolation
 
 - Two runs of the experiment in 11.4 gave byte-identical results, harm records, worlds and manifests.
 - Each manifest records hashes of configuration, code, worlds, prompts and traces.
 - An interrupted run continues from stored answers and gives the same results and token counts. It is refused if the configuration or the program has changed.
-- Tests on the source confirm that agent-side modules cannot reach ground truth, and that nothing imports networking, starts another process or reads credentials. A configuration naming a live backend is refused.
+- Tests on the source confirm that agent-side modules cannot reach ground truth, and that nothing imports networking, starts another process or reads credentials. Only `local.py` may import an engine, after it has checked that it runs inside a SLURM job with downloads and telemetry switched off.
+- **The path for real models gives the same results as the scripted one.** With a fake engine that repeats the scripted answers, results, harm records and worlds are byte-identical, also after a job was killed and resumed.
+- For every answer the store keeps the exact text and token ids sent, the raw output with its token ids, the reason it stopped, and the model, revision, template and engine settings. An answer the engine failed on is logged and stops the run. It is never stored as an answer, repaired or retried in silence.
 - All work stayed in this repository and its `.venv`. The Lineage repositories, services and environment were not touched.
 
 ### 11.7 Independent reviews
@@ -1521,7 +1556,43 @@ The recheck found that:
 3. a model that always says yes would have qualified,
 4. planned sample sizes were slightly below the formula in the specification.
 
-The last fixes have been tested by us and have not been reviewed independently.
+These four corrections were then audited again, on commit `7743d33`:
+
+| Correction | Result of the audit |
+|---|---|
+| 1. Identifiers in both carriage forms | Partly resolved. One blocker, below |
+| 2. Token counts on resuming | Resolved. Checked at six points of interruption |
+| 3. A model that always says yes | Partly resolved. A model could still pass on wording alone |
+| 4. Planned sample sizes | Resolved. The formula was derived again |
+
+**The blocker.** An agent writing identifiers in capitals lost them in running text only. A perfect agent would have shown an H3 effect of 1.0, the largest possible, in the direction we predict. It is fixed.
+
+Also fixed after this audit:
+- ordinary words without vowels, such as "mgmt", counted as made-up records in running text,
+- a claim with too many alternatives changed how its neighbours were read, without a trace. It now affects that claim alone and is reported,
+- qualification now needs a gain over answering from the wording,
+- the stop rule did not scale with the number of worlds,
+- limits meant for the first worlds could be applied to a part of the worlds,
+- an interval could have no width when two models cancelled each other.
+
+Each has a test that failed first.
+
+**Review of the backend and of these last fixes**, on commit `5dbad94`. It read the engine's published source for version 0.35.0 and ran small reproductions. No blocker. It confirmed that the engine's arguments and output fields exist as we use them, that resuming never serves answers from other settings, and that a reference in capitals, without brackets or in a comma list is read alike in both carriage forms.
+
+| Finding | Severity | Now |
+|---|---|---|
+| The engine looks for corrupted numbers only if told to, and we did not tell it. Our test passed because the fake engine set the flag itself | Major | Switched on, required before loading, counted in the smoke test |
+| Analysis did not notice if it read stored answers differently than the collection had | Minor | Compared, reported and recorded in the manifest |
+| Wrong directories were found only after loading a model | Minor | Checked first |
+| Accounting counted stored answers the run did not use, and preemptions nowhere | Minor | Separated and added |
+| Analysis could write into the collected record | Minor | Opened read-only |
+| Two jobs could write to one directory | Minor | Jobs of one model wait for each other |
+| An unreadable job list was reported as an exceeded budget, and a job submitted by hand skipped the budget check | Minor | Named correctly. Every job checks the budget itself |
+| Weights were identified by folder name only. Library and driver versions were not recorded | Minor | A model loads only if its checked files are unchanged. Versions are recorded |
+| Any text in the separate evidence field counted as a made-up record, and not in running text. H3 was not affected | Minor | Only text with the form of an identifier counts. The remaining difference is stated in `05`, section 5.2 |
+| Combining many alternatives could take minutes | Minor | Cut short early |
+
+Each fix has a test, and the experiment of 11.4 still gives identical numbers. **These last fixes have been tested by us and not reviewed again.** The review could not check anything that needs the cluster: the job system, the driver, the installation, and whether the engine reports its figures as documented.
 
 ### 11.8 Remaining methodological limits
 
@@ -1529,7 +1600,7 @@ The last fixes have been tested by us and have not been reviewed independently.
 2. **H3 may need far more worlds than the others.** It uses only claims that were contained at the first write in both conditions. When links are often incomplete, few remain: 10 and 38 of 126 for the two faulty agents, for which planning asks for 5,388 and 3,953 worlds. If real models behave like that, H3 cannot be a primary hypothesis in its present form.
 3. **Role is partly tied to wording.** Absence is phrased differently from values, and thresholds always sit in "general terms". H1 cannot fully separate role from phrasing.
 4. **The probe claim is always true.** Accuracy on it alone says little, so qualification also uses the other claims.
-5. **Wording hints at answers.** Among the other claims, positive wording alone predicts the answer 58% of the time. The control without records measures what can be guessed.
+5. **Wording hints at answers.** Among the other claims, positive wording alone predicts the answer 58% of the time. Qualification therefore asks for a gain over that, and the control without records measures what can be guessed.
 6. **Few look-alikes for thresholds** in the least cluttered worlds (5% of them).
 7. **An identifier mentioned in passing counts as a link** in running text. This works against H3.
 8. **H1's planned size has no allowance for shared templates**, because 42 worlds cannot show one.
@@ -1553,17 +1624,19 @@ The last fixes have been tested by us and have not been reviewed independently.
 |---|---|
 | Measurement harness | **Ready** for a pilot used only for planning |
 | Pilot design | Proposed in `12`. Its rules are fixed before any output is seen |
-| Local backend, environment, pinned checkpoints | **Not started.** Listed in `12`, section 12.6 |
-| Live inference | **Not authorized** |
+| Backend, job scripts, pinned models with checksums | **Built**, tested without a real engine |
+| Environment on DeltaAI, downloads, token counts, driver | **Not started.** A separate session there does it, following `deltaai/HANDOFF.md` |
+| Smoke test and pilot | **Not authorized** |
+| External benchmarks | Planned in `13`. Three decisions are open |
 | Confirmatory study | **Not ready.** It needs pilot results, a decision on H3, and evidence lists written by two people for 60 worlds |
 
-The proposal: 42 worlds, two sizes of one open-weight family, at most 2,226 requests, and a cap of 5 DeltaAI service units.
+The pilot as proposed: 42 worlds, two sizes of one open-weight family, at most 2,226 requests, and a cap of 5 DeltaAI service units.
 
 ---
 
 ## 12. Proposed preliminary pilot on DeltaAI
 
-**Status: a proposal. Nothing has been installed, submitted or run.** It needs its own authorization. The configuration is `configs/pilot.toml`. It can be counted offline and cannot be run, because there is no live backend yet.
+**Status: prepared, not run.** No model has been loaded and no job submitted. Running it needs its own authorization. The configuration is `configs/pilot.toml`.
 
 ### 12.1 Purpose
 
@@ -1606,65 +1679,209 @@ Counted offline with `--dry-run`:
 | Total prompt text, example | 3.2 million characters |
 | Longest prompt | 7,141 characters |
 
-Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions. Token counts are unknown, because no tokenizer is installed. Measuring them is one purpose of the pilot.
+Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions. Token counts are unknown until the tokenizer check on DeltaAI (`vfstudy.preflight`).
 
 ### 12.3 Rules fixed in advance
 
-- **A model qualifies** if at least 95% of its calls give usable output, at least 80% of its probe claims are correct in the one-call condition, and the 95% interval for its *other* claims there lies wholly above one half. The 80% is the usable share assumed in the sample-size plan. The third condition is needed because the probe is always true, so a model that says yes to everything would pass the second. None depends on containment.
-- **Stop and redesign** if, for both models, at least 38 of 42 probe claims at the end of the structured chain are correct and at most one correct claim is not contained.
+- **A model qualifies** if at least 95% of its calls give usable output, at least 80% of its probe claims are correct in the one-call condition, and its *other* claims there are answered clearly better than one half and clearly better than by wording alone (both 95% intervals). The 80% is the usable share assumed in the sample-size plan. The third condition is needed because the probe is always true, so a model that says yes to everything would pass the second. None depends on containment.
+- **Stop and redesign** if, for both models, at least 38 of 42 probe claims at the end of the structured chain are correct and at most one correct claim is not contained. (For another number of worlds: 90%, and one in 42.)
 - **Cases are guessable** if, without any records, the 95% interval for correct answers to claims other than the probe lies wholly above one half. Then the cases need changing first.
 - **Length budget**: keep 25 words unless more than 5% of entries exceed it or answers are cut off. Containment is reported at both budgets and does not decide the choice.
 - **Wording**: keep the main wording unless it fails to parse. If paraphrases move containment by more than 10 points, the design needs rethinking before any confirmatory run.
 - Everything above is settled before any output is read. Changes after that are listed as changes.
 
-### 12.4 Candidate models
+### 12.4 Models
 
-Not decided. Facts were read from model cards on 2026-12-26 and need checking again before use, along with each exact revision.
+**Selected: Qwen/Qwen3.5-27B and Qwen/Qwen3.5-9B**, pinned in `configs/pilot.toml`. Facts were read from the repositories on 2026-12-26.
 
-| Candidate | Weights | Licence | GPUs | Why |
-|---|---|---|---|---|
-| Qwen/Qwen3.5-27B and Qwen/Qwen3.5-9B | 55.6 GB, 19.3 GB | Apache-2.0 | 1 each | **Proposed pair.** Same generation, both fit one GPU, reasoning can be switched off |
-| google/gemma-4-31B-it and google/gemma-4-12B-it | 62.5 GB (31B) | Apache-2.0 (31B) | 1 each | Alternative pair. May emit an empty reasoning block, which must be recorded and stripped by a stated rule |
-| mistralai/Ministral-3-14B-Instruct-2512 | 15.7 GB | Apache-2.0 | 1 | Third family for the confirmatory run |
-| meta-llama/Llama-3.3-70B-Instruct | 141 GB | Gated | 2 | Larger model. Needs licence acceptance by a person |
-| deepseek-ai/DeepSeek-V4-Flash | 159.6 GB | MIT | 2 | Only current DeepSeek model that fits a node |
+| | 27B | 9B |
+|---|---|---|
+| Revision | `81a287ca484a5e71148f5beb7f367bb5286d70f9` | `c202236235762e1c871ad0ccb60c8ee5ba337b9a` |
+| Licence | Apache-2.0, open access | Apache-2.0, open access |
+| Architecture | `Qwen3_5ForConditionalGeneration` | Same |
+| Weights, bfloat16 | 55.6 GB | 19.3 GB |
+| Own generation defaults | Sampling at 0.6, two stop tokens | None |
 
-Weights near 60 GB leave roughly 30 GB of a 96 GB GPU for cached context, which should be ample for prompts of this length. The pilot confirms it.
+- **Why this pair.** Same generation, architecture and chat template, and each fits one GPU with room to spare. Newer 27B versions exist (3.6, 3.8), but without a public 9B counterpart, so size would be confounded with version. The authors of Fallout also report the 27B, which gives a point of comparison (`13`).
+- **Not a plain transformer.** Three of four layers are recurrent (Gated DeltaNet). An open report describes such a model giving a different next token when a prefix is recomputed instead of continued (vLLM issue 62851, another version). Prefix caching for these models is called experimental in vLLM's own recipe. We switch it off.
+- **Multimodal.** Used as text only.
+- **Reasoning is on by default.** The template writes an empty reasoning block when it is off. The backend refuses any prompt that does not end that way. The tags are ordinary text to the tokenizer, so any that appear in an answer stay visible and are counted.
+- **Greedy decoding departs from the model cards**, which recommend sampling. The study needs it for paired comparisons. The paper must say so, and the pilot watches for repetition.
+- **Fallback pair**: Qwen/Qwen3-32B and Qwen/Qwen3-8B, a plain transformer design, 65.5 GB and 16.4 GB. The Gemma 4 pair considered earlier turns out to have two different architectures and is dropped. Mistral, Llama and DeepSeek models remain candidates for the confirmatory study.
 
 ### 12.5 Resources
 
-DeltaAI nodes have four GH200 modules, each an H100 GPU with 96 GB and a 72-core ARM processor. One service unit is one module for one hour. (User guide, read 2026-12-26.)
+A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core ARM processor. One service unit is one module for one hour in partition `ghx4`. The interactive partition costs double.
 
-- **Request**: one module per model, one job each, on partition `ghx4`.
-- **Ceiling**: 2 hours per job, so at most **4 service units** for the two main jobs. One more hour for a smoke test of 20 requests brings the ceiling to **5**. This is a cap on what may be spent and not an estimate of what is needed.
-- **Estimate afterwards**:
+| Job | Modules | Limit | Service units at most |
+|---|---|---|---|
+| Smoke test, both models | 1 | 1 h | 1 |
+| Pilot, 27B | 1 | 2 h | 2 |
+| Pilot, 9B | 1 | 2 h | 2 |
+| **Total** | | | **5** |
 
-`GPU-hours = GPUs × (uncached input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
+**Is the limit realistic? Probably, but not shown.** At most 1,113 requests per model are sent.
+- If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time.
+- Answers should be much shorter than that, since entries are limited to 25 words, and up to 256 requests run together. Both work in our favour.
+- Against us: chains wait for their slowest step, and speed on this machine is unknown.
 
-The rates are unknown until measured. Every response is stored as it arrives, so a job that hits its limit resumes without repeating work.
+There is **no reserve**. A job counts with its full limit until it ends, and then with its real time. A repeated job therefore fits only if earlier jobs ended early enough. `submit.sh` and the job itself both check this. The smoke test measures speed before the larger jobs start. We do not ask for more now.
 
-### 12.6 What must be built and settled first
+`GPU-hours = GPUs × (input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
 
-1. **A local backend** implementing `Backend.complete_batch` around an offline engine, tested against the same contract tests as the scripted one. No server, no open port.
-2. **An environment** that works on ARM with the installed CUDA version. Current vLLM builds may expect a newer CUDA than the PyTorch module provides, so a container is the likelier route. Two reported GH200 issues (vLLM #49158, #37096) need reading.
-3. **Pinned versions**: checkpoint revision, tokenizer revision, engine version, precision. The harness already records them with each response.
-4. **Model files downloaded in advance** to project storage. Network access from compute nodes was not verified, and the run should not need it.
-5. **Reasoning output off**, checked on the raw text and not only on the setting. The parser rejects text with two answers in it, so a draft inside a reasoning block must be removed by a stated rule before parsing, and the raw text kept.
-6. **Chat formatting** applied by the model's own template, with the formatted text stored.
-7. **Batch effects**: a repeat of 20 requests in another order shows how often greedy answers differ.
+### 12.6 State of the preparation
 
-#### Job outline, not submitted
+| Item | State |
+|---|---|
+| Local backend, offline, no server and no open port | Built. Tested with a fake engine: it gives byte-identical results to the scripted path |
+| Exact inputs, raw outputs, token ids, engine and settings stored with every answer | Built, tested |
+| Resuming after a kill, budget check, accounting | Built, tested |
+| SLURM scripts and environment setup | Built, tested with stand-ins. **Never run on DeltaAI** |
+| Checkpoints pinned, with a SHA-256 for every file | Done. Not downloaded |
+| Token counts of the real prompts | Unknown until the tokenizer is on DeltaAI |
+| NVIDIA driver version, 580 or newer needed | **Unknown.** Not documented by the site |
+| Effect of batching on greedy answers | Measured by the smoke test |
 
-```bash
-#SBATCH --partition=ghx4 --nodes=1 --gpus-per-node=1 --cpus-per-task=16 --mem=100G --time=02:00:00
-# container and module names to be settled in step 2
-python -m vfstudy.run --config configs/pilot.toml --model larger --out "$PROJECT/pilot/larger"
-```
+The guide is `deltaai/README.md`, and `deltaai/HANDOFF.md` is the prompt for the session that runs there.
 
-`--model` does not exist yet. It comes with the backend, so that the two jobs are independent.
+**Reasoning text.** An earlier version of this section planned to remove drafts inside a reasoning block by a stated rule. We now remove nothing. If tags appear, the setting has failed and the smoke test says so.
 
 ### 12.7 What it cannot show
 
 - With 42 worlds, a rate near 0.8 has a 95% interval of about ±12 points per model. That is enough for planning and not for claims.
 - Two models of one family say little about others.
 - Its worlds and wordings may be used to improve the design. That is why confirmatory worlds are separate.
+
+---
+
+## 13. External benchmark integration plan
+
+**Status: a plan. Nothing here is implemented or run.** The strategy is fixed: the custom benchmark for controlled experiments, Fallout and FEVER as primary external benchmarks, RECON as secondary. External evaluation is mandatory for the paper.
+
+Facts were read from primary sources on 2026-12-26. Licences, the FEVER scorer and the FEVER counts below were checked twice. **[U]** marks what we could not verify.
+
+### 13.1 What each benchmark can show
+
+| | Fallout | FEVER | RECON |
+|---|---|---|---|
+| Source | Wang et al., arXiv:2610.25123v2 (the Tether paper). Preprint | Thorne et al., NAACL 2018, doi:10.18653/v1/N18-1074 | Arya et al., arXiv:2607.16716v2. Preprint |
+| Data | `github.com/xiaoqi-7/tether-fallout`, commit `5997c73` | `fever.ai/dataset/fever.html` | `anonymous.4open.science/r/RECON-Bench` only |
+| Licence | **None stated** | Annotations: Wikipedia terms or CC BY-SA 3.0. Scorer: Apache-2.0 | MIT, in the same repository as the data |
+| Size | 100 worlds, 1,120 requests, 4,493 candidates | 185,445 claims. Labelled dev set: 19,998 | 24 long cases, 1,604 questions, 1,414 after its filter |
+| Evidence truth | Exact dependency graph, complete by construction | Human-annotated evidence sets, **known to be incomplete** | One generated proof trace per question |
+| Sufficiency of declared links | Yes | Yes, as a lower bound | Adapted only |
+| Alternative evidence sets | No, all support is conjunctive | Yes, 18.5% of verifiable dev claims | No |
+| Joint evidence | Yes | 9.0% of verifiable dev claims need two or more sentences in every set | Yes |
+| Revocation | **Yes, its core** | No | Only as question answering |
+| Links across memory writes | Yes, the Split dataset | No | No |
+| Handoffs between agents, evidence roles | No | No | No |
+| Needs a proprietary model | No | No | Yes, two judges for free-form answers |
+
+**Consequence.** Fallout tests revocation and memory, FEVER tests declared evidence on natural text with alternatives. **No external benchmark tests evidence roles (H1) or agent handoffs.** Those claims will rest on the custom benchmark, and the paper must say so.
+
+### 13.2 Fallout
+
+**Official evaluation, to be run unchanged.** Released datasets, prompts, tools and conditions; `scripts/evaluate.py` with their Qwen3.5-27B configuration pointed at a local engine; methods `none`, `flat` and `graph`; condition `reuse`; scored by `scripts/lineage_analysis.py`. Metrics: unsafe publications by distance from the failure, missed publications, checks per candidate, with their cluster bootstrap over worlds.
+
+- The authors report Qwen3.5-27B, one of our pilot candidates: on Fallout-Mixed, 0.405 of candidates unsafe with flat memory and 0.069 with Tether. That gives a target to replicate.
+- We call it an **independent replication**. How they served the model is not stated in what we read, so exact agreement is not expected.
+
+**Veriflow on the official protocol.** Our policies enter as new memory methods. Dataset, prompts, tools and scoring stay untouched, so this counts as a new system on the official benchmark.
+
+**Adapted, and labelled so.**
+- Containment of declared links against the gold graph, beside the paper's own edge recall and precision.
+- Miss and over-invalidation rates of our policies on the frozen links.
+- Any subset of worlds, or any changed prompt, tool or step limit.
+
+**Obstacles.**
+1. *No licence.* Internal research use is one thing, redistribution another. Until the authors reply, no Fallout data or code enters our repository or releases: only a script that fetches the pinned commit, and our aggregate results. Whether internal use without a licence is acceptable is the project owner's decision.
+2. *It needs a tool-calling, JSON-schema endpoint.* Our backend is offline and has none. The adapter would run the engine's server bound to the loopback address inside one job. That is a new component with its own isolation review.
+3. *It needs a small embedding model* (`BAAI/bge-small-en-v1.5`), downloaded in advance.
+4. Its README says raw response caches are not included and its paper says they are.
+
+### 13.3 FEVER
+
+**Official evaluation.** For every claim of a complete official split, retrieve from the June 2017 Wikipedia dump, output a label and up to five sentences, and score with the unmodified `fever-scorer`:
+
+| Metric | Definition |
+|---|---|
+| Label accuracy | Share of claims with the right label |
+| FEVER score | Right label and, unless the label is NOT ENOUGH INFO, at least one complete annotated evidence set among the first five sentences |
+| Evidence precision, recall, F1 | Over verifiable claims, independent of the label, first five sentences only |
+
+The labelled dev set gives a dev result. The blind test needs the CodaLab competition, whose scoring we could not confirm still works **[U]**.
+
+**Adapted evaluation.** Gold pages with distractor pages in the prompt, and no retrieval. The model gives a label and lists its evidence through our elicitation wording.
+- *Why:* it isolates declaration from retrieval, which is our question. Retrieval misses would otherwise dominate.
+- *Measures:* containment (the same rule as FEVER evidence recall, without the five-sentence cut), alternative recall on claims with several sets, structured against inline declaration.
+- *Name:* "FEVER, gold pages in context". Never "FEVER score".
+
+**What must not be concluded.**
+- Annotators found 72.36% of the evidence that expert annotators found, with 95.42% precision, by the paper's own check. A declared set that matches no annotated set is therefore *not shown to be insufficient*. Containment is a **lower bound**, and precision is biased downward.
+- For the same reason we will not simulate withdrawals by deleting sentences: other evidence may still support the claim.
+
+**Controls.** A claim-only run of each model. Claim-only classifiers reach 61.7% on this data against a 33.3% majority baseline (Schuster et al., doi:10.18653/v1/D19-1341), and the text has been public since 2018, so both shortcuts and memorisation are likely.
+
+**Licence.** Redistribution of derived data is allowed with attribution under the same share-alike terms. Any released FEVER subset carries CC BY-SA 3.0, apart from our code.
+
+### 13.4 RECON
+
+**The official overall score cannot be produced under our rules.** Free-form answers are judged by `gpt-4o-2024-08-06` and `gemini-2.5-flash`.
+
+**Adapted.** The 1,175 filtered questions with other answer formats, scored with RECON's own rules for those formats and described as "official scoring rules, non-free-form subset". Cascade questions, which ask what collapses after a retraction, are the relevant part: 198 after its filter.
+
+**Why it stays secondary.**
+- Contexts of 50,000–100,000 tokens. This dominates the compute of any external run.
+- 24 independent cases, with a design effect of 5.1 by the paper's own estimate.
+- Likely floor effects: the best ordinary system reaches 22.4% strict accuracy.
+- Agents answer questions and declare no links.
+- The only copy is on an anonymous mirror that may disappear.
+
+It runs only if Fallout and FEVER are done and the measured throughput makes it affordable.
+
+### 13.5 How it connects to the harness
+
+External adapters get their own package, `external/`, outside `vfstudy/`:
+
+```
+external/<benchmark>/
+  fetch     pinned URL, commit and checksums. Data goes to project storage, never into git
+  official  runs the benchmark's own code and scorer, unmodified, in its own environment
+  adapt     turns items into prompts through the same Backend interface, with the same response store
+  report    two separate tables: "official protocol" and "adapted"
+```
+
+Rules:
+- Official scorers run as released, and their version is recorded. A patch, if one is unavoidable, is published and disclosed.
+- Ground truth is never edited. Suspected errors are listed, not corrected.
+- Official and adapted figures never share a table or a name.
+- Veriflow metrics on external data reuse our definitions (`02`, `05`) with the benchmark's truth as support sets. Role metrics are not computed, because no role labels exist.
+- External code is untrusted. It is read before it is run, and gets its own environment without access to our results.
+
+### 13.6 Order of work
+
+Each step needs the previous one, and steps 3 to 5 need authorization.
+
+| Step | Work | Needs |
+|---|---|---|
+| 1 | Ask the Fallout authors about licence and serving setup | Project owner, since it means contacting people |
+| 2 | Pilot results: throughput, and whether the models follow the format | Pilot |
+| 3 | FEVER adapted. Smallest adapter: same backend, small prompts, no server | Data on DeltaAI |
+| 4 | Fallout replication, then Veriflow policies on it | Licence decision, loopback server, tool calling |
+| 5 | FEVER official pipeline, if wanted | 1.7 GB corpus and a retrieval stack |
+| 6 | RECON subset | Remaining allocation |
+
+Sample sizes are not set here. They follow from pilot throughput and from the size of effects worth detecting on each benchmark.
+
+### 13.7 Decisions for the project owner
+
+1. **Fallout licence.** May we run it internally while waiting for an answer, without redistributing anything?
+2. **FEVER.** Is the adapted study enough, or is an official score required? We recommend the adapted study first. An official score mostly measures retrieval, but reviewers may ask for one.
+3. **RECON.** Is a clearly labelled subset acceptable?
+
+### 13.8 Open facts
+
+- Which FEVER file, if any, contains the 308 evidence sets added after the shared task **[U]**.
+- Whether the CodaLab blind test still scores submissions **[U]**.
+- Whether RECON entry identifiers can be recovered from its text. They were not visible in the part of one case that was read **[U]**.
+- FEVEROUS (tables and text) is a possible extension and not part of the plan.

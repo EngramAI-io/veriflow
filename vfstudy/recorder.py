@@ -237,7 +237,12 @@ class Trace:
                         for group in wanted[a]:
                             families = [[frozenset({x})] if how == "atom" else value(x, current)
                                         for how, x in filter(None, group) if how != "nothing"]
-                            found |= {frozenset().union(*pick) for pick in product(*families)}
+                            built = {frozenset()}
+                            for family in families:                # step by step, so that a flood is noticed early
+                                built = {x | y for x, y in product(built, family)}
+                                if len(built) > _MAX_GROUPS:
+                                    raise _TooMany(a)
+                            found |= built
                             if len(found) > _MAX_GROUPS:
                                 raise _TooMany(a)
                     after[a] = frozenset(found)

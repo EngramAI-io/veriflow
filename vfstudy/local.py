@@ -13,12 +13,14 @@ import platform
 import re
 import time
 from dataclasses import dataclass, field
+from importlib import metadata
 from pathlib import Path
 from typing import Mapping, Sequence
 
 from .backend import BackendInfo, Request, Response
 
-OFFLINE = ("HF_HUB_OFFLINE", "VLLM_NO_USAGE_STATS")        # must be "1": no downloads, no telemetry
+# These must be "1": no downloads, no telemetry, and the engine looks for corrupted numbers. By default it does not.
+REQUIRED = ("HF_HUB_OFFLINE", "VLLM_NO_USAGE_STATS", "VLLM_COMPUTE_NANS_IN_LOGITS")
 MODES = ("VLLM_ENABLE_V1_MULTIPROCESSING", "VLLM_BATCH_INVARIANT")     # change how requests are scheduled, so they are recorded
 
 
@@ -58,9 +60,42 @@ def require_allocation(env: Mapping[str, str], host: str) -> None:
     """A shell opened by `salloc` on a login node has a job number too, so the node's own name must match."""
     if not env.get("SLURM_JOB_ID") or env.get("SLURMD_NODENAME", "").split(".")[0] != host.split(".")[0]:
         raise NotAllocated("inference runs only on a compute node of a SLURM allocation")
-    for name in OFFLINE:
+    for name in REQUIRED:
         if env.get(name) != "1":
             raise NotAllocated(f"{name}=1 must be set")
+
+
+def _files(folder: Path) -> dict:
+    """Size and time of every file. `.cache` is where the download tool keeps its notes."""
+    found = [p for p in folder.rglob("*") if p.is_file() and ".cache" not in p.relative_to(folder).parts]
+    return {str(p.relative_to(folder)): [p.stat().st_size, p.stat().st_mtime_ns] for p in found}
+
+
+def _mark(folder: Path) -> Path:
+    return folder.with_name(folder.name + ".checked.json")
+
+
+def mark_checked(folder: Path) -> None:
+    """Called by `preflight` once every file matches the list of checksums."""
+    _mark(folder).write_text(json.dumps(_files(folder), sort_keys=True))
+
+
+def require_checked(folder: Path) -> None:
+    """The name of a folder proves nothing about its content, and reading 56 GB again would waste GPU time."""
+    if not _mark(folder).exists():
+        raise FileNotFoundError(f"{folder} was never checked: run vfstudy.preflight first")
+    if json.loads(_mark(folder).read_text()) != _files(folder):
+        raise FileNotFoundError(f"files in {folder} have changed since they were checked: run vfstudy.preflight again")
+
+
+def _packages() -> dict:
+    out = {}
+    for name in ("torch", "transformers"):
+        try:
+            out[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            out[name] = "unknown"
+    return out
 
 
 def _environment(given: Mapping[str, str] | None) -> Mapping[str, str]:
@@ -69,8 +104,8 @@ def _environment(given: Mapping[str, str] | None) -> Mapping[str, str]:
 
 def session(env: Mapping[str, str] | None = None) -> dict:
     """Where this process runs. Only these names are read."""
-    env = _environment(env)
-    return {k: env[k] for k in ("SLURM_JOB_ID", "SLURMD_NODENAME", "SLURM_JOB_PARTITION", "SLURM_JOB_NUM_NODES") if k in env}
+    env, driver = _environment(env), Path("/proc/driver/nvidia/version")
+    return {"driver": driver.read_text().splitlines()[0] if driver.exists() else "unknown"} | {k: env[k] for k in ("SLURM_JOB_ID", "SLURMD_NODENAME", "SLURM_JOB_PARTITION", "SLURM_JOB_NUM_NODES") if k in env}
 
 
 def load_tokenizer(folder: Path):
@@ -89,14 +124,15 @@ def rendered(tokenizer, model: LocalModel, prompt: str) -> tuple[str, list[int]]
 
 class LocalBackend:
     def __init__(self, engine, tokenizer, sampling_params, model: LocalModel, engine_version: str, load_seconds: float = 0.0,
-                 modes: Mapping[str, str] = {}):
+                 modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}):
         self.engine, self.tokenizer, self.sampling_params, self.model = engine, tokenizer, sampling_params, model
         self.gpus, self.load_seconds = model.gpus, load_seconds
         template = json.dumps([tokenizer.chat_template, dict(model.template)], sort_keys=True)
         self.info = BackendInfo(
             model.checkpoint, model.revision, model.revision, "vllm", engine_version, model.dtype, "none",
             template=hashlib.sha256(template.encode()).hexdigest(), settings=json.dumps(
-                {**model.engine_args(), "stop_token_ids": model.stop_token_ids, "modes": dict(modes)}, sort_keys=True))
+                {**model.engine_args(), "stop_token_ids": model.stop_token_ids, "modes": dict(modes),
+                 "packages": dict(packages)}, sort_keys=True))
 
     def complete_batch(self, requests: Sequence[Request]) -> list[Response]:
         inputs, params = [], []
@@ -125,7 +161,7 @@ class LocalBackend:
             prompt_tokens=len(sent_ids), cached_prompt_tokens=output.num_cached_tokens or 0, generated_tokens=len(ids),
             detail={"sent": sent, "sent_ids": sent_ids, "raw": self.tokenizer.decode(ids, skip_special_tokens=False),
                     "ids": ids, "finish_reason": o.finish_reason, "stop_reason": o.stop_reason,
-                    "preemptions": m.num_preemptions if m else None})
+                    "preemptions": m.num_preemptions if m else None, "corruption_checked": m is not None})
 
 
 def load(model: LocalModel, root: Path | str, env: Mapping[str, str] | None = None, host: str | None = None) -> LocalBackend:
@@ -134,9 +170,10 @@ def load(model: LocalModel, root: Path | str, env: Mapping[str, str] | None = No
     folder = model_folder(root, model)
     if not (folder / "config.json").exists():
         raise FileNotFoundError(f"no checkpoint in {folder}")
+    require_checked(folder)
     start = time.monotonic()
     import vllm
     tokenizer = load_tokenizer(folder)
     engine = vllm.LLM(model=str(folder), **model.engine_args())
     return LocalBackend(engine, tokenizer, vllm.SamplingParams, model, vllm.__version__, time.monotonic() - start,
-                        {k: env[k] for k in MODES if k in env})
+                        {k: env[k] for k in MODES if k in env}, _packages())

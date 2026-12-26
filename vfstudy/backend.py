@@ -75,8 +75,10 @@ class ResponseStore:
     A log beside the answers holds what happened: engine sessions, timed batches and failures.
     """
 
-    def __init__(self, path: Path | str):
-        self.db = sqlite3.connect(path)
+    def __init__(self, path: Path | str, read_only: bool = False):
+        self.db = sqlite3.connect(f"{Path(path).absolute().as_uri()}?mode=ro", uri=True) if read_only else sqlite3.connect(path)
+        if read_only:
+            return
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS responses (key TEXT PRIMARY KEY, body TEXT NOT NULL, info TEXT NOT NULL,
                                                   decoding TEXT NOT NULL, prompt TEXT NOT NULL);
@@ -114,11 +116,13 @@ class ResponseStore:
         rows = self.db.execute("SELECT key, body FROM responses WHERE info=? ORDER BY key", (json.dumps(asdict(info)),))
         return [(k, Response(**json.loads(b))) for k, b in rows]
 
-    def merge(self, other: "ResponseStore") -> int:
-        """Take over answers from another shard's store. A key answered twice keeps the first answer."""
+    def merge(self, other: "ResponseStore", info: BackendInfo | None = None) -> int:
+        """Take over answers from another store, or only those `info` produced. A key answered twice keeps the first answer."""
+        wanted = json.dumps(asdict(info)) if info else None
         before = self.db.total_changes
         for row in other.db.execute("SELECT key, body, info, decoding, prompt FROM responses ORDER BY key"):
-            self.db.execute("INSERT OR IGNORE INTO responses VALUES (?,?,?,?,?)", row)
+            if wanted in (None, row[2]):
+                self.db.execute("INSERT OR IGNORE INTO responses VALUES (?,?,?,?,?)", row)
         self.db.commit()
         return self.db.total_changes - before
 
@@ -200,6 +204,8 @@ def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStor
             answers = backend.complete_batch([r for _, r in part])
             if len(answers) != len(part):
                 raise RuntimeError(f"backend returned {len(answers)} answers for {len(part)} requests")
+        except CacheMiss:                     # a question about stored answers, not a failure of an engine
+            raise
         except Exception as e:
             store.note("failure", {"error": f"{type(e).__name__}: {e}", "requests": len(part), "seconds": clock() - start, "gpus": gpus})
             raise

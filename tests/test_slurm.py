@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from vfstudy.accounting import service_units
+
 HERE = Path(__file__).parent.parent
 SCRIPTS = HERE / "deltaai"
 SHELL = sorted([*SCRIPTS.glob("*.sh"), *SCRIPTS.glob("*.sbatch")])
@@ -29,7 +31,7 @@ def site(tmp_path):
     tool(bin_ / "nvidia-smi", f'echo "nvidia-smi $*" >> {calls}\n')
     tool(bin_ / "sbatch", f'[ -z "$REFUSE" ] || exit 1\necho "sbatch $*" >> {calls}\necho "$((100 + $(grep -c ^sbatch {calls})));cluster"\n')
     tool(root / "env" / "bin" / "python", f'''case "$*" in *"vfstudy.accounting --jobs"*) exec {sys.executable} "$@";; esac
-echo "python $* | $HF_HUB_OFFLINE $VLLM_NO_USAGE_STATS $DO_NOT_TRACK $VLLM_ENABLE_V1_MULTIPROCESSING" >> {calls}
+echo "python $* | $HF_HUB_OFFLINE $VLLM_NO_USAGE_STATS $DO_NOT_TRACK $VLLM_ENABLE_V1_MULTIPROCESSING $VLLM_COMPUTE_NANS_IN_LOGITS" >> {calls}
 if [ -n "$HANG" ]; then exec sleep 30; fi
 exit ${{FAKE_EXIT:-0}}
 ''')
@@ -63,7 +65,7 @@ def test_a_job_collects_one_model_offline_and_records_its_time(site):
     assert r.returncode == 0, r.stderr
     line = next(x for x in calls.read_text().splitlines() if x.startswith("python"))
     assert "-m vfstudy.run" in line and "--model larger" in line and f"--weights {root}/models" in line
-    assert f"--out {root}/runs/pilot/larger" in line and line.endswith("| 1 1 1 0")
+    assert f"--out {root}/runs/pilot/larger" in line and line.endswith("| 1 1 1 0 1")
     start, end = (root / "runs" / "jobs.tsv").read_text().splitlines()
     assert re.fullmatch(r"start\t42\t\d+\t1\t2", start) and re.fullmatch(r"end\t42\t\d+", end)
 
@@ -120,7 +122,58 @@ def test_jobs_waiting_in_the_queue_count_against_the_budget(site):
     assert run("submit.sh", "smoke").returncode == 3 and len(calls.read_text().splitlines()) == 3
     assert re.fullmatch(r"(start\t10[123]\t\d+\t1\t[12]\n){3}", (root / "runs" / "jobs.tsv").read_text())
     assert run("smoke.sbatch", **{**JOB, "SLURM_JOB_ID": "101"}).returncode == 0                              # it counts once, with its real time
-    assert run("submit.sh", "smoke").returncode == 0 and run("submit.sh", "smoke").returncode == 3
+    assert 4 <= service_units(root / "runs" / "jobs.tsv") < 4.1
+
+
+def test_two_jobs_for_one_model_wait_for_each_other(site):
+    _, calls, run, _ = site
+    for x in ("larger", "smaller"):
+        run("submit.sh", x)
+    a, b = calls.read_text().splitlines()
+    assert "--job-name=veriflow-larger --dependency=singleton" in a and "--job-name=veriflow-smaller --dependency=singleton" in b
+
+
+def test_a_new_attempt_can_use_the_answers_of_the_first(site):
+    root, calls, run, _ = site
+    assert run("submit.sh", "larger", "second").returncode == 0 and calls.read_text().endswith("pilot.sbatch larger second\n")
+    assert run("pilot.sbatch", "larger", "second", **JOB).returncode == 0
+    line = next(x for x in calls.read_text().splitlines() if "vfstudy.run" in x)
+    assert f"--out {root}/runs/pilot/larger-second --reuse {root}/runs/pilot/larger |" in line
+
+
+def test_a_job_submitted_past_the_budget_check_stops_at_once(site):
+    root, calls, run, _ = site
+    (root / "runs").mkdir()
+    (root / "runs" / "jobs.tsv").write_text("start\t1\t0\t1\t2\nend\t1\t14400\n")                          # 4 used
+    assert run("pilot.sbatch", "larger", **JOB).returncode == 3
+    assert not calls.exists() or "vfstudy.run" not in calls.read_text()
+    assert "end\t42" in (root / "runs" / "jobs.tsv").read_text()
+
+
+def test_the_script_works_from_the_copy_that_slurm_makes(site, tmp_path):
+    root, calls, _, env = site
+    copy = tmp_path / "spool" / "slurm_script"
+    copy.parent.mkdir()
+    copy.write_text((SCRIPTS / "pilot.sbatch").read_text())
+    r = subprocess.run(["bash", str(copy), "larger"], env={**env, **JOB, "VERIFLOW_REPO": str(HERE)}, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    assert "vfstudy.run" in calls.read_text()
+
+
+def test_an_unreadable_job_list_is_named_as_the_reason(site):
+    root, calls, run, _ = site
+    (root / "runs").mkdir()
+    (root / "runs" / "jobs.tsv").write_text("end\t9\t100\n")
+    r = run("submit.sh", "smoke")
+    assert r.returncode == 2 and "exceed" not in r.stderr and not calls.exists()
+
+
+def test_a_module_command_that_uses_unset_variables_does_not_stop_a_job(site):
+    root, calls, run, env = site
+    (root / "site.sh").write_text((root / "site.sh").read_text().replace("VERIFLOW_MODULES=", "VERIFLOW_MODULES=python\nmodule() { echo \"module $* $NOT_SET\" >> " + str(calls) + "; }"))
+    r = run("pilot.sbatch", "larger", **JOB)
+    assert r.returncode == 0, r.stderr
+    assert "module load python" in calls.read_text()
 
 
 def test_a_refused_submission_costs_nothing(site):
@@ -134,4 +187,4 @@ def test_time_limits_in_the_scripts_are_what_the_budget_assumes():
         text = (SCRIPTS / script).read_text()
         assert f"--time=0{hours}:00:00" in text and f"HOURS={hours}\n" in text and "--gpus-per-node=1" in text
         assert "--partition=ghx4\n" in text and "--no-requeue" in text
-    assert "LIMIT=5\n" in (SCRIPTS / "submit.sh").read_text()
+    assert "LIMIT=5 " in (SCRIPTS / "common.sh").read_text()

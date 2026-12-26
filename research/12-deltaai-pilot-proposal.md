@@ -89,7 +89,7 @@ A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core
 - Answers should be much shorter than that, since entries are limited to 25 words, and up to 256 requests run together. Both work in our favour.
 - Against us: chains wait for their slowest step, and speed on this machine is unknown.
 
-There is **no reserve**. A repeated job would exceed 5 units, and `submit.sh` would refuse it. The smoke test measures speed before the larger jobs start. We do not ask for more now.
+There is **no reserve**. A job counts with its full limit until it ends, and then with its real time. A repeated job therefore fits only if earlier jobs ended early enough. `submit.sh` and the job itself both check this. The smoke test measures speed before the larger jobs start. We do not ask for more now.
 
 `GPU-hours = GPUs × (input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
 

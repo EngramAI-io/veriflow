@@ -25,16 +25,22 @@ def _status(r: Request, text: str, finish: str) -> str:
     return parse(text, tuple(t["asked"]), t["elicitation"], carriage, finish).status
 
 
+def spread(requests: Sequence[Request], n: int) -> list[Request]:
+    """`n` requests spread evenly over all kinds and stages. Replays look like decisions and are left out."""
+    fit = sorted((r for r in requests if r.tags["kind"] in ("agent", "attribute")), key=lambda r: r.tags["stage"])
+    return [fit[i * len(fit) // n] for i in range(n)]
+
+
 def compare(backend: Backend, requests: Sequence[Request], first: ResponseStore, second: ResponseStore, n: int = 20) -> dict:
-    """`n` requests spread evenly over all stages, once as one batch and once reversed in batches of five."""
-    agent = [r for r in requests if r.tags["kind"] == "agent"]
-    chosen = [agent[i * len(agent) // n] for i in range(n)]
+    """`n` requests, once as one batch and once reversed in batches of five."""
+    chosen = spread(requests, n)
     usage = Usage()
     a = run_batch(chosen, backend, first, n, usage)
     b = run_batch(chosen[::-1], backend, second, 5, Usage())[::-1]
     return {"requests": n, "same text in both orders": sum(x.text == y.text for x, y in zip(a, b)),
             "status": dict(Counter(_status(r, x.text, x.finish) for r, x in zip(chosen, a))),
             "reasoning tags": sum("<think" in x.text or "</think" in x.text for x in a),
+            "answers checked for corrupted numbers": sum(bool(x.detail.get("corruption_checked")) for x in a),
             "longest answer in tokens": max(x.generated_tokens for x in a), "truncated": usage.truncated,
             "prompt_tokens": usage.prompt_tokens, "generated_tokens": usage.generated_tokens,
             "seconds": round(usage.wall_seconds, 3), "example": a[0].text}

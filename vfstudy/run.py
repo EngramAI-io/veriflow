@@ -340,26 +340,33 @@ def write(o: Outcome, out: Path, config_text: str, more: Mapping = {}) -> None:
     _dump(out / "manifest.json", {**manifest(o, config_text), **more})
 
 
-def _open(out: Path, text: str, last: str) -> None:
-    """Prepares an output directory. `last` is the file that marks a finished run."""
+def _may_use(out: Path, text: str, last: str) -> bool:
+    """Whether `out` holds an unfinished run to continue. Anything else in it is refused. `last` marks a finished run."""
     kept, code = out / "config.toml", out / "code_sha256"
     if out.exists() and any(out.iterdir()):
         if (out / last).exists() or not kept.exists() or kept.read_text() != text:
             raise ConfigError(f"{out} is not empty: runs are never overwritten")
         if not code.exists() or code.read_text() != code_digest():
             raise ConfigError(f"the program has changed since {out} was started: start a new run, with --reuse to keep its answers")
+        return True
+    return False
+
+
+def _open(out: Path, text: str, last: str) -> None:
+    if _may_use(out, text, last):
         print("continuing an unfinished run", file=sys.stderr)
     out.mkdir(parents=True, exist_ok=True)
-    kept.write_text(text)
-    code.write_text(code_digest())
+    (out / "config.toml").write_text(text)
+    (out / "code_sha256").write_text(code_digest())
 
 
 def _collect_local(c: Config, a, text: str) -> None:
     """On a GPU node. Nothing is created if the model cannot be loaded, and nothing is analysed."""
     if a.model not in c.models or a.weights is None:
         raise ConfigError("a local run needs --model, one of the configured names, and --weights")
-    if (a.out / "collected.json").exists():
-        raise ConfigError(f"{a.out} is finished: runs are never overwritten")
+    _may_use(a.out, text, "collected.json")               # everything is checked before the model is loaded
+    if a.reuse and not (a.reuse / "responses.db").exists():
+        raise ConfigError(f"there are no answers in {a.reuse}")
     started = time.time()
     backend = load(c.local(a.model), a.weights)
     _open(a.out, text, "collected.json")
@@ -367,7 +374,7 @@ def _collect_local(c: Config, a, text: str) -> None:
     store.note("session", {**session(), "started": started, "load_seconds": backend.load_seconds, "gpus": backend.gpus,
                            "model": a.model, "info": asdict(backend.info), "code_sha256": code_digest()})
     if a.reuse:
-        store.note("reused", {"from": str(a.reuse), "answers": store.merge(ResponseStore(a.reuse / "responses.db"))})
+        store.note("reused", {"from": str(a.reuse), "answers": store.merge(ResponseStore(a.reuse / "responses.db", read_only=True), backend.info)})
     runs, usage = collect(c, a.model, backend, store, make_worlds(c))
     _dump(a.out / "collected.json", {"model": a.model, "usage": _tokens(usage), "traces_sha256": _traces_digest(runs),
                                      "config_sha256": _digest(text), "code_sha256": code_digest(), "git_commit": git_commit()})
@@ -381,7 +388,7 @@ def _stored_answers(c: Config, folders: Sequence[Path], text: str) -> tuple[dict
         x = json.loads((d / "collected.json").read_text())
         if x["config_sha256"] != _digest(text) or x["model"] in answered:
             raise ConfigError(f"{d} belongs to another configuration, or its model is given twice")
-        store, want = ResponseStore(d / "responses.db"), c.local(x["model"])
+        store, want = ResponseStore(d / "responses.db", read_only=True), c.local(x["model"])
         infos = [i for i in store.infos() if (i.checkpoint, i.checkpoint_revision) == (want.checkpoint, want.revision)]
         used = [i for i in infos if asdict(i) == store.log("session")[-1]["info"]]
         if len(used) != 1:
@@ -415,7 +422,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif c.backend == "local":
             answered, how = _stored_answers(c, a.answers, text)
             _open(a.out, text, "manifest.json")
-            write(execute(c, answered=answered), a.out, text, {"collected_with": how})
+            o = execute(c, answered=answered)
+            same = {m: _traces_digest([r for r in o.runs if r.model == m]) == x["traces_sha256"] for m, x in how.items()}
+            for m in (m for m, x in same.items() if not x):
+                print(f"note: the answers of {m} are read differently than when they were collected", file=sys.stderr)
+            write(o, a.out, text, {"collected_with": how, "read_as_when_collected": same})
         elif a.model or a.weights or a.answers or a.reuse:
             raise ConfigError("these options are for local models")
         else:

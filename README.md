@@ -15,7 +15,9 @@ We measure whether it does, which kinds of evidence get left out, and what happe
 |---|---|
 | Research specification | Written and independently reviewed |
 | Measurement harness (`vfstudy/`) | Built and tested offline with scripted agents. See the [validation report](research/11-harness-validation.md) |
-| Pilot with real models | Proposed in the [pilot proposal](research/12-deltaai-pilot-proposal.md). Not started |
+| Backend for open-weight models | Built and tested with a fake engine. Never run on DeltaAI. See the [deployment guide](deltaai/README.md) |
+| Pilot with real models | Prepared in the [pilot proposal](research/12-deltaai-pilot-proposal.md). Not started |
+| External benchmarks (Fallout, FEVER, RECON) | [Planned](research/13-external-benchmark-plan.md). Not implemented |
 | Confirmatory study | Not started |
 | Hybrid tracking system | Not designed. It depends on what the measurements show |
 
@@ -44,7 +46,7 @@ scripts/test.sh                                                          # all t
 .venv/bin/python -m vfstudy.run --config configs/pilot.toml --dry-run    # counts requests, runs nothing
 ```
 
-There is no live model backend. A configuration that asks for one is refused.
+Real models run only inside a SLURM job on DeltaAI, in two steps: collect answers on a GPU, then analyse them anywhere. [`deltaai/README.md`](deltaai/README.md) explains both. Outside a job, the program refuses to load a model.
 
 ## Where to read more
 
@@ -54,5 +56,6 @@ There is no live model backend. A configuration that asks for one is refused.
 | [Related work and novelty](research/01-related-work-and-novelty.md) | What is already known, and what is not claimed |
 | [Definitions](research/02-formal-problem-definition.md), [hypotheses](research/03-research-questions-and-hypotheses.md) | What is measured and what would count as an answer |
 | [Benchmark](research/04-benchmark-design.md), [evaluation](research/05-evaluation-methodology.md), [baselines](research/06-baselines.md) | How it is measured |
+| [Pilot](research/12-deltaai-pilot-proposal.md), [external benchmarks](research/13-external-benchmark-plan.md) | What comes next |
 | [Threats to validity](research/09-threats-to-validity.md) | What could be wrong |
 | [Everything in one file](research/00-consolidated.md) | |

@@ -23,10 +23,11 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 | Best-set recall | Largest declared share of any one support set | Correct artifacts |
 | Alternative recall | Share of support sets fully declared | Correct artifacts with two or more support sets |
 | Link precision | Declared atoms that lie in some support set | Declared atoms |
-| Fabrication rate | Declared identifiers never shown to the agent | Declared identifiers |
+| Fabrication rate | Declared identifiers never shown to the agent. Text that has not the form of an identifier, such as "the policy", is counted as malformed instead | Declared identifiers |
 | Edge recall | Declared share of all rule inputs | Rule inputs. Reported only to compare with prior work |
 
 - **Completely supported decision**: correct, contained, and with no fabricated identifier.
+- **Fabrication across carriage.** An invented identifier counts in the separate field and in square brackets. Without brackets, in running text, it cannot be told from a word such as "mgmt" and does not count. Fabrication, *completely supported* and the label *fabricated link* are therefore slightly lenient towards running text and are not compared between the two forms. Containment, and so H3, is not affected.
 - **Missing required evidence**: `1 − containment`, broken down by role and skeleton.
 - **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9). A claim missing from an answer that also contained an unrecognised claim name is marked, since it may have been renamed and not dropped. A claim that changed is never counted as a lost link.
 - **Matched comparisons**: every primary contrast compares the same proposition in the same world and model. Averages over different sets of claims are descriptive only.

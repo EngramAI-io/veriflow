@@ -39,6 +39,7 @@ class Engine:
     answers: dict | None = None                  # prompt -> text. None: echo in capitals
     finish: dict = field(default_factory=dict)   # prompt -> finish reason
     corrupted: set = field(default_factory=set)  # prompts whose numbers went wrong inside the engine
+    metrics: bool = True                         # False: the engine keeps no figures for a request
     batches: list = field(default_factory=list)
 
     def generate(self, prompts, sampling_params, use_tqdm):
@@ -53,6 +54,7 @@ class Engine:
             made += [END] if why == "stop" else []
             text = Tokenizer().decode(made, True)
             out.append(SimpleNamespace(prompt_token_ids=ids, num_cached_tokens=5,
-                                       metrics=SimpleNamespace(num_preemptions=1, is_corrupted=asked in self.corrupted), outputs=[
+                                       metrics=SimpleNamespace(
+                                           num_preemptions=1, is_corrupted=asked in self.corrupted) if self.metrics else None, outputs=[
                 SimpleNamespace(text=text, token_ids=made, finish_reason=why, stop_reason=None)]))
         return out
