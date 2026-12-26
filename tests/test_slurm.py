@@ -112,17 +112,28 @@ def test_submission_is_checked_against_the_budget_first(site):
     (root / "runs" / "jobs.tsv").write_text("start\t1\t0\t1\t2\nend\t1\t7200\nstart\t2\t0\t1\t2\n")       # 4 used
     r = run("submit.sh", "larger")
     assert r.returncode == 3 and len(calls.read_text().splitlines()) == 2
-    assert run("submit.sh", "smoke").returncode == 0                                                         # one hour is left
+    assert run("submit.sh", "smoke").returncode == 3                                                         # one unit is left, and it needs two
+    (root / "runs" / "jobs.tsv").write_text("start\t1\t0\t1\t2\nend\t1\t7200\n")
+    assert run("submit.sh", "smoke").returncode == 0
     assert run("submit.sh", "everything").returncode == 2
 
 
 def test_jobs_waiting_in_the_queue_count_against_the_budget(site):
     root, calls, run, _ = site
-    assert [run("submit.sh", x).returncode for x in ("smoke", "larger", "smaller")] == [0, 0, 0]              # 5 asked for
-    assert run("submit.sh", "smoke").returncode == 3 and len(calls.read_text().splitlines()) == 3
-    assert re.fullmatch(r"(start\t10[123]\t\d+\t1\t[12]\n){3}", (root / "runs" / "jobs.tsv").read_text())
+    assert [run("submit.sh", x).returncode for x in ("smoke", "larger", "smaller")] == [0, 0, 3]              # 4 asked for, 1 left
+    assert len(calls.read_text().splitlines()) == 2
+    assert re.fullmatch(r"start\t101\t\d+\t2\t1\nstart\t102\t\d+\t1\t2\n", (root / "runs" / "jobs.tsv").read_text())
     assert run("smoke.sbatch", **{**JOB, "SLURM_JOB_ID": "101"}).returncode == 0                              # it counts once, with its real time
-    assert 4 <= service_units(root / "runs" / "jobs.tsv") < 4.1
+    assert 2 <= service_units(root / "runs" / "jobs.tsv") < 2.1
+    assert run("submit.sh", "smaller").returncode == 0                                                       # and now there is room
+
+
+def test_an_hour_in_the_interactive_partition_counts_double(tmp_path):
+    jobs = tmp_path / "jobs.tsv"
+    jobs.write_text("start\t1\t0\t2\t1\n")
+    assert service_units(jobs) == 2
+    jobs.write_text("start\t1\t0\t2\t1\nend\t1\t900\n")
+    assert service_units(jobs) == 0.5
 
 
 def test_two_jobs_for_one_model_wait_for_each_other(site):
@@ -186,7 +197,10 @@ def test_time_limits_in_the_scripts_are_what_the_budget_assumes():
     for script, hours in (("pilot.sbatch", 2), ("smoke.sbatch", 1)):
         text = (SCRIPTS / script).read_text()
         assert f"--time=0{hours}:00:00" in text and f"HOURS={hours}\n" in text and "--gpus-per-node=1" in text
-        assert "--partition=ghx4\n" in text and "--no-requeue" in text
+        assert "--no-requeue" in text and "--cpus-per-task=16\n" in text and "--mem=90G\n" in text
+    assert "--partition=ghx4\n" in (SCRIPTS / "pilot.sbatch").read_text()
+    smoke = (SCRIPTS / "smoke.sbatch").read_text()
+    assert "--partition=ghx4-interactive\n" in smoke and "RATE=2 " in smoke and "smoke) hours=1; rate=2;" in (SCRIPTS / "submit.sh").read_text()
     assert "LIMIT=5 " in (SCRIPTS / "common.sh").read_text()
 
 

@@ -21,13 +21,13 @@ export PATH="$VERIFLOW_ROOT/env/bin:$PATH" CUDA_HOME="$VERIFLOW_ROOT/env/lib/pyt
 export FLASHINFER_WORKSPACE_BASE="$VERIFLOW_ROOT/cache/flashinfer" TRITON_CACHE_DIR="$VERIFLOW_ROOT/cache/triton"
 unset CPATH
 
-# begin HOURS: refuses to work outside a job, then records the job's start and, however it ends, its end.
+# begin HOURS [RATE]: RATE is the number of service units per hour. Refuses to work outside a job, then records the job's start and, however it ends, its end.
 begin() {
   if [ -z "${SLURM_JOB_ID:-}" ] || [ -z "${SLURMD_NODENAME:-}" ]; then
     echo "this script runs only as a SLURM job" >&2; exit 2
   fi
   mkdir -p "$RUNS"
-  printf 'start\t%s\t%s\t1\t%s\n' "$SLURM_JOB_ID" "$(date +%s)" "$1" >> "$JOBS"
+  printf 'start\t%s\t%s\t%s\t%s\n' "$SLURM_JOB_ID" "$(date +%s)" "${2:-1}" "$1" >> "$JOBS"
   trap 'printf "end\t%s\t%s\n" "$SLURM_JOB_ID" "$(date +%s)" >> "$JOBS"' EXIT
   trap 'kill -TERM "${child:-}" 2>/dev/null || true; wait "${child:-}" || true; exit 143' TERM
   "$PYTHON" -m vfstudy.accounting --jobs "$JOBS" --limit "$LIMIT" ||

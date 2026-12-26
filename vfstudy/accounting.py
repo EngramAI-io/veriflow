@@ -3,9 +3,9 @@
     python -m vfstudy.accounting DIR [DIR ...]
     python -m vfstudy.accounting --jobs jobs.tsv --request HOURS --limit UNITS    (exit code 3 if over, 2 if unreadable)
 
-`jobs.tsv` is written by the SLURM scripts: "start <job> <time> <gpus> <hours asked for>", once when the job is
+`jobs.tsv` is written by the SLURM scripts: "start <job> <time> <units per hour> <hours asked for>", once when the job is
 submitted and again when it starts, and "end <job> <time>".
-One service unit is one GPU for one hour. The cluster's own figures decide in case of doubt.
+One service unit is one GPU for one hour, and the interactive partition costs double. The cluster's own figures decide in case of doubt.
 """
 from __future__ import annotations
 

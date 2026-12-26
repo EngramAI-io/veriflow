@@ -123,13 +123,13 @@ The tests use scripted agents and a fake engine. They take about a minute on sev
 
 ---
 
-## 7. Smoke test. Needs authorization. At most 1 service unit
+## 7. Smoke test. Needs authorization. At most 2 service units
 
 ```bash
 deltaai/submit.sh smoke
 ```
 
-Twenty requests per model, twice, in different orders. Read `runs/smoke/<job>/<model>/smoke.json`:
+It runs in `ghx4-interactive`, which starts much sooner and costs two units per hour. GPU memory is sampled into `runs/smoke/<job>/gpu.csv`. Twenty requests per model, twice, in different orders. Read `runs/smoke/<job>/<model>/smoke.json`:
 
 | Field | Continue if | Otherwise |
 |---|---|---|
