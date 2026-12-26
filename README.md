@@ -15,9 +15,9 @@ We measure whether it does, which kinds of evidence get left out, and what happe
 |---|---|
 | Research specification | Written and independently reviewed |
 | Measurement harness (`vfstudy/`) | Built and tested offline with scripted agents. See the [validation report](research/11-harness-validation.md) |
-| Backend for open-weight models | Built and tested with a fake engine. Never run on DeltaAI. See the [deployment guide](deltaai/README.md) |
+| Backend for open-weight models | Built and tested with a fake engine. Installed on DeltaAI with both checkpoints verified. No model has been loaded. See the [deployment guide](deltaai/README.md) |
 | Pilot with real models | Prepared in the [pilot proposal](research/12-deltaai-pilot-proposal.md). Not started |
-| External benchmarks (Fallout, FEVER, RECON) | [Planned](research/13-external-benchmark-plan.md). Not implemented |
+| External benchmarks (FEVER and RECON, both adapted) | [Planned](research/13-external-benchmark-plan.md). Not implemented |
 | Confirmatory study | Not started |
 | Hybrid tracking system | Not designed. It depends on what the measurements show |
 

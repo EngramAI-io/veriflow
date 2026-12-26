@@ -15,6 +15,11 @@ export HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 VLLM_NO_USAGE_
 export VLLM_ENABLE_V1_MULTIPROCESSING=0          # deterministic scheduling
 export VLLM_COMPUTE_NANS_IN_LOGITS=1             # the engine flags corrupted numbers only if told to
 export PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
+# The engine compiles a few kernels when it starts. It must find our compiler and not one from the user's PATH or
+# the site's older CUDA headers, and keep the results in our directory.
+export PATH="$VERIFLOW_ROOT/env/bin:$PATH" CUDA_HOME="$VERIFLOW_ROOT/env/lib/python3.12/site-packages/nvidia/cu13"
+export FLASHINFER_WORKSPACE_BASE="$VERIFLOW_ROOT/cache/flashinfer" TRITON_CACHE_DIR="$VERIFLOW_ROOT/cache/triton"
+unset CPATH
 
 # begin HOURS: refuses to work outside a job, then records the job's start and, however it ends, its end.
 begin() {

@@ -11,7 +11,7 @@ These change what gets built or spent.
 | Q3 | Who are the two people for the 60-world validation? | Open. Needed before the confirmatory run, not before the pilot |
 | Q4 | Aim for a workshop paper or preprint first? | Open. Recommended, given how fast the area is moving |
 | Q5 | Revise the README | **Approved** |
-| Q6 | Which checkpoints? | Open. Candidates in `12-deltaai-pilot-proposal.md` |
+| Q6 | Which checkpoints? | Pilot: Qwen3.5-27B and 9B, downloaded and verified (`12`). Open for the confirmatory study |
 | Q7 | Keep H3 as a primary hypothesis? | Open until the pilot. It uses only claims contained at the first write in both conditions, and may need thousands of worlds if containment is low (`11`, section 11.8) |
 
 ## Questions the pilot should answer
@@ -21,7 +21,7 @@ These change what gets built or spent.
 - How much do prompt paraphrases move containment? If more than the effects of interest, the design has to change.
 - What are the actual discordance rates, and so the final sample size?
 - Do agents produce claims that map to the vocabulary? If more than about one in ten do not, the schema needs work before the main run.
-- External benchmarks: decided. See the open decisions in `13`, section 13.7.
+- External benchmarks: decided. FEVER and RECON, both adapted, with Fallout deferred (`13`). Their sample sizes wait for pilot throughput.
 
 ## Methodological questions without a settled answer
 

@@ -2,7 +2,7 @@
 
 This guide is complete on its own. It takes a fresh clone to the point where the pilot could be submitted.
 
-**Nothing here has run on DeltaAI.** The scripts were tested elsewhere with stand-ins for SLURM, the GPU and the engine. Facts about the cluster come from its public documentation, read on 2026-12-26. Where the machine disagrees, the machine is right.
+**Steps 1 to 6 were carried out on DeltaAI on 2026-12-26.** The results are in `research/12-deltaai-pilot-proposal.md`, section 12.6. No job has been submitted and no model loaded, so everything that needs a GPU is still untested.
 
 **What may be done now**: steps 1 to 6. They load no model and submit no job. Steps 7 and 8 spend allocation and need the project owner's go-ahead.
 
@@ -25,7 +25,7 @@ ldd --version | head -1; getconf PAGESIZE; uname -m
 | At least 120 GB free outside HOME | Weights take 75 GB, and the environment and caches need more. Their size was not measured |
 | glibc 2.28 or newer, `aarch64` | Use the container, step 3b |
 
-**NVIDIA driver.** Login nodes have no GPU, so the driver cannot be seen there. The engine needs **580 or newer**. Look for it in site notes, in logs of earlier jobs of the same account, or ask NCSA support. If it stays unknown, the smoke test will show it, and step 3b is the fallback.
+**NVIDIA driver.** The engine needs **580 or newer**. Login nodes have no GPU but carry the driver packages of the site: `rpm -qa | grep nvidia-open-driver` showed 595.112.13. The smoke test records the version on the compute node. Step 3b is the fallback for an older one.
 
 ## 2. Create an isolated directory
 
@@ -34,7 +34,7 @@ ldd --version | head -1; getconf PAGESIZE; uname -m
 ```bash
 export VERIFLOW_ROOT=/work/nvme/<project>/$USER/veriflow
 mkdir -p "$VERIFLOW_ROOT" && cd "$VERIFLOW_ROOT"
-git clone --branch phase1b-harness https://github.com/engramAI-io/veriflow.git repo
+git clone --branch phase1c-deltaai https://github.com/engramAI-io/veriflow.git repo
 cp repo/deltaai/site.example.sh site.sh    # then fill it in
 export VERIFLOW_SITE="$VERIFLOW_ROOT/site.sh"
 ```
@@ -59,7 +59,11 @@ veriflow/
 repo/deltaai/setup_env.sh
 ```
 
-This installs vLLM 0.35.0 and PyTorch 2.14.0 for CUDA 13.2 into `env/` and writes `environment.lock`. It prints the four versions that matter and fails if packages conflict.
+This installs vLLM 0.35.0 and PyTorch 2.14.0 for CUDA 13.2 into `env/`, adds ready-made FlashInfer kernels for the GH200, and writes `environment.lock`. It fails if packages conflict, and prints the versions that matter. It takes about 7 minutes and 17 GB.
+
+- **Kernels.** vLLM uses FlashInfer for the normalisation layers of Qwen3.5. Without the ready-made kernels it compiles them in the job or, if it finds no compiler, silently uses others, which can change answers. Their versions are stored with every answer.
+- **Compiler.** `site.sh` names the site's GCC 14, and `common.sh` names our own CUDA compiler. Otherwise a `gcc` in the user's own directories or the site's CUDA 12.9 headers would be used.
+- **Harmless messages** when vLLM is imported on a login node: `Can't initialize NVML`, and `No module named 'vllm._C'`, which this version no longer has.
 
 **3b. Container** (if the driver is older than 580, or the packages do not install):
 
@@ -90,7 +94,7 @@ repo/deltaai/download_models.sh
 | Qwen/Qwen3.5-27B | `81a287ca484a5e71148f5beb7f367bb5286d70f9` | 55.6 GB | Apache-2.0 |
 | Qwen/Qwen3.5-9B | `c202236235762e1c871ad0ccb60c8ee5ba337b9a` | 19.3 GB | Apache-2.0 |
 
-- The documentation does not say whether a 75 GB download is acceptable on a login node. Check the site rules first. An interrupted download continues.
+- The site asks to use Globus for large transfers and to keep heavy work off login nodes, but Globus cannot reach this source. At low priority both downloads took 23 seconds. An interrupted download continues.
 - Every file is compared with the SHA-256 list in `checkpoints.json`. Missing, changed and extra files are all reported. A model that passes gets a file `<folder>.checked.json`, and the program refuses to load a model without it, or if a file has changed since.
 - No account or token is needed. Both models are open.
 
@@ -103,7 +107,7 @@ cd "$VERIFLOW_ROOT/repo"
 ../env/bin/python -m vfstudy.preflight --config configs/pilot.toml --model larger --weights ../models --files deltaai/checkpoints.json
 ```
 
-It needs only the tokenizer. It must report no file problems, `too_long: 0`, and a prompt ending in an empty reasoning block (`<think>`, blank line, `</think>`). **Write down `tokens` and `longest`.** They are the first real token counts of the study.
+It needs only the tokenizer. It must report no file problems, `too_long: 0`, and a prompt ending in an empty reasoning block (`<think>`, blank line, `</think>`). Measured for both models: 983 requests, 1,010,983 tokens, longest 2,515.
 
 ## 6. Run the offline tests
 
@@ -133,6 +137,7 @@ Twenty requests per model, twice, in different orders. Read `runs/smoke/<job>/<m
 | `reasoning tags` | 0 | Reasoning is not off. Stop |
 | `answers checked for corrupted numbers` | 20 | The engine is not checking its own output. Find out why before the pilot |
 | `truncated` | 0 | Look for repetition loops |
+| Log of the job | No line `FlashInfer kernels are disabled` | The ready-made kernels are missing. Repeat step 3a |
 | `same text in both orders` | Any value. It is a measurement | Report it. Low agreement limits claims about exact reproduction |
 | `generated_tokens`, `seconds`, `load_seconds` | The pilot fits its time limit, see below | Raise it with the project owner before the pilot |
 

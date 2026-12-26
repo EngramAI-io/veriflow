@@ -188,3 +188,40 @@ def test_time_limits_in_the_scripts_are_what_the_budget_assumes():
         assert f"--time=0{hours}:00:00" in text and f"HOURS={hours}\n" in text and "--gpus-per-node=1" in text
         assert "--partition=ghx4\n" in text and "--no-requeue" in text
     assert "LIMIT=5 " in (SCRIPTS / "common.sh").read_text()
+
+
+def test_a_job_compiles_with_our_tools_and_into_our_directory(site):
+    root, _, run, env = site
+    show = root / "show.sh"
+    show.write_text(f'source {SCRIPTS}/common.sh\necho "$PATH|$CUDA_HOME|$FLASHINFER_WORKSPACE_BASE|$TRITON_CACHE_DIR|${{CPATH-unset}}|$CC"\n')
+    (root / "site.sh").write_text((root / "site.sh").read_text() + "export CC=/site/gcc\n")
+    path, *rest = subprocess.run(["bash", str(show)], env={**env, "CPATH": "/old/cuda", "CC": "/home/gcc"},
+                                 capture_output=True, text=True, check=True).stdout.strip().split("|")
+    assert path.startswith(f"{root}/env/bin:")
+    assert rest == [f"{root}/env/lib/python3.12/site-packages/nvidia/cu13", f"{root}/cache/flashinfer", f"{root}/cache/triton", "unset", "/site/gcc"]
+
+
+KNOWN = "nvidia-cusparselt-cu13 0.8.1 is not supported on this platform"
+
+
+@pytest.mark.parametrize("complaints, code", [("No broken requirements found.", 0), (KNOWN, 0), (KNOWN + "\nvllm 1 requires torch, which is not installed.", 1)])
+def test_setup_fetches_kernels_and_accepts_only_the_known_complaint(site, complaints, code):
+    root, calls, run, env = site
+    python = root / "env" / "bin" / "python"
+    python.unlink(), python.parent.rmdir(), python.parent.parent.rmdir()
+    made = root / "made"
+    made.write_text(f'''#!/bin/bash
+echo "$*" >> {calls}
+case "$*" in "-m pip check") echo "{complaints}"; [ "{complaints}" = "No broken requirements found." ];; esac
+''')
+    made.chmod(0o755)
+    bin_ = Path(env["PATH"].split(":")[0])
+    (bin_ / "uname").write_text("#!/bin/bash\necho aarch64\n")
+    (bin_ / "python3").write_text(f'#!/bin/bash\nmkdir -p "$3/bin" && cp {made} "$3/bin/python"\n')
+    for x in ("uname", "python3"):
+        (bin_ / x).chmod(0o755)
+    r = run("setup_env.sh")
+    assert r.returncode == code, r.stderr
+    assert ("requires torch" in r.stderr) == bool(code)
+    assert ("-m flashinfer download-kernels --sm sm90" in calls.read_text()) == (code == 0)
+    assert (root / "environment.lock").exists() == (code == 0)

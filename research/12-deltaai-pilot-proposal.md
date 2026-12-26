@@ -43,7 +43,9 @@ Counted offline with `--dry-run`:
 | Total prompt text, example | 3.2 million characters |
 | Longest prompt | 7,141 characters |
 
-Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions. Token counts are unknown until the tokenizer check on DeltaAI (`vfstudy.preflight`).
+Both models together need about 1,970 requests, and at most 2,226. Replays depend on what the agents declare, so the example uses a scripted agent with moderate omissions.
+
+**Tokens, counted with the real tokenizer** (the same for both models): 1,010,983 for the 983 requests of the example, median 867, longest 2,515. With 1,500 to generate, the longest request needs 4,015 of the 8,192 allowed. The number of generated tokens stays unknown until a model runs.
 
 ## 12.3 Rules fixed in advance
 
@@ -66,7 +68,7 @@ Both models together need about 1,970 requests, and at most 2,226. Replays depen
 | Weights, bfloat16 | 55.6 GB | 19.3 GB |
 | Own generation defaults | Sampling at 0.6, two stop tokens | None |
 
-- **Why this pair.** Same generation, architecture and chat template, and each fits one GPU with room to spare. Newer 27B versions exist (3.6, 3.8), but without a public 9B counterpart, so size would be confounded with version. The authors of Fallout also report the 27B, which gives a point of comparison (`13`).
+- **Why this pair.** Same generation, architecture and chat template, and each fits one GPU with room to spare. Newer 27B versions exist (3.6, 3.8), but without a public 9B counterpart, so size would be confounded with version. The authors of Fallout also report the 27B.
 - **Not a plain transformer.** Three of four layers are recurrent (Gated DeltaNet). An open report describes such a model giving a different next token when a prefix is recomputed instead of continued (vLLM issue 62851, another version). Prefix caching for these models is called experimental in vLLM's own recipe. We switch it off.
 - **Multimodal.** Used as text only.
 - **Reasoning is on by default.** The template writes an empty reasoning block when it is off. The backend refuses any prompt that does not end that way. The tags are ordinary text to the tokenizer, so any that appear in an answer stay visible and are counted.
@@ -84,10 +86,25 @@ A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core
 | Pilot, 9B | 1 | 2 h | 2 |
 | **Total** | | | **5** |
 
-**Is the limit realistic? Probably, but not shown.** At most 1,113 requests per model are sent.
-- If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time.
-- Answers should be much shorter than that, since entries are limited to 25 words, and up to 256 requests run together. Both work in our favour.
+**Is the limit realistic? Yes by calculation. It has not been measured.** At most 1,113 requests per model are sent.
+- *Worst case.* If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time. That still fits the 2 hours.
+- *More likely.* At an assumed 400 tokens per answer, the same slow speed gives 25 minutes. Many more than 8 requests run at once here, so it should be faster.
+- *Expected use*, from these assumptions: 0.2 to 0.5 units for the smoke test, 0.3 to 1 for the 27B, 0.2 to 0.6 for the 9B. Together about 1 to 2, of 5.
 - Against us: chains wait for their slowest step, and speed on this machine is unknown.
+
+**Billing, read from the scheduler's settings.** A job pays for the largest of its shares of GPU, processors and memory. One GPU, 16 cores and 90 GB count as exactly one unit per hour in `ghx4`. Finished jobs of the account show the same way of counting. `ghx4-interactive` costs double.
+
+**GPU memory, calculated from the checkpoints** (96 GB, of which the engine may use 90%):
+
+| | 27B | 9B |
+|---|---|---|
+| Weights in bfloat16, image part included | 52 GiB | 18 GiB |
+| Left for running requests, roughly | 30 GiB | 65 GiB |
+| Attention cache for 4,015 tokens (one layer in four) | 0.25 GiB | 0.12 GiB |
+| Recurrent state for each request, in 32 bits | 0.14 GiB | 0.05 GiB |
+| Longest requests that fit at once | about 80 | several hundred |
+
+Requests beyond that wait inside the engine, so a batch of 256 is safe but not fully parallel for the 27B.
 
 There is **no reserve**. A job counts with its full limit until it ends, and then with its real time. A repeated job therefore fits only if earlier jobs ended early enough. `submit.sh` and the job itself both check this. The smoke test measures speed before the larger jobs start. We do not ask for more now.
 
@@ -100,11 +117,18 @@ There is **no reserve**. A job counts with its full limit until it ends, and the
 | Local backend, offline, no server and no open port | Built. Tested with a fake engine: it gives byte-identical results to the scripted path |
 | Exact inputs, raw outputs, token ids, engine and settings stored with every answer | Built, tested |
 | Resuming after a kill, budget check, accounting | Built, tested |
-| SLURM scripts and environment setup | Built, tested with stand-ins. **Never run on DeltaAI** |
-| Checkpoints pinned, with a SHA-256 for every file | Done. Not downloaded |
-| Token counts of the real prompts | Unknown until the tokenizer is on DeltaAI |
-| NVIDIA driver version, 580 or newer needed | **Unknown.** Not documented by the site |
-| Effect of batching on greedy answers | Measured by the smoke test |
+| Environment on DeltaAI | **Built**: vLLM 0.35.0, PyTorch 2.14.0 for CUDA 13.2, Transformers 5.25.1, FlashInfer 0.7.6.post1 with ready-made kernels, Python 3.12.16. Imports without a model |
+| Checkpoints | **Downloaded.** Every file of both models matches its SHA-256 |
+| Token counts of the real prompts | Known, see 12.2 |
+| NVIDIA driver, 580 or newer needed | **595.112.13**, seen in the packages of the login node. The compute node is checked by the smoke test |
+| Engine knows the architecture, all our arguments, the check for corrupted numbers | Confirmed in the installed package |
+| Offline tests on DeltaAI, temporary files on the shared file system | All pass, SQLite included |
+| Job scripts | Accepted by `sbatch --test-only`. **Never submitted** |
+| Loading a model, speed, effect of batching on greedy answers | Unknown. Measured by the smoke test |
+
+**Found on the machine and fixed**: the ready-made GPU kernels were missing from the setup, a compiler wrapper in the user's directory would have been used in the job, and the suggested Python module brought its own PyTorch and CUDA settings (`deltaai/README.md`, step 3a).
+
+**Queue.** On 2026-12-26 about 3,900 jobs were waiting in `ghx4`, and the scheduler's estimate for our jobs was 6 January 2027. Such estimates are often too late, because short jobs fill gaps. The interactive partition starts sooner but costs double, which the limit of 5 would not cover for all three jobs.
 
 The guide is `deltaai/README.md`, and `deltaai/HANDOFF.md` is the prompt for the session that runs there.
 

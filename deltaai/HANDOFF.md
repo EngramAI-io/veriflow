@@ -1,5 +1,7 @@
 # Handoff prompt for the DeltaAI session
 
+**Carried out on 2026-12-26.** The results are in `research/12-deltaai-pilot-proposal.md`, section 12.6. Kept for a rebuild or another machine. External benchmark decisions have changed since: see `research/13-external-benchmark-plan.md`.
+
 Copy everything below the line into a Claude Code session that runs on DeltaAI.
 
 ---

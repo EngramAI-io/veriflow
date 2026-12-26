@@ -176,7 +176,7 @@ def test_loading_uses_the_pinned_folder_and_our_settings(tmp_path, monkeypatch):
     assert seen["generation_config"] == "vllm"                # no sampling defaults from the checkpoint
     assert seen["disable_log_stats"] is False
     assert json.loads(b.info.settings)["modes"] == {"VLLM_ENABLE_V1_MULTIPROCESSING": "0"}
-    assert set(json.loads(b.info.settings)["packages"]) == {"torch", "transformers"}
+    assert set(json.loads(b.info.settings)["packages"]) == {"torch", "transformers", "flashinfer-python", "flashinfer-cubin"}
     assert b.info.engine == "vllm" and b.info.engine_version == "9.9" and b.load_seconds >= 0
     assert b.complete_batch(ask("abc"))[0].text == "ABC"
 

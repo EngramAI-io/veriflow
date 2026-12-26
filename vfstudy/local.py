@@ -90,7 +90,7 @@ def require_checked(folder: Path) -> None:
 
 def _packages() -> dict:
     out = {}
-    for name in ("torch", "transformers"):
+    for name in ("torch", "transformers", "flashinfer-python", "flashinfer-cubin"):     # the last two hold GPU kernels
         try:
             out[name] = metadata.version(name)
         except metadata.PackageNotFoundError:

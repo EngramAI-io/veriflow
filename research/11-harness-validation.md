@@ -1,6 +1,6 @@
 # 11. Validation report, phases 1B and 1C
 
-**Verdict: the measurement harness and the backend for real models are ready to be set up on DeltaAI. The pilot itself cannot start yet.** The environment there has not been built or checked, and running a model needs separate authorization (section 11.10).
+**Verdict: the measurement harness and the backend for real models are ready, and have since been set up on DeltaAI (`12`, section 12.6). The pilot itself has not started.** Running a model needs separate authorization (section 11.10).
 
 No language model has been run. Everything below checks the instrument. **None of it is evidence for or against any hypothesis**, even where a table says "supported": those verdicts describe scripted agents whose faults we chose.
 
@@ -18,7 +18,7 @@ Date: 2026-12-26, branch `phase1b-harness`. The first full validation was done o
 | Policies B0, B1s, B1r, B1c, B2v, B3, B3s, B4, B5f, B5g, B6, B9, B10, controls B11 and B12, prototype H0 | Built, validated |
 | Metrics, statistics, verdicts, harm, pilot planning | Built, validated |
 | Backend for a local engine, collection apart from analysis, accounting, budget check, SLURM scripts | Built, validated with a **fake engine** and stand-ins for SLURM. Never run with a real engine or on DeltaAI |
-| External benchmarks: Fallout, FEVER, RECON | **Planned only** (`13`) |
+| External benchmarks: FEVER, RECON | **Planned only** (`13`). Fallout is deferred |
 | B2m, B7, B8a, B8b, causal probes, cost sub-study, naturalistic campaign | **Planned only** |
 | Production hybrid system | **Not designed** |
 
@@ -192,9 +192,9 @@ Each fix has a test, and the experiment of 11.4 still gives identical numbers. *
 | Measurement harness | **Ready** for a pilot used only for planning |
 | Pilot design | Proposed in `12`. Its rules are fixed before any output is seen |
 | Backend, job scripts, pinned models with checksums | **Built**, tested without a real engine |
-| Environment on DeltaAI, downloads, token counts, driver | **Not started.** A separate session there does it, following `deltaai/HANDOFF.md` |
+| Environment on DeltaAI, downloads, token counts, driver | **Done** on 2026-12-26, after this report was written (`12`, section 12.6) |
 | Smoke test and pilot | **Not authorized** |
-| External benchmarks | Planned in `13`. Three decisions are open |
+| External benchmarks | Planned in `13`. The strategy is decided |
 | Confirmatory study | **Not ready.** It needs pilot results, a decision on H3, and evidence lists written by two people for 60 worlds |
 
 The pilot as proposed: 42 worlds, two sizes of one open-weight family, at most 2,226 requests, and a cap of 5 DeltaAI service units.

@@ -223,7 +223,7 @@ The slot views do not depend on the facts of the case. If they were built from t
 
 It runs after the confirmatory design is fixed, needs its own authorization, and can change how far we generalise but not the confirmatory verdicts.
 
-**External benchmarks.** Mandatory for the paper, and planned in `13-external-benchmark-plan.md`: Fallout and FEVER first, RECON second. They replace the earlier idea of an optional multi-hop dataset such as MuSiQue or HotpotQA.
+**External benchmarks.** Mandatory for the paper, and planned in `13-external-benchmark-plan.md`: FEVER and a subset of RECON, both adapted. Fallout is deferred. They replace the earlier idea of an optional multi-hop dataset such as MuSiQue or HotpotQA.
 
 ## 4.12 Requirement coverage
 

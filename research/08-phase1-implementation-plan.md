@@ -52,7 +52,7 @@ This replaces the step-by-step plan that guided the work, which remains in the g
 
 ## 8.4 Not built
 
-- The adapters for Fallout, FEVER and RECON. Section 13 plans them.
+- The adapters for FEVER and RECON. Section 13 plans them. Fallout is deferred.
 - B2m (model screening), B7 (leave-one-out), B8 (re-reading), and the causal probes. All need live calls.
 - The cost sub-study with long records and the naturalistic campaign.
 - Any enforcement or general agent framework.
