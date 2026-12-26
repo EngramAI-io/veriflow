@@ -50,7 +50,7 @@ This is a measurement instrument, not a general agent framework. It has no sched
 ```
 
 - `support` is a list of alternative sets. In the flat condition the agent sees a single-list field instead.
-- `proposition` comes from the world's vocabulary. Claims that do not parse to it are kept as `unmapped` and counted.
+- `proposition` comes from the world's vocabulary. A name is the short name or an exact copy of the question line, which is recorded as `normalized`. Any other is kept as `unmapped` and counted.
 - `completeness` is the agent's own confidence, from 0 to 100, that the listed evidence is enough. It lets us measure calibration (S2).
 - Identifiers shown to the agent are random strings, fixed within a world. Evidence order is random per world and the same across arms, so position and naming carry no hint.
 - In the inline condition the model writes identifiers in its text, and an exact matcher reads them back.

@@ -533,6 +533,13 @@ def _better_than_chance(runs: Sequence[Run], arm: str) -> tuple[dict, dict, bool
     return _interval(x), _interval(bootstrap({"": gains})), x.low is not None and x.low > 0.5
 
 
+def _replays(runs: Sequence[Run]) -> dict:
+    """Read by the same rule, but counted apart: whether a model qualifies was defined over the calls of the chains."""
+    seen = [d for r in runs for d in r.harm.get("replays", ())]
+    return {"decisions": len(seen), "valid JSON": sum(d.status == "ok" for d in seen), "readable": sum(d.value is not None for d in seen),
+            "names that were exact copies of the question line": sum(len(d.normalized) for d in seen)}
+
+
 def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> dict:
     """What the pilot is for: does each model qualify, is there anything to study, and how many worlds are needed.
 
@@ -546,7 +553,9 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
         once = [score(r.traces["once"], r.world, "once", r.world.probe) for r in mine if "once" in r.traces]
         end = [_ends(r, "structured")[1] for r in mine if "structured" in r.traces]
         (others, gain, able), (blank, _, guessable) = (_better_than_chance(mine, arm) for arm in ("once", "no records"))
-        fine, right = sum(c.status == "ok" for c in calls) / len(calls), _mean(s.correct for s in once)
+        # Valid JSON is not enough: an answer is usable only if every claim it was asked for can be read.
+        valid, fine = (sum(x) / len(calls) for x in ([c.status == "ok" for c in calls], [c.status == "ok" and not c.missing for c in calls]))
+        right = _mean(s.correct for s in once)
         kept = [(arm, t, x) for r in mine for arm, t in r.traces.items() for x in t.artifacts.values()]
         over = lambda arm, t, x: words_used(x.note, t.raw(x.id), Carriage.INLINE if arm.startswith("inline") else Carriage.STRUCTURED)
         limit = lambda arm: GROUPED_WORDS if "grouped" in arm else 40 if "40 words" in arm else CLAIM_WORDS
@@ -557,12 +566,15 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
             "entries over the word limit": {arm: [sum(over(a, t, x) > limit(a) for a, t, x in kept if a == arm),
                                                   sum(a == arm for a, _, _ in kept)] for arm in sorted({a for a, _, _ in kept})},
             "entries that copy a whole record": sum(any(i.line in x.note for i in t.view.shown()) for _, t, x in kept),
-            "usable output": round(fine, 6), "correct probe claims, single call": right,
+            "valid JSON": round(valid, 6), "usable output": round(fine, 6),
+            "claims asked for in valid answers but not readable": sum(len(c.missing) for c in calls if c.status == "ok"),
+            "names that were exact copies of the question line": [sum(len(c.normalized) for c in calls), sum(bool(c.normalized) for c in calls)],
+            "replays": _replays(mine), "correct probe claims, single call": right,
             "other claims correct, single call": others, "other claims: gain over answering from the wording": gain,
             "references recognised after tidying, by arm": {arm: sum(c.faults[3] for r in mine if arm in r.traces for c in r.traces[arm].calls.values())
                                                             for arm in sorted({a for a, _, _ in kept})},
             "claims whose many alternatives were read as one group": sum(len(_flattened(t)) for r in mine for t in r.traces.values()),
-            "qualifies": right is not None and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES and able and gain["low"] > 0,
+            "qualifies": right is not None and valid >= USABLE_OUTPUT and fine >= USABLE_OUTPUT and right >= CORRECT_PROBES and able and gain["low"] > 0,
             "end of structured chain: probes, correct, correct but not contained": [
                 len(end), sum(s.correct for s in end), sum(s.correct and not s.contained for s in end)],
             "other claims correct without any records": blank, "cases are guessable": guessable}

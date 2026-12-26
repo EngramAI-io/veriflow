@@ -168,16 +168,17 @@ def replay(c: Config, runs: Sequence[Run], backend: Backend, store: ResponseStor
             plans[p] = plan_policy(name, t, w, events, build_view(w, view or "none", c.seed), c.replay_most, c.seed)
         chosen[r.id] = pair, plans
         r.harm["missed"] = {p: _missed_share(t, w, events, p, c.seed) for p in c.replay_policies}
-    jobs = {}
+    jobs, seen = {}, {r.id: [] for r in runs}
     for r in runs[:c.replay_worlds or None]:
         pair, plans = chosen[r.id]
         for j in [*(pair or ()), *(j for ps in plans.values() for p in ps for two in p.pairs for j in two)]:
             jobs[r.id, j] = r
-    done = run_units([run_job(r.traces["structured"], r.world, j) for (_, j), r in jobs.items()], backend, store, usage,
+    done = run_units([run_job(r.traces["structured"], r.world, j, seen[i]) for (i, j), r in jobs.items()], backend, store, usage,
                      c.batch, order_seed=c.seed)
     wrong = dict(zip(jobs, done))
     for r in runs[:c.replay_worlds or None]:
         pair, plans = chosen[r.id]
+        r.harm["replays"] = seen[r.id]
         mine = {j: x for (i, j), x in wrong.items() if i == r.id}
         r.harm["h6"] = float(mine[pair[0]]) - mine[pair[1]] if pair else None
         r.harm["policy"] = {(p, s.stratum): {"harm": s.estimate(mine), "total": s.total, "differing": s.differing,
@@ -329,7 +330,7 @@ def _dump(path: Path, x) -> None:
 def write(o: Outcome, out: Path, config_text: str, more: Mapping = {}) -> None:
     """The manifest comes last: a directory without one holds an unfinished run."""
     _dump(out / "results.json", o.results)
-    _dump(out / "harm.json", {f"{r.model}/{r.id}": {**r.harm, "policy": {f"{p} | {s}": x for (p, s), x in r.harm["policy"].items()}}
+    _dump(out / "harm.json", {f"{r.model}/{r.id}": {**r.harm, "replays": [asdict(d) for d in r.harm["replays"]], "policy": {f"{p} | {s}": x for (p, s), x in r.harm["policy"].items()}}
                        for r in o.runs if r.harm})
     (out / "worlds_with_answers.jsonl").write_text("".join(to_json(w) + "\n" for w in o.worlds))
     traces = TraceStore(out / "traces.db")
@@ -372,7 +373,7 @@ def _collect_local(c: Config, a, text: str) -> None:
     _open(a.out, text, "collected.json")
     store = ResponseStore(a.out / "responses.db")
     store.note("session", {**session(), "started": started, "load_seconds": backend.load_seconds, "gpus": backend.gpus,
-                           "model": a.model, "info": asdict(backend.info), "code_sha256": code_digest()})
+                           "engine": backend.effective, "batch": c.batch, "order_seed": c.seed, "model": a.model, "info": asdict(backend.info), "code_sha256": code_digest()})
     if a.reuse:
         store.note("reused", {"from": str(a.reuse), "answers": store.merge(ResponseStore(a.reuse / "responses.db", read_only=True), backend.info)})
     runs, usage = collect(c, a.model, backend, store, make_worlds(c))

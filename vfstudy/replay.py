@@ -10,7 +10,7 @@ from typing import Iterable
 
 from .backend import Decoding
 from .model import TaskView
-from .pipeline import Unit, opening, questions
+from .pipeline import Unit, opening, question_lines, questions
 from .recorder import Artifact, Trace
 from .schema import CLAIM_WORDS, Carriage, Elicitation, claim_line, output_instructions, parse
 
@@ -25,6 +25,7 @@ class Decision:
     value: str | None        # None when nothing usable came back
     status: str
     memory: tuple[str, ...]
+    normalized: tuple[tuple[str, str], ...] = ()
 
 
 def decide_again(trace: Trace, now: TaskView, kept: Iterable[str], words: int = CLAIM_WORDS,
@@ -38,9 +39,10 @@ def decide_again(trace: Trace, now: TaskView, kept: Iterable[str], words: int = 
         builder.instruction("(none)")
     builder.instruction(questions(now, [now.decision]))
     builder.instruction(output_instructions(Elicitation.NONE, Carriage.STRUCTURED, words=words))
-    request = builder.build(decoding, stage="replay", asked=(now.decision,), elicitation=Elicitation.NONE,
+    lines = question_lines(now, [now.decision])
+    request = builder.build(decoding, stage="replay", asked=(now.decision,), lines=lines, elicitation=Elicitation.NONE,
                             carriage=Carriage.STRUCTURED, world=now.world_id, kind="replay", view=now)
     response = yield request
-    parsed = parse(response.text, (now.decision,), Elicitation.NONE, Carriage.STRUCTURED, response.finish)
+    parsed = parse(response.text, (now.decision,), Elicitation.NONE, Carriage.STRUCTURED, response.finish, lines=lines)
     value = parsed.claims[0].value if parsed.claims else None
-    return Decision(value, parsed.status, tuple(a.id for a in left))
+    return Decision(value, parsed.status, tuple(a.id for a in left), parsed.normalized)

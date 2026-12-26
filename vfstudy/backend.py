@@ -216,7 +216,8 @@ def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStor
             else:
                 failed.append((k, r, a))
         good = [a for a in answers if a.finish in ("stop", "length")]
-        store.note("batch", {"requests": len(part), "seconds": seconds, "gpus": gpus,
+        # The order sent, since greedy answers can depend on it. `limit` is the most requests sent at once.
+        store.note("batch", {"keys": [k for k, _ in part], "limit": batch_size, "requests": len(part), "seconds": seconds, "gpus": gpus,
                              **{x: sum(getattr(a, x) for a in good) for x in ("prompt_tokens", "cached_prompt_tokens", "generated_tokens")}})
         if usage is not None:
             usage.add_wall(seconds, gpus)

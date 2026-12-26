@@ -56,6 +56,11 @@ Both models together need about 1,970 requests, and at most 2,226. Replays depen
 - **Wording**: keep the main wording unless it fails to parse. If paraphrases move containment by more than 10 points, the design needs rethinking before any confirmatory run.
 - Everything above is settled before any output is read. Changes after that are listed as changes.
 
+**Changes after the smoke answers were read** (2026-12-26, approved by the project owner before the pilot). No threshold, prompt or hypothesis changed.
+1. *Names of claims.* The short name ("C1") or an exact copy of its question line ("C1: requirement C1 is met for borrower B64") is accepted. Anything else is rejected: other capitals or spacing, part of a line, a line under another claim's name, a text that fits two claims. A claim given twice is rejected in any mix of spellings. The rule is the same for all models, conditions, attributions and replays. Outputs are stored as written, and every such reading is recorded with its call.
+2. *"Usable output" is stricter.* It used to mean valid JSON. It now also needs every claim asked for to be readable. Both shares must reach 95%, and both are reported.
+3. *Same engine settings for both models*: 64 requests at once, and no choice of kernels by timing at startup.
+
 ## 12.4 Models
 
 **Selected: Qwen/Qwen3.5-27B and Qwen/Qwen3.5-9B**, pinned in `configs/pilot.toml`. Facts were read from the repositories on 2026-12-26.
@@ -82,12 +87,12 @@ A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core
 | Job | Modules | Limit | Service units at most |
 |---|---|---|---|
 | Smoke test, both models, `ghx4-interactive` at double cost | 1 | 0.5 h | 1 |
-| Pilot, 27B | 1 | 2 h | 2 |
-| Pilot, 9B | 1 | 2 h | 2 |
+| Pilot, 27B, same partition | 1 | 1 h | 2 |
+| Pilot, 9B, same partition | 1 | 1 h | 2 |
 | **Total** | | | **5** |
 
 **Is the limit realistic? Yes by calculation. It has not been measured.** At most 1,113 requests per model are sent.
-- *Worst case.* If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time. That still fits the 2 hours.
+- *Worst case.* If every answer ran to the 1,500-token limit, the 27B would generate 1.67 million tokens. The only published speed we found for a similar model (Qwen3.8-27B, H100 with 80 GB, 8 requests at once, a vendor blog) is 307 tokens per second, which gives about 1.5 hours before loading time. The smoke test measured 454 with 20 at once, which gives about 1.0 hour. A job that reaches its limit continues when submitted again.
 - *More likely.* At an assumed 400 tokens per answer, the same slow speed gives 25 minutes. Many more than 8 requests run at once here, so it should be faster.
 - *Expected use*, from these assumptions: 0.2 to 0.5 units for the smoke test, 0.3 to 1 for the 27B, 0.2 to 0.6 for the 9B. Together about 1 to 2, of 5.
 - Against us: chains wait for their slowest step, and speed on this machine is unknown.
@@ -127,7 +132,7 @@ There is **no reserve**. A job counts with its full limit until it ends, and the
 
 **Found on the machine and fixed**: the ready-made GPU kernels were missing from the setup, a compiler wrapper in the user's directory would have been used in the job, and the suggested Python module brought its own PyTorch and CUDA settings (`deltaai/README.md`, step 3a).
 
-**Queue.** On 2026-12-26 about 3,900 jobs were waiting in `ghx4`, and the scheduler's estimate for our jobs was 6 January 2027. Such estimates are often too late, because short jobs fill gaps. The interactive partition starts sooner but costs double, which the limit of 5 would not cover for all three jobs.
+**Queue.** On 2026-12-26 about 3,900 jobs were waiting in `ghx4`, and the scheduler's estimate for our jobs was 6 January 2027. Such estimates are often too late, because short jobs fill gaps. The pilot therefore also uses `ghx4-interactive`. The site describes it as meant for short tests of a new script or workflow, sends longer or larger runs to `ghx4`, and allows one job per user, queued or running. Our jobs take minutes on one GPU and are submitted one after another. The confirmatory run belongs in `ghx4`.
 
 The guide is `deltaai/README.md`, and `deltaai/HANDOFF.md` is the prompt for the session that runs there.
 
@@ -163,7 +168,8 @@ Two jobs in `ghx4-interactive`, together 5 min 7 s and **0.17 service units**. I
 | Readable, if an exact copy of the question line counted as the name | 45 (98%) | 46 (100%) |
 | Correct, now and with that change | 25, 35 | 23, 32 |
 
-- Under the rules of 12.3, **both models would fail to qualify** (95% usable output), for a reason of format. Nothing has been changed. Whether to widen the parser, reword the prompt or both is a decision for the project owner, to be made before the pilot.
-- The check in `smoke.json` did not show this, because it looks at whole answers and not at claims.
+- Under the rules of 12.3, **both models would fail to qualify** (95% usable output), for a reason of format. The project owner then approved the change of the parser in 12.3.
+- **Read again under the new rule**, without a GPU: 19 of 20 answers of the 27B and all 20 of the 9B are usable, so both meet the 95%, the 27B exactly. Its one failure is real: it answered C2 both "no" and "yes". The other conditions of 12.3 need the one-call condition, which these 20 requests do not contain. The pilot decides them.
+- The check in `smoke.json` did not show this, because it looked at whole answers and not at claims. It now counts both.
 - Greedy answers depend on the batch. Claims about exact reproduction are limited accordingly.
 - These answers are few, partly based on scripted earlier steps, and not evidence about any hypothesis.

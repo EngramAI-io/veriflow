@@ -162,3 +162,47 @@ def test_ordinary_words_without_vowels_are_not_identifiers():
 @pytest.mark.parametrize("nothing", ["no evidence", "nil", "-", "not applicable"])
 def test_more_ways_to_say_nothing(nothing):
     assert parse(out(claim(evidence=[nothing])), ASKED).claims[0].groups == ()
+
+
+# --- names of claims ------------------------------------------------------------------------------
+# On 2026-12-26 both models often wrote the whole question line as the name. Only an exact copy counts.
+
+LINES = {"C1": "C1: requirement C1 is met for borrower B64", "C2": "C2: requirement C2 is not met for borrower B64"}
+
+
+def test_an_exact_copy_of_the_question_line_stands_for_its_name():
+    p = parse(out(claim(LINES["C1"], evidence=["bdfg"]), claim("C2", "no", evidence=[])), ASKED, lines=LINES)
+    assert [(c.name, c.value) for c in p.claims] == [("C1", "yes"), ("C2", "no")] and p.claims[0].groups == (frozenset({"bdfg"}),)
+    assert p.normalized == ((LINES["C1"], "C1"),) and p.missing == () and p.unmapped == ()
+
+
+@pytest.mark.parametrize("name", [
+    "c1", " C1", "C1:", "C1.", "requirement C1 is met for borrower B64", "C1: requirement C1 is met", LINES["C1"] + ".", LINES["C1"] + " ",
+    LINES["C1"].lower(), "- " + LINES["C1"], "C1: requirement C1 is not met for borrower B64", "C1: requirement C1 is met for borrower B65",
+    "C1: " + LINES["C2"][4:], "C2: " + LINES["C1"][4:], "C1, C2", "C3", "C3: requirement C3 is met for borrower B64", ""])
+def test_any_other_name_is_kept_aside(name):
+    """Near copies, a line under another claim's name, both names at once, unknown claims."""
+    p = parse(out(claim(name, evidence=[]), claim("C2", evidence=[])), ASKED, lines=LINES)
+    assert p.unmapped == (name,) and p.normalized == () and p.missing == ("C1",) and [c.name for c in p.claims] == ["C2"]
+
+
+def test_a_name_that_could_mean_two_claims_is_rejected():
+    same = {"C1": "the order is late", "C2": "the order is late"}
+    p = parse(out(claim("the order is late", evidence=[])), ASKED, lines=same)
+    assert p.claims == () and p.unmapped == ("the order is late",) and p.missing == ASKED
+    p = parse(out(claim("C2", evidence=[])), ASKED, lines={"C1": "C2", "C2": "x"})
+    assert p.claims == () and p.missing == ASKED
+
+
+@pytest.mark.parametrize("second", ["yes", "no"])
+def test_a_claim_given_twice_is_rejected_in_either_spelling(second):
+    p = parse(out(claim("C1", "yes"), claim(LINES["C1"], second), claim("C2")), ASKED, lines=LINES)
+    assert p.invalid == 2 and p.missing == ("C1",) and [c.name for c in p.claims] == ["C2"] and p.normalized == ((LINES["C1"], "C1"),)
+    assert parse(out(claim(LINES["C2"]), claim(LINES["C2"], second)), ASKED, lines=LINES).missing == ASKED
+
+
+def test_valid_json_alone_is_not_readable():
+    for text in (out(), out(claim("weather")), out(claim("C1", "maybe"), claim("C2", None))):
+        p = parse(text, ASKED, lines=LINES)
+        assert p.status == "ok" and p.missing == ASKED
+    assert parse("no", ASKED).missing == ASKED

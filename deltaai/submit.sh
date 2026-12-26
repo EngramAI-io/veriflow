@@ -2,12 +2,13 @@
 # The only script that submits anything, and it spends allocation. Use it only once the pilot is authorized.
 #   submit.sh smoke | larger | smaller
 #   submit.sh smoke MODEL      only one of the two
+# The interactive partition takes one job per user at a time, queued or running. Submit the next one when the last has ended.
 #   submit.sh larger NAME      a new attempt in runs/pilot/larger-NAME that uses the answers of runs/pilot/larger
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 case "${1:-}" in
   smoke) hours=0.5; rate=2; units=1; script=(smoke.sbatch "${@:2}") ;;
-  larger|smaller) hours=2; rate=1; units=2; script=(pilot.sbatch "$@") ;;
+  larger|smaller) hours=1; rate=2; units=2; script=(pilot.sbatch "$@") ;;
   *) echo "usage: submit.sh smoke | larger | smaller" >&2; exit 2 ;;
 esac
 cd "$REPO"

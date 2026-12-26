@@ -15,7 +15,7 @@ from .model import ChangeEvent, RuleView
 from .pipeline import Unit
 from .policies import NO_VIEW, select
 from .recorder import Trace
-from .replay import decide_again, memory
+from .replay import Decision, decide_again, memory
 from .worlds import World, after_event, labels
 
 DECISIVE, HARMLESS, PARTIAL = "changes the decision", "changes nothing stored", "changes a stored claim only"
@@ -47,10 +47,13 @@ def _wrong(w: World, e: ChangeEvent, value: str | None) -> bool:
     return value != ("yes" if truth else "no")
 
 
-def run_job(t: Trace, w: World, job: Job) -> Unit[bool]:
-    """True if the later decision is wrong. An unusable answer counts as wrong."""
+def run_job(t: Trace, w: World, job: Job, seen: list[Decision] | None = None) -> Unit[bool]:
+    """True if the later decision is wrong. An unusable answer counts as wrong. `seen` collects the decisions."""
     now, _ = after_event(w, job.event)
-    return _wrong(w, job.event, (yield from decide_again(t, now, job.kept)).value)
+    d = yield from decide_again(t, now, job.kept)
+    if seen is not None:
+        seen.append(d)
+    return _wrong(w, job.event, d.value)
 
 
 def plan_h6(t: Trace, w: World, events: Iterable[ChangeEvent], seed: int = 0) -> tuple[Job, Job] | None:

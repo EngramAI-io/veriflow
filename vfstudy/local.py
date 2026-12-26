@@ -124,9 +124,9 @@ def rendered(tokenizer, model: LocalModel, prompt: str) -> tuple[str, list[int]]
 
 class LocalBackend:
     def __init__(self, engine, tokenizer, sampling_params, model: LocalModel, engine_version: str, load_seconds: float = 0.0,
-                 modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}):
+                 modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}, effective: Mapping[str, object] = {}):
         self.engine, self.tokenizer, self.sampling_params, self.model = engine, tokenizer, sampling_params, model
-        self.gpus, self.load_seconds = model.gpus, load_seconds
+        self.gpus, self.load_seconds, self.effective = model.gpus, load_seconds, dict(effective)
         template = json.dumps([tokenizer.chat_template, dict(model.template)], sort_keys=True)
         self.info = BackendInfo(
             model.checkpoint, model.revision, model.revision, "vllm", engine_version, model.dtype, "none",
@@ -164,6 +164,20 @@ class LocalBackend:
                     "preemptions": m.num_preemptions if m else None, "corruption_checked": m is not None})
 
 
+EFFECTIVE = {"scheduler_config": ("max_num_seqs", "max_num_batched_tokens", "max_num_scheduled_tokens", "enable_chunked_prefill",
+                                  "policy", "async_scheduling", "long_prefill_token_threshold"),
+             "cache_config": ("block_size", "mamba_block_size", "num_gpu_blocks", "enable_prefix_caching", "cache_dtype"),
+             "compilation_config": ("mode", "cudagraph_mode", "cudagraph_capture_sizes", "use_breakable_cudagraph"),
+             "kernel_config": ("enable_flashinfer_autotune",), "attention_config": ("backend",), "model_config": ("seed", "enforce_eager")}
+
+
+def effective(engine) -> dict:
+    """What the engine decided for itself and what shapes its batches. Kept in the log and not part of a request's key."""
+    c = getattr(getattr(engine, "llm_engine", None), "vllm_config", None)
+    plain = lambda x: x if x is None or isinstance(x, (bool, int, float, str)) else [plain(i) for i in x] if isinstance(x, (list, tuple)) else str(x)
+    return {part: {k: plain(getattr(getattr(c, part, None), k, "unknown")) for k in names} for part, names in EFFECTIVE.items()}
+
+
 def load(model: LocalModel, root: Path | str, env: Mapping[str, str] | None = None, host: str | None = None) -> LocalBackend:
     env = _environment(env)
     require_allocation(env, platform.node() if host is None else host)
@@ -176,4 +190,4 @@ def load(model: LocalModel, root: Path | str, env: Mapping[str, str] | None = No
     tokenizer = load_tokenizer(folder)
     engine = vllm.LLM(model=str(folder), **model.engine_args())
     return LocalBackend(engine, tokenizer, vllm.SamplingParams, model, vllm.__version__, time.monotonic() - start,
-                        {k: env[k] for k in MODES if k in env}, _packages())
+                        {k: env[k] for k in MODES if k in env}, _packages(), effective(engine))

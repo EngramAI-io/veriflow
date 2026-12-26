@@ -67,7 +67,7 @@ def test_a_job_collects_one_model_offline_and_records_its_time(site):
     assert "-m vfstudy.run" in line and "--model larger" in line and f"--weights {root}/models" in line
     assert f"--out {root}/runs/pilot/larger" in line and line.endswith("| 1 1 1 0 1")
     start, end = (root / "runs" / "jobs.tsv").read_text().splitlines()
-    assert re.fullmatch(r"start\t42\t\d+\t1\t2", start) and re.fullmatch(r"end\t42\t\d+", end)
+    assert re.fullmatch(r"start\t42\t\d+\t2\t1", start) and re.fullmatch(r"end\t42\t\d+", end)
 
 
 def test_a_failing_job_fails_and_still_records_its_end(site):
@@ -128,7 +128,7 @@ def test_jobs_waiting_in_the_queue_count_against_the_budget(site):
     root, calls, run, _ = site
     assert [run("submit.sh", x).returncode for x in ("smoke", "larger", "smaller")] == [0, 0, 0]              # 5 asked for
     assert run("submit.sh", "smoke").returncode == 3 and len(calls.read_text().splitlines()) == 3
-    assert re.fullmatch(r"start\t101\t\d+\t2\t0.5\n(start\t10[23]\t\d+\t1\t2\n){2}", (root / "runs" / "jobs.tsv").read_text())
+    assert re.fullmatch(r"start\t101\t\d+\t2\t0.5\n(start\t10[23]\t\d+\t2\t1\n){2}", (root / "runs" / "jobs.tsv").read_text())
     assert run("smoke.sbatch", **{**JOB, "SLURM_JOB_ID": "101"}).returncode == 0                              # it counts once, with its real time
     assert 4 <= service_units(root / "runs" / "jobs.tsv") < 4.1
 
@@ -199,13 +199,13 @@ def test_a_refused_submission_costs_nothing(site):
 
 
 def test_time_limits_in_the_scripts_are_what_the_budget_assumes():
-    for script, hours, limit in (("pilot.sbatch", "2", "02:00:00"), ("smoke.sbatch", "0.5", "00:30:00")):
+    for script, hours, limit in (("pilot.sbatch", "1", "01:00:00"), ("smoke.sbatch", "0.5", "00:30:00")):
         text = (SCRIPTS / script).read_text()
         assert f"--time={limit}\n" in text and f"HOURS={hours}\n" in text and "--gpus-per-node=1" in text
         assert "--no-requeue" in text and "--cpus-per-task=16\n" in text and "--mem=90G\n" in text
-    assert "--partition=ghx4\n" in (SCRIPTS / "pilot.sbatch").read_text()
-    smoke = (SCRIPTS / "smoke.sbatch").read_text()
-    assert "--partition=ghx4-interactive\n" in smoke and "RATE=2 " in smoke and "smoke) hours=0.5; rate=2; units=1;" in (SCRIPTS / "submit.sh").read_text()
+        assert "--partition=ghx4-interactive\n" in text and "RATE=2 " in text and 'begin "$HOURS" "$RATE"\n' in text
+    submit = (SCRIPTS / "submit.sh").read_text()
+    assert "smoke) hours=0.5; rate=2; units=1;" in submit and "larger|smaller) hours=1; rate=2; units=2;" in submit
     assert "LIMIT=5 " in (SCRIPTS / "common.sh").read_text()
 
 

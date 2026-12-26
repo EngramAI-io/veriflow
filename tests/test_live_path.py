@@ -272,13 +272,56 @@ def test_smoke_test_compares_two_orders_and_reports_what_would_break_the_pilot(t
     told = {r.prompt: '{"claims": []}' for r in requests}
     model = dataclasses.replace(c.local("a"), max_model_len=20_000)
     steady = LocalBackend(Engine(told), Tokenizer(), Params, model, "0")
-    x = compare(steady, requests, ResponseStore(tmp_path / "1.db"), ResponseStore(tmp_path / "2.db"), n=20)
+    x = compare(steady, requests, ResponseStore(tmp_path / "1.db"), ResponseStore(tmp_path / "2.db"), ResponseStore(tmp_path / "3.db"), n=20)
     assert x["requests"] == 20 and x["same text in both orders"] == 20 and x["reasoning tags"] == 0
     assert x["answers checked for corrupted numbers"] == 20
     assert x["status"] == {"ok": 20} and len({len(b[0]) for b in steady.engine.batches}) == 2
+    assert x["same text when repeated in the same order"] == 20
+    assert x["valid JSON"] == 20 and x["usable answers"] == 0 and x["claims readable"] == 0 and x["format qualifies"] is False
     odd = Engine({p: "<think>hm</think>" for p in told})
-    x = compare(LocalBackend(odd, Tokenizer(), Params, model, "0"), requests, ResponseStore(":memory:"), ResponseStore(":memory:"), n=20)
+    x = compare(LocalBackend(odd, Tokenizer(), Params, model, "0"), requests, *(ResponseStore(":memory:") for _ in range(3)), n=20)
     assert x["reasoning tags"] == 20 and x["status"] == {"unparseable": 20}
+
+
+def test_stored_smoke_answers_can_be_read_again_without_an_engine(tmp_path, answers, monkeypatch, capsys):
+    """The failure of 2026-12-26: whole question lines as names. The stored answers stay as they are."""
+    from vfstudy import smoke
+    c = load_config(run.tomllib.loads(LOCAL))
+    requests = example_requests(c)
+    text = lambda r: json.dumps({"claims": [{"claim": r.tags["lines"][n], "answer": "yes", "note": ""} for n in r.tags["asked"]]})
+    b = LocalBackend(Engine({r.prompt: text(r) for r in requests}), Tokenizer(), Params, dataclasses.replace(c.local("a"), max_model_len=20_000), "0")
+    folder = tmp_path / "s"
+    folder.mkdir()
+    compare(b, requests, *(ResponseStore(folder / f"{x}.db") for x in ("first", "second", "again")), n=20)
+    before = (folder / "first.db").read_bytes()
+    monkeypatch.setattr(smoke, "load", lambda *a: pytest.fail("no model is needed"))
+    (tmp_path / "c.toml").write_text(LOCAL)
+    assert smoke.main(["--config", str(tmp_path / "c.toml"), "--answers", str(folder)]) == 0
+    x = json.loads(capsys.readouterr().out)["first"]
+    assert x["usable answers"] == 20 and x["claims readable"] == x["claims asked"] == len(x["names normalized"]) and x["format qualifies"]
+    assert all(short == long.split(":")[0] for long, short in x["names normalized"])
+    assert (folder / "first.db").read_bytes() == before
+
+
+def test_sessions_and_batches_say_how_requests_were_scheduled(tmp_path, node):
+    _, live = files(tmp_path)
+    assert gather(live, tmp_path, "a") == 0
+    store = ResponseStore(tmp_path / "a" / "responses.db")
+    s, = store.log("session")
+    assert s["batch"] == 256 and s["order_seed"] == 0 and "engine" in s
+    sent = [k for b in store.log("batch") for k in b["keys"]]
+    assert len(sent) == len(set(sent)) and set(sent) == {k for k, in store.db.execute("SELECT key FROM responses")}
+    assert all(len(b["keys"]) == b["requests"] <= b["limit"] for b in store.log("batch"))
+    assert gather_more(live, tmp_path, "a", "a2") == 0                                         # a second run sends the same batches
+    assert [b["keys"] for b in ResponseStore(tmp_path / "a2" / "responses.db").log("batch")] == [b["keys"] for b in store.log("batch")]
+
+
+def test_the_settings_an_engine_chose_for_itself_are_read_from_it():
+    from types import SimpleNamespace as N
+    engine = N(llm_engine=N(vllm_config=N(scheduler_config=N(max_num_seqs=64, policy="fcfs"), cache_config=N(num_gpu_blocks=619))))
+    x = local.effective(engine)
+    assert x["scheduler_config"]["max_num_seqs"] == 64 and x["cache_config"]["num_gpu_blocks"] == 619
+    assert x["kernel_config"]["enable_flashinfer_autotune"] == "unknown" and json.dumps(x)
 
 
 def test_the_pilot_configuration_is_pinned_and_fits_its_limits():
@@ -288,6 +331,7 @@ def test_the_pilot_configuration_is_pinned_and_fits_its_limits():
         m = c.local(name)
         assert m.gpus == 1 and m.template == {"enable_thinking": False} and m.prompt_ends_with == "<think>\n\n</think>\n\n"
         assert m.stop_token_ids == (248046, 248044) and m.engine["enable_prefix_caching"] is False
+        assert m.engine == c.local("larger").engine and m.engine["max_num_seqs"] == 64            # the same settings for both
         listed = json.loads(open("deltaai/checkpoints.json").read())[f"{m.checkpoint}@{m.revision}"]
         assert {"config.json", "tokenizer.json", "chat_template.jinja", "LICENSE"} <= set(listed["files"])
         assert all(len(h) == 64 for h in listed["files"].values())

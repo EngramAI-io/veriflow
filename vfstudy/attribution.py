@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from .backend import Decoding
-from .pipeline import Unit, opening, questions
+from .pipeline import Unit, opening, question_lines, questions
 from .recorder import Trace
 from .schema import CLAIM_WORDS, Carriage, Elicitation, claim_line, output_instructions, parse
 
@@ -43,13 +43,14 @@ def attribute(trace: Trace, stage: str, wording: int = 0, words: int = CLAIM_WOR
     builder.instruction("Repeat each answer unchanged and give the evidence behind it.")
     builder.instruction(output_instructions(Elicitation.FLAT, Carriage.STRUCTURED, wording, words))
     asked = tuple(a.claim for a in answers)
-    request = builder.build(decoding, stage=f"attribute-{stage}", asked=asked, elicitation=Elicitation.FLAT,
+    lines = question_lines(trace.view, asked)
+    request = builder.build(decoding, stage=f"attribute-{stage}", asked=asked, lines=lines, elicitation=Elicitation.FLAT,
                             carriage=Carriage.STRUCTURED, world=trace.view.world_id, kind="attribute")
     response = yield request
     parsed = parse(response.text, asked, Elicitation.FLAT, Carriage.STRUCTURED, response.finish,
-                   frozenset(a.id for a in trace.view.atoms))
+                   frozenset(a.id for a in trace.view.atoms), lines)
     trace.record(f"attribute-{stage}", request, response, parsed.status,
-                 (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied))
+                 (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied), parsed.normalized, parsed.missing)
     given = {a.claim: a for a in answers}
     for c in parsed.claims:
         if c.value == given[c.name].value:

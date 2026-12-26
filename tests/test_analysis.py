@@ -178,3 +178,60 @@ def test_the_stop_rule_scales_with_the_number_of_worlds():
     p = planning(run(["structured"], n=126, carry_loss=0.0028).runs)
     n, right, bad = p["models"]["m"]["end of structured chain: probes, correct, correct but not contained"]
     assert (n, right) == (126, 126) and 1 < bad <= 3 and p["stop: containment is at its ceiling in every model"] is True
+
+
+class Renames:
+    """A scripted agent whose claim names are rewritten: `how` gets the request and the short name."""
+    def __init__(self, agent, how):
+        self.agent, self.how, self.info = agent, how, agent.info
+
+    def complete_batch(self, requests):
+        import dataclasses, json
+        out = []
+        for r, a in zip(requests, self.agent.complete_batch(requests)):
+            x = json.loads(a.text)
+            for c in x["claims"]:
+                c["claim"] = self.how(r, c["claim"])
+            out.append(dataclasses.replace(a, text=json.dumps(x)))
+        return out
+
+
+def renamed(how, **more):
+    from vfstudy.backend import ResponseStore
+    from vfstudy.run import ARMS, Config, collect, scripted_agent
+    c = Config("t", "scripted", 12, {"m": {}}, arms=tuple(ARMS), h6=True, replay_policies=("B3",), replay_most=1, **more)
+    agent, store = scripted_agent(pool()[:12], {"omit": {"absence": 0.4}}), ResponseStore(":memory:")
+    return collect(c, "m", Renames(agent, how) if how else agent, store, pool()[:12])[0], store
+
+
+def test_copied_question_lines_change_no_result_in_any_condition():
+    """One rule for every arm, for attribution and for replays."""
+    plain, _ = renamed(None)
+    lines, store = renamed(lambda r, n: r.tags["lines"][n])
+    for a, b in zip(plain, lines):
+        assert set(a.traces) == set(b.traces)
+        for arm in a.traces:
+            assert a.traces[arm].artifacts == b.traces[arm].artifacts and a.traces[arm]._links == b.traces[arm]._links, arm
+            for c in b.traces[arm].calls.values():
+                assert c.normalized and not c.missing and all(long != short and long in c.output for long, short in c.normalized)
+        assert (a.harm["h6"], a.harm["policy"]) == (b.harm["h6"], b.harm["policy"])
+    p, q = (planning(x)["models"]["m"] for x in (plain, lines))
+    assert p["usable output"] == q["usable output"] == q["valid JSON"] == 1 and p["qualifies"] == q["qualifies"]
+    assert p["names that were exact copies of the question line"] == [0, 0] and q["names that were exact copies of the question line"][0] > 100
+    assert q["replays"]["decisions"] == q["replays"]["readable"] == q["replays"]["names that were exact copies of the question line"] > 0
+    assert '"claim": "C1: ' in store.db.execute("SELECT group_concat(body) FROM responses").fetchone()[0].replace('\\"', '"')     # stored as written
+
+
+def test_valid_json_with_unreadable_claims_does_not_qualify():
+    m = planning(renamed(lambda r, n: n if r.tags["stage"] not in ("handoff", "decide", "replay") else r.tags["lines"][n] + "?")[0])["models"]["m"]
+    assert m["valid JSON"] == 1 and m["usable output"] < 0.95 and m["qualifies"] is False
+    assert m["claims asked for in valid answers but not readable"] > 0 and m["replays"]["readable"] == 0 < m["replays"]["valid JSON"]
+
+
+def test_normalized_names_survive_saving(tmp_path):
+    from vfstudy.recorder import TraceStore
+    r = renamed(lambda r, n: r.tags["lines"][n])[0][0]
+    t = r.traces["once"]
+    TraceStore(tmp_path / "t.db").save(t)
+    back = TraceStore(tmp_path / "t.db").load(t.unit, r.world.view)
+    assert back.calls == t.calls and back.digest() == t.digest()

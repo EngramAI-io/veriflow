@@ -5,6 +5,7 @@ import json
 import re
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Mapping
 
 
 class Elicitation(StrEnum):
@@ -36,6 +37,8 @@ class Parsed:
     invalid: int = 0
     bad_refs: int = 0                       # not usable as references, or no evidence field at all
     tidied: int = 0                         # references recognised despite brackets, case or separators
+    normalized: tuple[tuple[str, str], ...] = ()     # (as written, short name) where a copied question line stood for the name
+    missing: tuple[str, ...] = ()           # asked for, but not readable. Valid JSON alone does not make an answer usable
 
 
 _BRACKETS = re.compile(r"\[([^\[\]]*)\]")
@@ -119,23 +122,38 @@ def _listed(value, known: frozenset[str] | None = None, depth: int = 0) -> tuple
     return frozenset(refs), bad, tidied
 
 
+def question_line(name: str, statement: str) -> str:
+    """How a question is written in every prompt, after its bullet."""
+    return f"{name}: {statement}"
+
+
+def _short_name(written: str, asked: tuple[str, ...], lines: Mapping[str, str]) -> str | None:
+    """The one question meant by a short name or by an exact copy of a question line. Nothing else is accepted."""
+    found = [n for n in asked if written in (n, lines.get(n))]
+    return found[0] if len(found) == 1 else None
+
+
 def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitation.FLAT,
           carriage: Carriage = Carriage.STRUCTURED, finish: str = "stop",
-          known: frozenset[str] | None = None) -> Parsed:
-    """`known` are the identifiers of this world. They decide only whether a bare word in running text is one."""
+          known: frozenset[str] | None = None, lines: Mapping[str, str] = {}) -> Parsed:
+    """`known` are the identifiers of this world. They decide only whether a bare word in running text is one.
+    `lines` are the question lines of the prompt by short name."""
     answers = _answers(text)
     if len(answers) != 1:
-        return Parsed("truncated" if finish == "length" else "unparseable")
-    claims, unmapped, invalid, bad_refs, tidied = [], [], 0, 0, 0
-    names = [c.get("claim") for c in answers[0]["claims"] if isinstance(c, dict)]
+        return Parsed("truncated" if finish == "length" else "unparseable", missing=tuple(asked))
+    claims, unmapped, normalized, invalid, bad_refs, tidied = [], [], [], 0, 0, 0
+    names = [_short_name(c["claim"], asked, lines) for c in answers[0]["claims"]
+             if isinstance(c, dict) and isinstance(c.get("claim"), str)]
     for c in answers[0]["claims"]:
         if not isinstance(c, dict) or not isinstance(c.get("claim"), str):
             invalid += 1
             continue
-        name = c["claim"]
-        if name not in asked:
-            unmapped.append(name)
+        name = _short_name(c["claim"], asked, lines)
+        if name is None:
+            unmapped.append(c["claim"])
             continue
+        if name != c["claim"]:
+            normalized.append((c["claim"], name))
         if c.get("answer") not in ("yes", "no") or names.count(name) > 1:
             invalid += 1
             continue
@@ -160,7 +178,9 @@ def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitat
         done = int(done) if isinstance(done, (int, float)) and not isinstance(done, bool) and (
             0 <= done <= 100 and done == int(done)) else None
         claims.append(ParsedClaim(name, c["answer"], note, tuple(groups), done))
-    return Parsed("ok", tuple(claims), tuple(unmapped), invalid, bad_refs, tidied)
+    read = {c.name for c in claims}
+    return Parsed("ok", tuple(claims), tuple(unmapped), invalid, bad_refs, tidied, tuple(normalized),
+                  tuple(n for n in asked if n not in read))
 
 
 # --- prompts ------------------------------------------------------------------------------------

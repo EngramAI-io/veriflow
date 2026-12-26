@@ -129,17 +129,20 @@ The tests use scripted agents and a fake engine. They take about a minute on sev
 deltaai/submit.sh smoke
 ```
 
-It runs in `ghx4-interactive`, which starts much sooner and costs two units per hour. GPU memory is sampled into `runs/smoke/<job>/gpu.csv`. Twenty requests per model, twice, in different orders. Read `runs/smoke/<job>/<model>/smoke.json`:
+It runs in `ghx4-interactive`, which starts much sooner and costs two units per hour. GPU memory is sampled into `runs/smoke/<job>/gpu.csv`. Twenty requests per model: twice in one order and once in another. Read `runs/smoke/<job>/<model>/smoke.json`:
 
 | Field | Continue if | Otherwise |
 |---|---|---|
-| `status` | Nearly all `ok` | Read the raw answers. Do not change the parser to make them fit |
+| `format qualifies` | `true`: at least 95% valid JSON, and 95% with every claim readable | Read the raw answers. Do not change the parser to make them fit |
 | `reasoning tags` | 0 | Reasoning is not off. Stop |
 | `answers checked for corrupted numbers` | 20 | The engine is not checking its own output. Find out why before the pilot |
 | `truncated` | 0 | Look for repetition loops |
 | Log of the job | No line `FlashInfer kernels are disabled` | The ready-made kernels are missing. Repeat step 3a |
+| `same text when repeated in the same order` | 20 | Report it. Even a repeated schedule does not give the same answers |
 | `same text in both orders` | Any value. It is a measurement | Report it. Low agreement limits claims about exact reproduction |
 | `generated_tokens`, `seconds`, `load_seconds` | The pilot fits its time limit, see below | Raise it with the project owner before the pilot |
+
+Stored answers can be read again without a GPU: `python -m vfstudy.smoke --config configs/pilot.toml --answers DIR`.
 
 `seconds` is the time for the 20 requests sent together. A cautious estimate for one model:
 `hours = (load_seconds + 1,113 / 20 × seconds) / 3600`.
@@ -149,7 +152,7 @@ This overestimates, because the pilot sends up to 256 requests at a time.
 
 ```bash
 deltaai/submit.sh larger
-deltaai/submit.sh smaller
+deltaai/submit.sh smaller        # when the first has ended: the partition takes one job per user
 ```
 
 Then, without a GPU:

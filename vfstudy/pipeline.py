@@ -11,7 +11,7 @@ from typing import Generator, Iterable, Sequence, TypeVar
 from .backend import Backend, Decoding, Request, Response, ResponseStore, Usage, run_batch
 from .model import TaskView
 from .recorder import Artifact, ContextBuilder, Trace
-from .schema import CLAIM_WORDS, INTRO, Carriage, Elicitation, claim_line, output_instructions, parse
+from .schema import CLAIM_WORDS, INTRO, Carriage, Elicitation, claim_line, output_instructions, parse, question_line
 
 T = TypeVar("T")
 Unit = Generator[Request, Response, T]
@@ -25,23 +25,29 @@ def opening(view: TaskView) -> ContextBuilder:
 
 
 def questions(view: TaskView, names: Sequence[str]) -> str:
+    lines = question_lines(view, names)
+    return "\n".join(["Decide whether each of these is so:", *(f"- {lines[n]}" for n in names)])
+
+
+def question_lines(view: TaskView, names: Sequence[str]) -> dict[str, str]:
     title = {c.name: c.statement for c in view.claims}
-    return "\n".join(["Decide whether each of these is so:", *(f"- {n}: {title[n]}" for n in names)])
+    return {n: question_line(n, title[n]) for n in names}
 
 
 def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitation, carriage, decoding,
             wording=0, words=CLAIM_WORDS) -> Unit[list[Artifact]]:
     builder.instruction(questions(trace.view, asked)).instruction(output_instructions(elicitation, carriage, wording, words))
-    request = builder.build(decoding, stage=stage, asked=tuple(asked), elicitation=elicitation, carriage=carriage,
+    lines = question_lines(trace.view, asked)
+    request = builder.build(decoding, stage=stage, asked=tuple(asked), lines=lines, elicitation=elicitation, carriage=carriage,
                             world=trace.view.world_id, kind="agent")
     response = yield request
     known = frozenset(a.id for a in trace.view.atoms)
     if carriage is Carriage.AUTOMATIC:                # names of findings, always as one flat list
-        parsed = parse(response.text, tuple(asked), Elicitation.FLAT, Carriage.STRUCTURED, response.finish, known)
+        parsed = parse(response.text, tuple(asked), Elicitation.FLAT, Carriage.STRUCTURED, response.finish, known, lines)
     else:
-        parsed = parse(response.text, tuple(asked), elicitation, carriage, response.finish, known)
+        parsed = parse(response.text, tuple(asked), elicitation, carriage, response.finish, known, lines)
     call = trace.record(stage, request, response, parsed.status,
-                        (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied))
+                        (len(parsed.unmapped), parsed.invalid, parsed.bad_refs, parsed.tidied), parsed.normalized, parsed.missing)
     shown = {trace.artifacts[a].claim: trace.artifacts[a] for a in trace.calls[call].artifacts}
     out = []
     for c in parsed.claims:
