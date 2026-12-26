@@ -1,0 +1,22 @@
+# Agents with known faults. Tests the instrument and says nothing about language models.
+name = "scripted check"
+backend = "scripted"
+worlds = 126
+arms = ["once", "structured", "inline", "automatic", "once, grouped"]
+h6 = true
+replay_policies = ["B0", "B1c", "B3", "B10", "H0:slots"]
+replay_most = 3
+
+[models.careful]
+
+[models."forgets permissive evidence"]
+omit = { parameter = 0.4, absence = 0.4, join = 0.4 }
+trust_memory = 0.7
+
+[models."loses links in prose"]
+omit = { value = 0.1, parameter = 0.1, absence = 0.1, join = 0.1, authority = 0.1 }
+carry_loss = { structured = 0.05, inline = 0.25 }
+drop_rate = 0.03
+change_rate = 0.03
+extra_rate = 0.05
+trust_memory = 0.7

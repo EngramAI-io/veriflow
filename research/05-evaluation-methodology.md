@@ -46,17 +46,18 @@ For policy `π`, over (artifact, event) pairs:
 | Precision | Affected share of what was invalidated | Invalidated pairs |
 
 - Precision depends on how many events are irrelevant, which we control. The two rates do not, so they are primary and precision is secondary.
-- "Affected" is support-affected for withdrawals and value-affected for updates. Both labels are reported for both event types.
+- "Affected" is support-affected for withdrawals and value-affected for updates. Updates can also be scored by loss of support. A withdrawal changes no value, so it has only one label.
 - Pairs are averaged within a world, then across worlds. Pooled figures are also given.
 - Artifacts wrong at birth are scored separately, since they have no support set.
 
-**Context tracking is a reference point, not a finding.** When a change hits an atom the artifact observed, B1c always invalidates it. Its miss rate there is 0 and its over-invalidation rate is 1 *by construction*. When a change hits something the artifact never saw, B1c does nothing. Pairs are therefore reported in three strata:
+**Context tracking is a reference point, not a finding.** When a change hits an atom the artifact observed, B1c always invalidates it. Its miss rate there is 0 and its over-invalidation rate is 1 *by construction*. When a change hits something the artifact never saw, B1c does nothing. Pairs are therefore reported in four strata:
 
 | Stratum | What it separates |
 |---|---|
 | Atom observed by the artifact | Declared, screened and rule-based policies against B1c. Here `1 − over-invalidation rate` is the share of context tracking's unnecessary work that a policy avoids |
 | Atom in the world but not observed | B1c against the global flush B10 |
 | Undisplayed field of a displayed record | B1c against record-level B1r |
+| Record retrieved but never displayed | B1r against scope-level B1s |
 
 Any average over strata depends on our event mix, so strata are never pooled into a headline number. For a change to a uniformly chosen observed atom, the expected cost of a policy is `P(affected) · miss + λ · P(unaffected) · over`, and `ρ` sets those two probabilities.
 
@@ -95,7 +96,8 @@ Latency on shared hardware with batching is descriptive only. GPU-hours and toke
    - When both selections leave the same memory, the requests are identical and the difference is exactly zero without a model call.
    - Only updates where they *differ* need replaying, each with one request for `π` and one for the oracle. Identical requests are sent once.
    - If there are too many, a random sample is drawn within each world before any outcome is seen, and weighted by the inverse of its selection probability. Intervals resample worlds, which carries the sampling noise along.
-   - Two strata are reported separately. In *decision-changing* updates the danger is a missed claim. In *harmless* updates, where the oracle removes nothing, the danger is that useful memory was thrown away. Omitting the second would make over-invalidation look free.
+   - Three strata are reported separately. In *decision-changing* updates the danger is a missed claim. In *harmless* updates, where the oracle removes nothing, the danger is that useful memory was thrown away. Omitting these would make over-invalidation look free. The rest change a stored claim but not the decision.
+   - The oracle removes the claims that were right when stored and no longer are. A claim that was wrong from the start is not a tracking error and stays in both arms.
 3. **Stale decisions left standing.** The replay always decides afresh. In use, a decision that was not revoked simply stays. This is the miss rate on the decision itself, needs no replay, and is reported next to the harm.
 
 Withdrawals are left out of the replays: a withdrawn record makes a conclusion unsupported, not false, so there is no right answer to score.
@@ -107,18 +109,17 @@ We do not multiply an average miss rate by an average harm. That is valid only i
 Each failure gets the first matching label:
 
 1. **Pipeline**: engine error, truncation, unparseable output
-2. **Formation**: wrong value from sufficient evidence
-3. **Unobserved support**: right value, no support set in context
-4. **Fabricated link**
-5. **Missing conjunct**, with role
-6. **Unsound group**: a declared alternative that is not sufficient
-7. **Missing alternative**
-8. **Identifier loss**: same claim, link present at one step and gone at the next
-9. **Binding error**: right field, wrong entity or version
-10. **Policy error**: links adequate, policy selected wrongly
-11. **Downstream**: revocation correct, later decision wrong
+2. **Not stated**: usable output that leaves the claim out
+3. **Wrong value**
+4. **Support never observed**: right value, no support set in context
+5. **Fabricated link**
+6. **Identifier loss**: links insufficient now, sufficient at an earlier step for the same value
+7. **Binding error**: links insufficient, and a declared record has the type of a missing one but the wrong entity or version
+8. **Missing conjunct**: links insufficient for any other reason, with roles
+9. **Unsound group**: a declared alternative that is not sufficient
+10. **Missing alternative**
 
-Labels 1–10 are assigned by code. Two people check a random sample of 100.
+Labels 6 and 7 come before 8 because each is a special case of it and would otherwise never be used. Two further failures belong to a policy or a replay and not to an artifact, and are counted there: the links were adequate and the policy still chose wrongly, or the choice was right and the later decision was wrong. All labels are assigned by code. Two people check a random sample of 100.
 
 ## 5.7 Models and compute
 
@@ -192,7 +193,7 @@ The rates are unknown until the pilot measures them, so no total is given here. 
 
 ## 5.10 Analysis
 
-- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 whole templates are resampled. Exact binomial bounds when a count is zero. Tests and p-values use the Wald statistics in `03`, section 3.3, so an interval and a Holm verdict can differ at the margin.
+- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 whole templates are resampled. Exact binomial bounds when a count is zero. If a contrast shows no variation at all, the interval is the exact binomial limit on the share of worlds that could differ. Tests and p-values use the Wald statistics in `03`, section 3.3, so an interval and a Holm verdict can differ at the margin.
 - **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets a verdict: supported, contradicted, bounded or inconclusive (`03`, section 3.3).
 - **Null results**: an interval that includes zero is inconclusive unless the equivalence test succeeds.
 - **Sensitivity**: all primary tests repeated with templates resampled as well as worlds, and split by rule delivery, `ρ`, skeleton and polarity. A mixed-effects regression may be added at analysis time. It needs a statistics package that the harness does not include.

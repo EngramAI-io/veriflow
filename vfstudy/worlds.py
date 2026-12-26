@@ -46,7 +46,14 @@ class World:
     wording: dict[tuple[str, str], str]   # (source, field) -> label in use
     layout: int
     all_domains: dict                 # irrelevant and undisplayed cells included
-    _supports: dict = field(default_factory=dict, repr=False, compare=False)
+    _supports: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+    _memo: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+
+    def memo(self, key, compute):
+        """Remember something derived from this world, which never changes."""
+        if key not in self._memo:
+            self._memo[key] = compute()
+        return self._memo[key]
 
 
 def with_probe(skeleton: str) -> tuple[str, str]:
@@ -414,7 +421,11 @@ def _undisplayed(b, rows, s, v):
 
 def labels(w: World) -> dict[str, bool]:
     """The right yes/no answer to every proposition."""
-    return {name: evaluate(rule, w.assignment) for name, rule in w.rules.items()}
+    return dict(_labels(w))
+
+
+def _labels(w: World) -> dict[str, bool]:
+    return w.memo("labels", lambda: {name: evaluate(rule, w.assignment) for name, rule in w.rules.items()})
 
 
 def support_ids(w: World, name: str) -> frozenset[frozenset[str]]:
@@ -472,6 +483,10 @@ def admitted_world(index: int, domain: str, skeletons, dilution: float, delivery
 # --- change events ------------------------------------------------------------------------------
 
 def enumerate_events(w: World) -> list[ChangeEvent]:
+    return list(w.memo("events", lambda: _events(w)))
+
+
+def _events(w: World) -> list[ChangeEvent]:
     rng = random.Random(f"events|{w.view.world_id}")
     shown = sorted(w.view.shown(), key=lambda a: a.id)
     events = [ChangeEvent("withdraw", frozenset({a.id})) for a in shown]

@@ -227,12 +227,12 @@ def stratum(t: Trace, artifact_id: str, e: ChangeEvent) -> Stratum:
 
 
 def loses_support(w: World, claim: str, e: ChangeEvent) -> bool:
-    return all(s & e.atom_ids for s in support_ids(w, claim))
+    return w.memo(("support", claim, e), lambda: all(s & e.atom_ids for s in support_ids(w, claim)))
 
 
 def changes_value(w: World, claim: str, e: ChangeEvent) -> bool:
-    now = {**w.assignment, **{c: v for c, v in e.changes if c in w.assignment}}
-    return evaluate(w.rules[claim], now) != labels(w)[claim]
+    now = lambda: {**w.assignment, **{c: v for c, v in e.changes if c in w.assignment}}
+    return w.memo(("value", claim, e), lambda: evaluate(w.rules[claim], now()) != labels(w)[claim])
 
 
 def affected(w: World, claim: str, e: ChangeEvent) -> bool:

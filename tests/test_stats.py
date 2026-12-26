@@ -65,6 +65,8 @@ def test_nothing_varied():
     assert same.p == 1 and same.interval.high == pytest.approx(exact_upper(0, 5))
     assert not bounded({"m": {str(i): 0.0 for i in range(5)}}) and bounded({"m": {str(i): 0.0 for i in range(100)}})
     assert wald({"m": {str(i): -1.0 for i in range(10)}}).p == pytest.approx(2 ** -9)
+    many, few = {"m": {str(i): 0.0 for i in range(400)}}, {str(i): str(i % 12) for i in range(400)}
+    assert bounded(many, few, use_t=True)                  # no omission in 400 worlds is not weaker news than one
     assert wald({}).p is None and wald({"m": {"1": 1.0}}).p is None
 
 

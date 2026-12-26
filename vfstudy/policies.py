@@ -21,16 +21,20 @@ def _records(t: Trace, ids: Iterable[str]) -> set:
     return {t.view.atom(i).record for i in ids}
 
 
+def _seen_records(t: Trace, a: str, everything: bool) -> set:
+    return t.memo(("records", a, everything), lambda: _records(t, t.in_scope(a) if everything else t.observed(a)))
+
+
 def never(t, a, e, v):
     return False
 
 
 def scope(t, a, e, v):
-    return bool(_records(t, e.atom_ids) & _records(t, t.in_scope(a)))
+    return bool(_records(t, e.atom_ids) & _seen_records(t, a, True))
 
 
 def prompt_records(t, a, e, v):
-    return bool(_records(t, e.atom_ids) & _records(t, t.observed(a)))
+    return bool(_records(t, e.atom_ids) & _seen_records(t, a, False))
 
 
 def prompt_cells(t, a, e, v):
@@ -79,13 +83,17 @@ def bound(t: Trace, a: str, atom_id: str) -> bool:
     return fits and not any(o.cell == atom.cell and o.version > atom.version for o in seen)
 
 
-def verified(t: Trace, a: str, by_group: bool = False, _seen: frozenset = frozenset()) -> bool:
+def verified(t: Trace, a: str, by_group: bool = False) -> bool:
     """Existence and binding, for this artifact and every artifact it cites. Cannot detect a missing link."""
+    return t.memo(("verified", a, by_group), lambda: _verify(t, a, by_group, frozenset()))
+
+
+def _verify(t: Trace, a: str, by_group: bool, _seen: frozenset) -> bool:
     groups = t.groups(a) if by_group else frozenset({t.declared(a)})
     if not groups or not all(groups) or t.fabricated(a) or not all(bound(t, a, i) for g in groups for i in g):
         return False
     seen = _seen | {a}
-    return all(verified(t, c, by_group, seen) for c in t.cited(a) - seen)
+    return all(_verify(t, c, by_group, seen) for c in t.cited(a) - seen)
 
 
 def verified_any_hit(t, a, e, v):

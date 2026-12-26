@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from functools import lru_cache
 from itertools import product
 from statistics import mean
@@ -8,7 +9,7 @@ import pytest
 from vfstudy.lexicon import DOMAINS, FILLER, LAYOUTS, PHRASING
 from vfstudy.model import PERMISSIVE, Role, type_of
 from vfstudy.oracle import core
-from vfstudy.rules import UnsupportedRule, cells_of, evaluate
+from vfstudy.rules import Not, UnsupportedRule, cells_of, evaluate
 from vfstudy.worlds import (DILUTIONS, SKELETONS, admit, admitted_world, enumerate_events, generate, labels,
                             support_ids, to_json, with_probe)
 
@@ -170,3 +171,10 @@ def test_rule_text_never_contains_evidence_values_for_thresholds():
 
 def test_json_round_trip_is_plain():
     assert json.loads(to_json(world()))["world_id"] == world().view.world_id
+
+
+def test_a_modified_world_does_not_inherit_remembered_facts():
+    w = world(0, "refund", "S1")
+    before = labels(w)[w.probe], support_ids(w, w.probe)
+    flipped = replace(w, rules={**w.rules, w.probe: Not(w.rules[w.probe])})
+    assert labels(flipped)[w.probe] is not before[0] and support_ids(flipped, w.probe) == before[1]

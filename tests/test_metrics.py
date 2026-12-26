@@ -114,7 +114,7 @@ def sums(n=3):
     given = {w.view.atom("aaaa").cell: "y", **{c: "y" for c in cells}}
     return replace(w, view=replace(w.view, atoms=(*keep, *items)), assignment=given, domains={c: YN for c in given},
                    current={a.cell: a for a in (*keep, *items) if a.id != "oooo"},
-                   roles={"aaaa": Role.PARAMETER, **{i.id: Role.VALUE for i in items}}, _supports={})
+                   roles={"aaaa": Role.PARAMETER, **{i.id: Role.VALUE for i in items}})
 
 
 def test_typed_gap_and_its_chance():

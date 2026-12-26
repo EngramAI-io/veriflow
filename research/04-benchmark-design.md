@@ -71,6 +71,7 @@ Each world contains:
 - some records with fields that are not displayed, so record-level and cell-level tracking can differ,
 - one consequential decision and two or three intermediate claims,
 - a few records that were retrieved but not shown to the agent, so scope-level and prompt-level exposure can differ,
+- skeletons in pairs, so that every world has a probe skeleton (S4 or S5). S1 and S4 give the same pair, which leaves 6 pairs × 3 domains × 3 dilutions × 2 rule deliveries = 108 distinct conditions, and that pair appears twice as often,
 - one **probe claim** among them: a claim that holds, with at least one core atom of the value role and one of a permissive role,
 - fictional entities and fictional policies.
 

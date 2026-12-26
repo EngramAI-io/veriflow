@@ -1,0 +1,128 @@
+"""Policies, harm, reproducibility and the command line, on agents with known faults."""
+import json
+
+import pytest
+
+from e2e import blind, run
+from vfstudy.analysis import harm_table, h6, collect, loss_curves, policy_table
+from vfstudy.run import ConfigError, dry_run, load_config, main, git_commit, design, Config
+from vfstudy.stats import wald
+
+GONE = ("single withdrawal", "group withdrawal")
+
+
+def table(o, arm):
+    rows = policy_table(o.runs, [arm], draws=50)[arm]
+    return lambda policy, what, where="observed": {
+        rho: (x[policy]["miss_rate"]["estimate"], x[policy]["over_rate"]["estimate"]) for rho, x in rows[what][where].items()}
+
+
+def test_a_perfect_grouped_agent_makes_group_tracking_exact():
+    get = table(run(["once, grouped"], n=63), "once, grouped")
+    for what in GONE:
+        for exact in ("B4", "B9 (complete)", "H0 (complete)", "B12"):
+            assert set(get(exact, what).values()) == {(0.0, 0.0)}, (exact, what)
+        assert set(get("B1c", what).values()) == {(0.0, 1.0)} and set(get("B0", what).values()) == {(1.0, 0.0)}
+        assert all(miss == 0 and over > 0 for miss, over in get("B3", what).values())
+        assert all(miss == 0 for miss, _ in get("B9 (slots)", what).values())
+        # The binding check rejects sound evidence about an entity that only the policy text names (S5).
+        assert all(miss == 0 and over < 0.05 for miss, over in get("B5g", what).values())
+    assert all(over == 0 for _, over in get("B12", "update").values())
+
+
+def test_exposure_costs_more_when_there_is_more_clutter():
+    rows = policy_table(run(["once"], n=126).runs, ["once"], draws=50)["once"]["single withdrawal"]["observed"]
+    needless = {rho: x["B1c"]["over_rate_pairs"][1] / (x["B1c"]["over_rate_pairs"][1] + x["B1c"]["miss_rate_pairs"][1])
+                for rho, x in rows.items()}
+    assert needless["0.25"] < needless["0.5"] < needless["0.8"]
+
+
+def test_missed_revocations_match_the_omission_rate():
+    q = 0.25
+    rows = policy_table(run(["once"], omit=blind(q)).runs, ["once"], draws=50)["once"]["single withdrawal"]["observed"]
+    missed, n = map(sum, zip(*(x["B3"]["miss_rate_pairs"] for x in rows.values())))
+    assert n > 500 and missed / n == pytest.approx(q, abs=0.05)      # a single withdrawal hurts only through a core record
+    random_missed = sum(x["B11"]["miss_rate_pairs"][0] for x in rows.values())
+    assert random_missed / n == pytest.approx(q, abs=0.06)           # random omission is what the control imitates
+
+
+def test_the_prototype_fills_empty_types_only_and_its_gate_can_fail():
+    o = run(["structured"], omit={"parameter": 0.5, "absence": 0.5, "join": 0.5})
+    get = table(o, "structured")
+    miss = lambda p: sum(m for m, _ in get(p, "single withdrawal").values())
+    assert miss("H0 (none)") == miss("B3") > miss("H0 (slots_missing)") > miss("H0 (slots)") == 0
+    assert loss_curves(o.runs, draws=500)["gate"] is True
+    assert loss_curves(run(["structured"]).runs, draws=500)["gate"] is False      # nothing to add to perfect links
+
+
+@pytest.fixture(scope="module")
+def misled():
+    return run(["structured"], n=63, omit=blind(0.3), trust_memory=0.6, h6=True, replay_policies=("B0", "B3", "B10"))
+
+
+def test_harm_of_stale_claims_matches_the_trust_in_memory(misled):
+    x = wald(collect(misled.runs, h6)).interval
+    assert x.worlds > 50 and x.low < 0.6 < x.high + 0.1
+    harm = harm_table(misled.runs, draws=200)
+    decisive = {p: harm[p]["changes the decision"]["estimate"] for p in ("B0", "B3", "B10")}
+    assert decisive["B0"] == pytest.approx(0.6, abs=0.12) and 0 < decisive["B3"] < decisive["B0"] and decisive["B10"] == 0
+
+
+def test_replays_are_planned_before_any_is_sent_and_stay_within_their_limit(misled):
+    for r in misled.runs:
+        for x in r.harm["policy"].values():
+            assert x["replayed"] == min(3, x["differing"]) and x["differing"] <= x["total"]
+
+
+CONFIG = '''name = "small"
+backend = "scripted"
+worlds = 6
+arms = ["once", "structured", "inline"]
+h6 = true
+replay_policies = ["B3", "H0:slots"]
+draws = 200
+[models.a]
+omit = { absence = 0.5 }
+[models.b]
+carry_loss = 0.2
+'''
+
+
+def test_runs_are_reproducible_to_the_byte_and_never_overwritten(tmp_path, capsys):
+    f = tmp_path / "c.toml"
+    f.write_text(CONFIG)
+    for d in "xy":
+        assert main(["--config", str(f), "--out", str(tmp_path / d)]) == 0
+    for name in ("results.json", "manifest.json", "harm.json", "worlds_with_answers.jsonl"):
+        assert (tmp_path / "x" / name).read_bytes() == (tmp_path / "y" / name).read_bytes(), name
+    m = json.loads((tmp_path / "x" / "manifest.json").read_text())
+    assert m["scripted"] is True and m["git_commit"] == git_commit() and len(git_commit()) == 40
+    assert main(["--config", str(f), "--out", str(tmp_path / "x")]) == 2 and "never overwritten" in capsys.readouterr().err
+    f.write_text(CONFIG.replace('draws = 200', 'draws = 200\nseed = 1'))
+    assert main(["--config", str(f), "--out", str(tmp_path / "z")]) == 0
+    assert (tmp_path / "x" / "results.json").read_bytes() != (tmp_path / "z" / "results.json").read_bytes()
+
+
+def test_live_inference_is_refused(tmp_path, capsys):
+    assert main(["--config", "configs/pilot.toml", "--out", str(tmp_path / "o")]) == 2
+    assert "only scripted agents can run" in capsys.readouterr().err and not (tmp_path / "o").exists()
+    for bad in ({"backend": "openai"}, {"arms": ["nonsense"]}, {"surprise": 1}, {"replay_policies": ["B99"]}, {"models": {}}):
+        with pytest.raises(ConfigError):
+            load_config({"name": "x", "backend": "scripted", "worlds": 1, "models": {"m": {}}, **bad})
+
+
+def test_pilot_calls_add_up():
+    d = dry_run(load_config("configs/pilot.toml"))
+    # 42 worlds: once 1, attribution 1, structured 4, inline 4, automatic 2, no links 1. 21 worlds: 4 + 4 + 1 + 1 + 1
+    assert d["calls_per_model"] == 42 * 13 + 21 * 11 == 777
+    assert d["replays_per_model_example"] <= d["replay_limit_per_model"] == 21 * (2 + 3 * 2 * 1 * 2)
+
+
+def test_design_is_balanced():
+    rows = design(Config("t", "scripted", 126, {"m": {}}))
+    # S1 and S4 share one pair of claims, so 6 pairs x 3 domains x 3 dilutions x 2 deliveries
+    assert len({r[1:5] for r in rows}) == 108
+    for k in (1, 3, 4):
+        counts = [sum(r[k] == v for r in rows[:42]) for v in {r[k] for r in rows}]
+        assert max(counts) - min(counts) <= 1
+    assert sorted(sum(r[2] == v for r in rows[:42]) for v in {r[2] for r in rows}) == [6, 6, 6, 6, 6, 12]

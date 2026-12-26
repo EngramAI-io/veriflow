@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -117,12 +118,19 @@ def wald(data: Differences, groups: Mapping[str, str] | None = None, use_t: bool
     influence = ((total - count * means) / n).mean(1)
     se = float(math.sqrt(g / (g - 1) * (influence ** 2).sum()))
     df = g - 1 if use_t else None
-    if se < 1e-12:                                        # nothing varied: a Wald interval would have no width
-        reach = exact_upper(0, g, level)
+    if se < 1e-12:
+        # Nothing varied, so a Wald interval would have no width and clustering cannot be estimated.
+        # Use the exact limit on the share of worlds that could still differ.
+        reach = exact_upper(0, worlds, level)
         p = 1.0 if abs(estimate) < 1e-12 else min(1.0, 2.0 ** (1 - g))
         return Test(Interval(estimate, estimate - reach, estimate + reach, worlds, g), 0.0, p, df)
     reach = critical(1 - level, df) * se
     return Test(Interval(estimate, estimate - reach, estimate + reach, worlds, g), se, tail(estimate / se, df), df)
+
+
+@lru_cache(maxsize=16)
+def _weights(g: int, n: int, seed: int) -> np.ndarray:
+    return np.random.default_rng(seed).multinomial(g, np.full(g, 1 / g), size=n).astype(float)
 
 
 def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level: float = 0.95, n: int = 10_000,
@@ -134,7 +142,7 @@ def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level:
     estimate = float((total.sum(0) / count.sum(0)).mean())
     if g < 2:
         return Interval(estimate, None, None, worlds, g)
-    draws = np.random.default_rng(seed).multinomial(g, np.full(g, 1 / g), size=n).astype(float)
+    draws = _weights(g, n, seed)
     top, bottom = draws @ total, draws @ count
     ok = (bottom > 0).all(1)
     values = (top[ok] / bottom[ok]).mean(1)

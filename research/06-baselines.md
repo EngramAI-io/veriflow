@@ -39,7 +39,7 @@ Checks are separated because they catch different faults:
 3. **Entailment**: the declared atoms together support the claim, judged by a model.
 4. **Replay**: executing the rule on the declared atoms gives the stated value.
 
-B5f and B5g use checks 1 and 2, which are deterministic and need no rule. They cannot detect a missing link. Check 4 can, but needs the complete rule, and then B9 needs no declared links either (Proposition 4). Check 3 is the only general test of completeness. It needs a model call and its error rate would have to be measured.
+B5f and B5g use checks 1 and 2, which are deterministic and need no rule. They cannot detect a missing link. The binding check also rejects some sound evidence: when only the policy text names an entity, and the records link the subject to a different one, evidence about the named entity looks foreign. This happens in the join skeleton S5. Check 4 can, but needs the complete rule, and then B9 needs no declared links either (Proposition 4). Check 3 is the only general test of completeness. It needs a model call and its error rate would have to be measured.
 
 An earlier version compared grouped, verified links with flat, unverified ones. That mixed three changes. They are now crossed:
 

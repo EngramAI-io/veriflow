@@ -161,6 +161,12 @@ class Trace:
         """Records retrieved on the way to this artifact, whether or not a prompt contained them."""
         return self._seen(artifact_id, True, "scope")
 
+    def memo(self, key, compute):
+        """Remember something derived from this trace. Forgotten whenever the trace grows."""
+        if key not in self._cache:
+            self._cache[key] = compute()
+        return self._cache[key]
+
     # -- what was declared --
 
     def raw(self, artifact_id: str, kind: str = "declared") -> tuple[frozenset[str], ...]:
