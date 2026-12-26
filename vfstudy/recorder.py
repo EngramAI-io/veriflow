@@ -9,13 +9,14 @@ import hashlib
 import json
 import re
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import product
 from pathlib import Path
 from typing import Iterable, Sequence
 
 from .backend import Decoding, Request, Response
 from .model import Atom, TaskView
+from .schema import answer_schema
 
 _WORD = re.compile(r"[A-Za-z0-9]+")
 _MAX_GROUPS = 5000
@@ -87,6 +88,8 @@ class ContextBuilder:
         return self
 
     def build(self, decoding: Decoding, **tags) -> Request:
+        if decoding.output_mode == "json_schema":
+            decoding = replace(decoding, schema=answer_schema(tags["asked"], tags["elicitation"], tags["carriage"]))
         return Request("\n".join(self.parts), decoding, dict(
             tags, atoms=tuple(self._atoms), retrieved=tuple(self._retrieved), artifacts=tuple(self._artifacts)))
 

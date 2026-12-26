@@ -229,6 +229,26 @@ def output_instructions(elicitation: Elicitation, carriage: Carriage, wording: i
     return "\n".join([f"Reply with one JSON object: {{\"claims\": [...]}}. Each entry has {', '.join(fields)}.", *extra])
 
 
+def answer_schema(asked: tuple[str, ...], elicitation: Elicitation, carriage: Carriage) -> str:
+    """The form that `output_instructions` asks for, as a JSON schema for the engine. It says nothing about content.
+
+    Every list may be empty and may hold any text, so that missing, wrong and invented records stay possible. No
+    identifier of a record appears here. A claim may be left out or given twice, and then counts as before.
+    """
+    text = {"type": "string"}
+    fields: dict = {"claim": {"type": "string", "enum": list(asked)}, "answer": {"type": "string", "enum": ["yes", "no"]}, "note": text}
+    if elicitation is not Elicitation.NONE:
+        names = {"type": "array", "items": text}
+        if carriage is Carriage.AUTOMATIC or carriage is Carriage.STRUCTURED and elicitation is Elicitation.FLAT:
+            fields["evidence"] = names
+        elif carriage is Carriage.STRUCTURED:
+            fields["evidence_sets"] = {"type": "array", "items": names}
+        fields["completeness"] = {"type": "integer", "minimum": 0, "maximum": 100}
+    entry = {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+    return json.dumps({"type": "object", "properties": {"claims": {"type": "array", "items": entry}}, "required": ["claims"],
+                       "additionalProperties": False})
+
+
 def words_used(note: str, raw: tuple[frozenset[str], ...], carriage: Carriage) -> int:
     """Length of an entry. Inline identifiers are already part of the note."""
     return len(note.split()) + (0 if carriage is Carriage.INLINE else sum(map(len, raw)))

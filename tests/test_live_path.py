@@ -1,6 +1,7 @@
 """The path a real model takes, with a fake engine: collect answers on a node, analyse them elsewhere."""
 import dataclasses
 import json
+import re
 
 import pytest
 
@@ -329,6 +330,30 @@ def test_every_request_has_the_limit_and_the_sampling_of_its_model():
         assert {(r.decoding.max_tokens, r.decoding.temperature, r.decoding.top_p, r.decoding.top_k) for r in requests} == {(16384, *want)}
     p = load_config("configs/pilot.toml")
     assert {(r.decoding.max_tokens, r.decoding.temperature) for r in example_requests(p, "larger")} == {(1500, 0.0)}
+
+
+def test_the_enforced_form_is_that_of_the_prompt_and_gives_no_hint_about_evidence():
+    c = load_config("configs/qualification.toml")
+    assert c.output_mode == "json_schema" and load_config("configs/pilot.toml").output_mode == "free"
+    assert len({json.dumps(m["engine"]["structured_outputs_config"], sort_keys=True) for m in c.models.values()}) == 1
+    worlds = {w.view.world_id: w for w in make_worlds(c)}
+    requests = {m: example_requests(c, m) for m in c.models}
+    a, b = ({(r.prompt, r.decoding.schema) for r in x if r.tags["kind"] == "agent" and not r.tags["artifacts"]} for x in requests.values())
+    assert a == b and len(a) > 200                                                                               # the same for both families
+    for r in requests["qwen"]:
+        assert r.decoding.output_mode == "json_schema"
+        entry = json.loads(r.decoding.schema)["properties"]["claims"]["items"]
+        assert entry["properties"]["claim"]["enum"] == list(r.tags["asked"]) and entry["properties"]["answer"]["enum"] == ["yes", "no"]
+        wanted = [f for f in ("claim", "answer", "note", "evidence", "evidence_sets", "completeness") if f'"{f}": ' in r.prompt.split("Reply with one JSON object")[1]]
+        assert list(entry["properties"]) == entry["required"] == wanted
+        for f in ("evidence", "evidence_sets"):                                                 # any text, any number, none included
+            assert entry["properties"].get(f, {}) in ({}, {"type": "array", "items": {"type": "string"}},
+                                                      {"type": "array", "items": {"type": "array", "items": {"type": "string"}}})
+        words = set(re.findall(r"\w+", r.decoding.schema))
+        assert not words & {x.id for x in worlds[r.tags["world"]].view.atoms}
+    free = example_requests(dataclasses.replace(c, output_mode="free"), "qwen")
+    first = lambda x: {r.prompt for r in x if not r.tags["artifacts"]}                          # later ones quote scripted answers
+    assert first(free) == first(requests["qwen"]) and not any(r.decoding.schema for r in free)
 
 
 def test_sessions_and_batches_say_how_requests_were_scheduled(tmp_path, node):

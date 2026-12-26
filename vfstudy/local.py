@@ -34,7 +34,8 @@ class LocalModel:
     checkpoint: str
     revision: str                                 # full commit hash. A branch name can move
     gpus: int = 1
-    dtype: str = "bfloat16"
+    dtype: str = "bfloat16"                       # of whatever the checkpoint does not store in another format
+    quantization: str = "none"                    # as the checkpoint is stored. Only a record: the engine reads it from there
     max_model_len: int = 8192
     template: Mapping[str, object] = field(default_factory=lambda: {"enable_thinking": False})
     prompt_ends_with: str = ""                    # refuse prompts that end otherwise, since reasoning would be on
@@ -98,7 +99,7 @@ def require_checked(folder: Path) -> None:
 
 def _packages() -> dict:
     out = {}
-    for name in ("torch", "transformers", "flashinfer-python", "flashinfer-cubin"):     # the last two hold GPU kernels
+    for name in ("torch", "transformers", "flashinfer-python", "flashinfer-cubin", "xgrammar"):     # flashinfer holds GPU kernels, xgrammar enforces the form
         try:
             out[name] = metadata.version(name)
         except metadata.PackageNotFoundError:
@@ -149,14 +150,15 @@ def seed_for(r: Request) -> int:
 
 class LocalBackend:
     def __init__(self, engine, tokenizer, sampling_params, model: LocalModel, engine_version: str, load_seconds: float = 0.0,
-                 modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}, effective: Mapping[str, object] = {}):
+                 modes: Mapping[str, str] = {}, packages: Mapping[str, str] = {}, effective: Mapping[str, object] = {}, constraint=None):
+        self.constraint = constraint                   # makes the engine enforce a schema on what follows the reasoning
         self.engine, self.tokenizer, self.sampling_params, self.model = engine, tokenizer, sampling_params, model
         self.gpus, self.load_seconds, self.effective = model.gpus, load_seconds, dict(effective)
         self.reasoning_end = _one_token(tokenizer, model.reasoning_ends_with) if model.reasoning_ends_with else None
         how = tokenizer.chat_template or rendered(tokenizer, model, "x")[0]          # an encoder is known by what it writes
         template = json.dumps([how, dict(model.template)], sort_keys=True)
         self.info = BackendInfo(
-            model.checkpoint, model.revision, model.revision, "vllm", engine_version, model.dtype, "none",
+            model.checkpoint, model.revision, model.revision, "vllm", engine_version, model.dtype, model.quantization,
             template=hashlib.sha256(template.encode()).hexdigest(), settings=json.dumps(
                 {**model.engine_args(), **({"reasoning_ends_with": model.reasoning_ends_with} if model.reasoning_ends_with else {}), "stop_token_ids": model.stop_token_ids, "modes": dict(modes),
                  "packages": dict(packages)}, sort_keys=True))
@@ -165,15 +167,21 @@ class LocalBackend:
         inputs, params = [], []
         for r in requests:
             d = r.decoding
-            if d.output_mode != "free":
-                raise ValueError(f"output_mode {d.output_mode} is not supported")
+            if d.output_mode not in ("free", "json_schema") or (d.output_mode == "json_schema") != bool(d.schema):
+                raise ValueError(f"output_mode {d.output_mode} is not supported, or does not fit the schema")
+            form = {}
+            if d.schema:
+                config = self.model.engine.get("structured_outputs_config", {})
+                if self.constraint is None or self.reasoning_end is not None and not config.get("reasoning_parser"):
+                    raise ValueError("output_mode json_schema: the engine is not set up to leave the reasoning free")
+                form = {"structured_outputs": self.constraint(json=d.schema)}
             text, ids = rendered(self.tokenizer, self.model, r.prompt)
             if len(ids) + d.max_tokens > self.model.max_model_len:
                 raise ValueError(f"a prompt of {len(ids)} tokens with {d.max_tokens} to generate does not fit {self.model.max_model_len}")
             inputs.append((text, ids))
             params.append(self.sampling_params(temperature=d.temperature, top_p=d.top_p, top_k=d.top_k, seed=seed_for(r),
                                                max_tokens=d.max_tokens, repetition_penalty=1.0,
-                                               stop_token_ids=list(self.model.stop_token_ids)))
+                                               stop_token_ids=list(self.model.stop_token_ids), **form))
         outputs = self.engine.generate([{"prompt_token_ids": ids} for _, ids in inputs], params, use_tqdm=False)
         return [self._response(*i, o) for i, o in zip(inputs, outputs, strict=True)]
 
@@ -221,6 +229,8 @@ def load(model: LocalModel, root: Path | str, env: Mapping[str, str] | None = No
     start = time.monotonic()
     import vllm
     tokenizer = load_tokenizer(folder, model)
-    engine = vllm.LLM(model=str(folder), **model.engine_args())
+    engine, constraint = vllm.LLM(model=str(folder), **model.engine_args()), None
+    if "structured_outputs_config" in model.engine:
+        from vllm.sampling_params import StructuredOutputsParams as constraint
     return LocalBackend(engine, tokenizer, vllm.SamplingParams, model, vllm.__version__, time.monotonic() - start,
-                        {k: env[k] for k in MODES if k in env}, _packages(), effective(engine))
+                        {k: env[k] for k in MODES if k in env}, _packages(), effective(engine), constraint)

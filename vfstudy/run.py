@@ -85,6 +85,7 @@ class Config:
     seed: int = 0
     draws: int = 10_000
     max_tokens: int = 1500
+    output_mode: str = "free"                      # free | json_schema: the engine enforces the form of the answer
     smoke_first: int = -1                          # first world of the smoke test. -1: the pilot's own worlds
     batch: int = 256                               # requests sent at once. An interruption loses at most this many
 
@@ -93,7 +94,7 @@ class Config:
 
     def decoding(self, model: str) -> Decoding:
         """For every request of the model: traces, attributions and replays alike."""
-        return Decoding(max_tokens=self.max_tokens, **self.models.get(model, {}).get("sampling", {}))
+        return Decoding(max_tokens=self.max_tokens, output_mode=self.output_mode, **self.models.get(model, {}).get("sampling", {}))
 
 
 def load_config(source: Path | str | Mapping) -> Config:
@@ -104,6 +105,7 @@ def load_config(source: Path | str | Mapping) -> Config:
     c = Config(**{k: tuple(v) if isinstance(v, list) else v for k, v in raw.items()})
     problems = [f"unknown arm {a}" for a in (*c.arms, *c.arm_worlds) if a not in ARMS]
     problems += [f"unknown policy {p}" for p in c.replay_policies if p.split(":")[0] not in POLICIES]
+    problems += [f"unknown output_mode {c.output_mode}"] if c.output_mode not in ("free", "json_schema") else []
     problems += ["a count must be positive"] if c.worlds < 1 or not c.models else []
     problems += ["replay_most must be at least 1"] if c.replay_most < 1 else []
     problems += ["replays need the structured arm"] if (c.h6 or c.replay_policies) and "structured" not in c.arms else []

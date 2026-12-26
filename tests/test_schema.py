@@ -206,3 +206,23 @@ def test_valid_json_alone_is_not_readable():
         p = parse(text, ASKED, lines=LINES)
         assert p.status == "ok" and p.missing == ASKED
     assert parse("no", ASKED).missing == ASKED
+
+
+def test_the_enforced_form_accepts_incomplete_and_wrong_answers():
+    """With the grammar library itself: form is enforced, content is not."""
+    xgr = pytest.importorskip("xgrammar")
+    from xgrammar.testing import _is_grammar_accept_string as accepts
+    from vfstudy.schema import answer_schema
+    g = {e: xgr.Grammar.from_json_schema(answer_schema(("C1", "C2"), e, c)) for e, c in (
+        (Elicitation.FLAT, Carriage.STRUCTURED), (Elicitation.GROUPED, Carriage.STRUCTURED), (Elicitation.NONE, Carriage.STRUCTURED))}
+    entry = lambda **k: {"claim": "C1", "answer": "no", "note": "", "evidence": [], "completeness": 5, **k}
+    write = lambda *e, **k: json.dumps({"claims": list(e)}, **k)
+    flat = g[Elicitation.FLAT]
+    for good in (write(entry()), write(entry(evidence=["zzzz", "the policy"])), write(), write(entry(), entry()), write(entry(), indent=2)):
+        assert accepts(flat, good), good
+        assert parse(good, ("C1", "C2")).missing                                                # and still counts as before
+    for bad in (json.dumps(entry()), write(entry(claim="C1: is met")), write(entry(answer="maybe")), write(entry(completeness=101)),
+                write(entry(evidence="bdfg")), write({k: v for k, v in entry().items() if k != "evidence"})):
+        assert not accepts(flat, bad), bad
+    plain = {k: v for k, v in entry().items() if k not in ("evidence", "completeness")}
+    assert accepts(g[Elicitation.NONE], write(plain)) and accepts(g[Elicitation.GROUPED], write({**plain, "evidence_sets": [["bdfg"], []], "completeness": 0}))

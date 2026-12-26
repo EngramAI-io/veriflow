@@ -13,6 +13,9 @@ replay_most = 1
 replay_worlds = 21
 max_tokens = 16384               # reasoning and answer together
 batch = 256
+# The engine enforces the form of the answer once the reasoning has ended: wrapper, fields, types, yes or no, and the names
+# of the claims. Evidence lists may be empty and may hold any text. Amendment of section 12.13, made before the pilot.
+output_mode = "json_schema"
 
 [arm_worlds]
 "structured, 40 words" = 21
@@ -24,11 +27,14 @@ batch = 256
 # Sampling is what each checkpoint ships in generation_config.json. Greedy decoding, used in the first pilot, sent the
 # reasoning of the 122B into endless loops in 2 of 40 answers of the smoke test. No penalty for repetition: it would
 # discourage naming records again that the reasoning has already named.
+# Both models mark their reasoning with the same two tokens. The parser of that name only looks for them, so the engine
+# leaves the reasoning alone in the same way for both.
 [models.deepseek]
 checkpoint = "deepseek-ai/DeepSeek-V4-Flash-0731"
 revision = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
 gpus = 2
-dtype = "bfloat16"               # of whatever is not stored in FP4 or FP8
+dtype = "bfloat16"
+quantization = "official: experts MXFP4, most other weights FP8"
 max_model_len = 20480
 tokenizer = "deepseek_v4"
 # "low" is the checkpoint's own default and adds nothing to the prompt. The engine would choose "high", which adds a text.
@@ -38,17 +44,18 @@ reasoning_ends_with = "</think>"
 sampling = { temperature = 1.0, top_p = 1.0 }
 stop_token_ids = [1]
 # Asynchronous scheduling reserves the attention's working state twice. On two GPUs that memory is needed for the answers.
-engine = { enable_prefix_caching = false, gpu_memory_utilization = 0.92, max_num_seqs = 64, max_num_batched_tokens = 8192, async_scheduling = false, block_size = 256, kv_cache_dtype = "fp8", kernel_config = { enable_flashinfer_autotune = false } }
+engine = { structured_outputs_config = { backend = "xgrammar", reasoning_parser = "deepseek_r1" }, enable_prefix_caching = false, gpu_memory_utilization = 0.92, max_num_seqs = 64, max_num_batched_tokens = 8192, async_scheduling = false, block_size = 256, kv_cache_dtype = "fp8", kernel_config = { enable_flashinfer_autotune = false } }
 
 [models.qwen]
 checkpoint = "Qwen/Qwen3.5-122B-A10B-FP8"
 revision = "a099dee70ccfcd8d5dda56aaa0b60cb8ecadabc9"
 gpus = 2
 dtype = "bfloat16"
+quantization = "official: FP8"
 max_model_len = 20480
 template = { enable_thinking = true }
 prompt_ends_with = "<think>\n"
 reasoning_ends_with = "</think>"
 sampling = { temperature = 0.6, top_p = 0.95, top_k = 20 }
 stop_token_ids = [248046, 248044]
-engine = { language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9, max_num_seqs = 64, kernel_config = { enable_flashinfer_autotune = false } }
+engine = { structured_outputs_config = { backend = "xgrammar", reasoning_parser = "deepseek_r1" }, language_model_only = true, enable_prefix_caching = false, gpu_memory_utilization = 0.9, max_num_seqs = 64, kernel_config = { enable_flashinfer_autotune = false } }

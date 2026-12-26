@@ -93,6 +93,23 @@ def test_model_output_is_never_edited():
     assert r.text == messy
 
 
+def test_the_engine_enforces_a_schema_only_if_it_leaves_the_reasoning_free():
+    e, schema = Engine(), '{"type": "object"}'
+    asked = ask("abc", output_mode="json_schema", schema=schema)
+    made = lambda model: LocalBackend(e, Reasoner(), type("P", (Params,), {"__init__": lambda self, structured_outputs=None, **k: (
+        Params.__init__(self, **k), setattr(self, "structured_outputs", structured_outputs))[0]}), model, "0", constraint=lambda json: ("schema", json))
+    with pytest.raises(ValueError, match="reasoning free"):
+        made(REASONS).complete_batch(asked)
+    good = dataclasses.replace(REASONS, engine={"structured_outputs_config": {"reasoning_parser": "deepseek_r1"}})
+    made(good).complete_batch(asked)
+    assert e.batches[-1][1][0].structured_outputs == ("schema", schema)
+    made(good).complete_batch(ask("abc"))
+    assert e.batches[-1][1][0].structured_outputs is None                       # nothing is enforced unless asked for
+    for wrong in (dict(output_mode="json_schema"), dict(schema=schema)):
+        with pytest.raises(ValueError, match="output_mode"):
+            made(good).complete_batch(ask("abc", **wrong))
+
+
 def test_sampling_is_passed_and_every_prompt_has_its_own_random_numbers():
     e = Engine()
     b = backend(e)
@@ -270,7 +287,7 @@ def test_loading_uses_the_pinned_folder_and_our_settings(tmp_path, monkeypatch):
     assert seen["generation_config"] == "vllm"                # no sampling defaults from the checkpoint
     assert seen["disable_log_stats"] is False
     assert json.loads(b.info.settings)["modes"] == {"VLLM_ENABLE_V1_MULTIPROCESSING": "0"}
-    assert set(json.loads(b.info.settings)["packages"]) == {"torch", "transformers", "flashinfer-python", "flashinfer-cubin"}
+    assert set(json.loads(b.info.settings)["packages"]) == {"torch", "transformers", "flashinfer-python", "flashinfer-cubin", "xgrammar"}
     assert b.info.engine == "vllm" and b.info.engine_version == "9.9" and b.load_seconds >= 0
     assert b.complete_batch(ask("abc"))[0].text == "ABC"
 

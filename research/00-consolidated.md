@@ -1907,6 +1907,31 @@ The project owner replaced the pair of 12.4 as main models. The results of the 9
 
 **DeepSeek-V4-Flash-0731.** The first job (3866917) stopped after six seconds without loading anything. A comparison of prompts run on the login node had left a Python cache file in the model folder, and the check of that folder refused it. The model files were unchanged. The folders are now read-only.
 
+### 12.13 Amendment: the engine enforces the form of the final answer, 2026-12-26
+
+**When.** Approved by the project owner after the unconstrained smoke tests of the 122B (12.12) and before any constrained answer or any answer about the pilot's worlds 42 to 83. The unconstrained smoke tests are kept as a baseline. Their configuration is the one of commit `4980c52`.
+
+**Why.** The study asks whether declared evidence is complete, and not whether a model writes JSON reliably.
+
+**What is enforced**, for both models in the same way and in every request, attributions and replays included:
+
+| Enforced | Left to the model |
+|---|---|
+| One object with a list `claims` | Which claims it answers. It can leave one out or give one twice, and that counts as before |
+| The fields that the prompt names, in that order, with their types | The text of the note |
+| Short names of the claims asked for ("C1", "DECISION") | |
+| "yes" or "no" | Which of the two |
+| Completeness as a whole number from 0 to 100 | The number |
+| Evidence as a list of texts | Everything in it. It may be empty, incomplete, wrong or invented |
+
+- **No hint about evidence.** The schema contains no identifier of any record. The prompts are unchanged.
+- **Reasoning stays free.** The engine starts to enforce the form after the token that ends the reasoning. Both models use the same two tokens for it, and the same gate of the engine. This was checked with the engine's own code and both tokenizers before the first job.
+- **Failures stay failures.** Reasoning that never ends, an answer that is cut off and a claim without an answer count as before. Nothing is repaired and nothing is sent again.
+- **What it costs in meaning.** The 95% rule for usable output stays, but it now mostly measures finished reasoning and answered claims. Correct form is the work of the engine and **not a property of the models**. Every report of these runs must say so. The two smaller models ran without it, so their shares of usable output are not comparable.
+- **Possible side effect.** Enforcing a form can change what a model writes, for instance when it would have named evidence in another place. The smoke tests cannot rule that out.
+
+**Also fixed before the pilot**: sampling as each checkpoint ships it (temperature 1.0 and top-p 1.0 for DeepSeek, and 0.6, 0.95 and top-k 20 for the 122B), in place of greedy decoding, and one seed per prompt derived from the prompt and the base seed 0. Replays now have the same limit of 16,384 tokens as every other request.
+
 ---
 
 ## 13. External benchmark integration plan
