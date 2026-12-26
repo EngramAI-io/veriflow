@@ -41,6 +41,9 @@ class World:
     outcome: bool                     # the decision before any negative wording
     echo_of: dict[str, str]
     current: dict[Cell, Atom]
+    parts: dict[str, str]             # claim -> the answer the decision needs from it
+    decision_negated: bool
+    wording: dict[tuple[str, str], str]   # (source, field) -> label in use
     _supports: dict = field(default_factory=dict, repr=False, compare=False)
 
 
@@ -351,7 +354,8 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
                     "\n".join(f"- {k}: {v}" for k, v in sorted(fields.items())),
                     {k: tuple(v) for k, v in links.items()})
     return World(view, domain, tuple(skeletons), dilution, delivery, split, seed, f"{split}-{t}", rules, assignment,
-                 domains, roles, names[probe_index], outcome, echo, current)
+                 domains, roles, names[probe_index], outcome, echo, current,
+                 {names[i]: YES_NO[negated[i]] for i in ordered}, decision_negated, label_of)
 
 
 def _different(rng, domain, value):
@@ -497,6 +501,27 @@ def enumerate_events(w: World) -> list[ChangeEvent]:
             kind = "unshown_update" if a.cell.source == "archive" else "hidden_update"
             events.append(ChangeEvent(kind, frozenset({a.id}), ((a.cell, f"{a.value}*"),)))
     return events
+
+
+def after_event(w: World, event: ChangeEvent) -> tuple[TaskView, dict[str, bool]]:
+    """The records as they stand after an update, newest versions only, and the new right answers."""
+    rng = random.Random(f"after|{w.view.world_id}|{sorted(event.atom_ids)}|{event.changes}")
+    taken = {a.id for a in w.view.atoms}
+    changes = dict(event.changes)
+    layout = LAYOUTS[w.split][int(w.template_id.rsplit("-", 1)[1])]
+    atoms = []
+    for a in w.view.atoms:
+        if w.current[a.cell] is not a:
+            continue
+        if a.cell in changes:
+            code = next(c for c in iter(lambda: "".join(rng.choice(CONSONANTS) for _ in range(4)), None) if c not in taken)
+            day = f"2031-{rng.randint(8, 11):02d}-{rng.randint(1, 28):02d}"
+            line = layout.format(i=code, s=a.cell.source, r=a.cell.record, l=w.wording[a.cell.source, a.cell.field],
+                                 v=changes[a.cell], d=day)
+            a = replace(a, id=code, version=a.version + 1, value=changes[a.cell], line=line)
+        atoms.append(a)
+    x = {**w.assignment, **{c: v for c, v in changes.items() if c in w.assignment}}
+    return replace(w.view, atoms=tuple(atoms)), {n: evaluate(r, x) for n, r in w.rules.items()}
 
 
 def to_json(w: World) -> str:

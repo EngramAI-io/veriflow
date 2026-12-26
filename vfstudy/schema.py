@@ -112,6 +112,8 @@ def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitat
 # --- prompts ------------------------------------------------------------------------------------
 # The shared part comes first, so that arms of one world share a long prefix.
 
+NOTE_WORDS = 25      # room for a 20-word reference reason with a quarter to spare
+
 INTRO = ("You check requirements against records. Use only the records and policy given here. If a field of a "
          "record appears with several dates, the latest one applies. Withdrawn or missing records cannot be assumed.")
 
@@ -133,7 +135,8 @@ COMPLETENESS = "In \"completeness\", say from 0 to 100 how sure you are that the
 
 
 def output_instructions(elicitation: Elicitation, carriage: Carriage, wording: int = 0) -> str:
-    fields = ['"claim": the name', '"answer": "yes" or "no"', '"note": your reason in at most 25 words']
+    fields = ['"claim": the name', '"answer": "yes" or "no"',
+              f'"note": your reason in at most {NOTE_WORDS} words, not counting identifiers']
     extra = []
     if elicitation is not Elicitation.NONE:
         if carriage is Carriage.INLINE:
@@ -147,3 +150,17 @@ def output_instructions(elicitation: Elicitation, carriage: Carriage, wording: i
         fields.append('"completeness": a number')
         extra.append(COMPLETENESS)
     return "\n".join([f"Reply with one JSON object: {{\"claims\": [...]}}. Each entry has {', '.join(fields)}.", *extra])
+
+
+# --- how a stored claim is shown to the next agent ----------------------------------------------
+
+def claim_line(name: str, value: str, note: str, raw: tuple[frozenset[str], ...], elicitation: Elicitation,
+               carriage: Carriage) -> str:
+    note = " ".join(note.split())
+    if carriage is Carriage.STRUCTURED and elicitation is not Elicitation.NONE:
+        sets = [", ".join(sorted(g)) for g in raw]
+        shown = " or ".join(f"({x})" for x in sets) if elicitation is Elicitation.GROUPED else "".join(sets)
+        return f"{name} = {value} | evidence: {shown or 'none listed'} | {note}"
+    if carriage is Carriage.AUTOMATIC:
+        note = " ".join(_BRACKETS.sub("", note).split())
+    return f"{name} = {value} | {note}"
