@@ -303,7 +303,7 @@ Wang et al., arXiv:2610.25123v2, `github.com/xiaoqi-7/tether-fallout`, commit `5
 | Failing downstream and not withdrawn | 57 of 451 | **1 of 451** |
 | Passing and withdrawn without need | 18 of 339 | 28 of 339 |
 
-All 40 unsafe publications that the authors trace to a missing edge would have been withdrawn. This is a fixed rule without any model, tested after the fact on one model's stores. It sets a bar: **a hybrid must beat it, and on this dataset there is little left to win.** A gain over Tether alone would not be evidence for the hybrid.
+All 40 unsafe publications that the authors trace to a missing edge would have been withdrawn. This is a fixed rule without any model, tested after the fact on one model's stores. **The idea is not ours.** Tether's authors name it ("edges on relation records would avoid this") and publish the bound with gold edges; SMASH and CertMem evaluate equivalents on another benchmark (section 1.3). It sets a bar: **a hybrid must beat it, and on this dataset there is little left to win.** A gain over Tether alone would not be evidence for the hybrid.
 
 **Shortcuts and weaknesses**
 - Relations follow fixed sentence patterns. Reading any two objects named on one line already finds 813 of the 874 dependencies.

@@ -77,13 +77,14 @@ Literature read up to 26 December 2026. All bibliographic data for arXiv papers 
 
 ### 1.1 Verdict
 
-**The proposed novelty does not survive as originally framed.** Four things we might have claimed have already been done:
+**The proposed novelty does not survive as originally framed.** Five things we might have claimed have already been done:
 
 | Possible claim | Status | Main reason |
 |---|---|---|
-| First to measure how complete model-declared evidence is | **False** | Siddiqui et al. 2024, RGDT-Bench, Chae et al., Tether |
+| First to measure how complete model-declared evidence is | **False** | Siddiqui et al. 2024, CiteControl, RGDT-Bench, Chae et al., Tether |
 | First to treat joint and alternative support under revocation | **False** | de Kleer 1986; Stored Is Not Supported; Losing Track; PolyGraph |
 | First to connect missing links to missed invalidation | **False** | MemoRepair, Tether, Chae et al., Salas |
+| Rebuilding missing dependencies at read time from relations stored elsewhere in memory | **False** | Tether names it; SMASH and CertMem evaluate equivalents (1.3) |
 | New mechanism: context bound + declared links + required-evidence rules | **Mostly false** | Each part exists, and most pairs exist. We found no work that combines and ablates all three for revocation |
 
 **What remains is a specific measurement gap**, and several authors name parts of it as open:
@@ -150,7 +151,12 @@ These matter more to our novelty than most of the twelve.
 | **RGDT-Bench**, Zhao et al. (2609.34455v2) | 40.2% of correct decisions have incomplete stated grounds, over six models. References allow joint and alternative passages | Its reference is "stricter than a minimal sufficient decision proof", so it does not measure revocation risk. Grounds are extracted from reasoning text. Single step |
 | **PolyGraph**, Choudhary (2610.17719; NeurIPS 2026 workshop) | The generating model declares alternative sufficient bundles as it writes. Summary-level declarations are wrong about two thirds of the time, per-sentence ones 88–100% faithful | Truth is re-derivation by a language model (the same one, with a second model as a check), not an independent rule. Knowledge graphs only. No decisions or handoffs |
 | **Siddiqui et al.**, Permissive Information-Flow Analysis (2410.03055) | Tests model introspection about influential documents against constructed alternative minimal sets. Exact match 1.6% (7B) and 12.7% (70B) | Llama-2, key-value lookups. No derivation, memory or change events |
-| **Tether**, Wang et al. (2610.25123v2) | Memory writer records dependencies. Recall 1.000 when stated beside the verdict, 0.840 and 0.658 when split across sessions (0.998 on its mixed workload). Unsafe publications follow | Conjunctive only, relations stated explicitly |
+| **Tether**, Wang et al. (2610.25123v2) | Memory writer records dependencies. Recall 1.000 when stated beside the verdict, 0.840 and 0.658 when split across sessions (0.998 on its mixed workload). Unsafe publications follow. **Names the remedy**: "edges on relation records would avoid this". With gold edges, wrong downstream publications fall from .091 to .002 | Conjunctive only, relations stated explicitly. No arm without gold edges that follows stored relations |
+| **CiteControl**, Buchmann and Gurevych (2510.20303v2) | The answering model cites its own evidence. Recall against known complete evidence, **scored on correctly answered items only**. 18 models. Above 95 on one-document sets for models of 3B and more. On multi-hop MuSiQue 76.1 (Qwen3-32B) and 87.0 (GPT-5.2). Main fault: too few citations. **The closest work to our FEVER pilot** | We found no comparison with and without reasoning. No handoffs, no revocation |
+| **MEME**, Jung et al. (2605.12477v3) | "Most systems store both the dependency rule and the change event, yet fail to surface the change". Cascade accuracy 0.03 on average | Offers no mechanism |
+| **SMASH**, Lin et al. (2612.38062) | Joins separately stored claims into dependency edges and takes the closure when memory is read. On MEME's cascade questions 1.83 → 92.07. Cites Tether | Not run on Fallout |
+| **CertMem**, Huang et al. (2612.24625) | Rules stored as their own records and applied at query time. The answer depends "not on the order in which the facts were written" | Not run on Fallout |
+| **StateGraph**, Wang et al. (2611.02912), and **Justification Ledger**, Raghavendra et al. (2612.18963) | Edges found among stored states; labels passed along recorded justifications. Read for us by an assistant model, numbers not rechecked | |
 | **Xu et al.**, LLM Memory After Source Revocation (2612.12564; IEEE BigData 2026 workshop) | Full exposure cascade invalidated 91 of 189 unaffected notes; model screening within it, 11 | Only 9 affected notes, so a zero miss count has an upper bound of 0.299. No declared links |
 | **Salas**, Change-Provenant Supervision (2609.28574) and Correct Is Not Governed (2608.12761) | States that a recorded graph "cannot certify that it contains no omitted edge". Combines declared read dependencies, a completeness contract and full-rerun fallback. The contract had "perfect sensitivity but zero specificity" on new inputs | Omissions are injected. Different artifacts. **A direct warning for our rule-based check** |
 | **Motwani**, Ask, Forget, Repair (2611.36401) | Session-level exposure plus model attribution at action time | A trust gate. Does "not measure what legitimate memory is removed" |
@@ -257,6 +263,12 @@ Primary sources. arXiv identifiers resolve at `https://arxiv.org/abs/<id>`.
 49. J. Thorne et al. The Fact Extraction and VERification (FEVER) Shared Task. 2018. arXiv:1811.10971 (2018b)
 50. I. van Dort, M. Heuss. How Do LLMs Cite? A Mechanistic Interpretation of Attribution in Retrieval-Augmented Generation. ECIR 2026, LNCS 16485, pp. 458–473. arXiv:2606.28358v2.
 51. C. Liu, X. Li, X. Liu. Memory Is Not Permission: Guarding Tool Calls Driven by Agent Long-term Memory. arXiv:2612.40629v1, 2026.
+52. J. Buchmann, I. Gurevych. Citation Failure in LLMs: Definition, Analysis and Efficient Mitigation. arXiv:2510.20303v2, 2026.
+53. S. Jung, A. Rubinstein, A. Uselis, S. Yun, S. J. Oh. MEME: Multi-entity & Evolving Memory Evaluation. arXiv:2605.12477v3, 2026.
+54. Y. Lin, G. Li, H. Zhu, K. Fang. SMASH: Structured Memory from Agent Session Hypergraphs. arXiv:2612.38062v1, 2026.
+55. E. Huang et al. CertMem: Towards Reliable Long-Term Memory for LLM Agents via Certain Answers. arXiv:2612.24625v1, 2026.
+56. Y. Wang et al. A State Change Is Local, Its Consequences Are Not: Dependency-Aware State Revision for Long-Term Agent Memory. arXiv:2611.02912v1, 2026.
+57. S. Raghavendra et al. Keep the Receipts: A Justification Ledger Helps Open LLMs Approach Frontier Performance on Dialogue Revision. arXiv:2612.18963v1, 2026.
 
 ---
 
@@ -2315,7 +2327,7 @@ Wang et al., arXiv:2610.25123v2, `github.com/xiaoqi-7/tether-fallout`, commit `5
 | Failing downstream and not withdrawn | 57 of 451 | **1 of 451** |
 | Passing and withdrawn without need | 18 of 339 | 28 of 339 |
 
-All 40 unsafe publications that the authors trace to a missing edge would have been withdrawn. This is a fixed rule without any model, tested after the fact on one model's stores. It sets a bar: **a hybrid must beat it, and on this dataset there is little left to win.** A gain over Tether alone would not be evidence for the hybrid.
+All 40 unsafe publications that the authors trace to a missing edge would have been withdrawn. This is a fixed rule without any model, tested after the fact on one model's stores. **The idea is not ours.** Tether's authors name it ("edges on relation records would avoid this") and publish the bound with gold edges; SMASH and CertMem evaluate equivalents on another benchmark (section 1.3). It sets a bar: **a hybrid must beat it, and on this dataset there is little left to win.** A gain over Tether alone would not be evidence for the hybrid.
 
 **Shortcuts and weaknesses**
 - Relations follow fixed sentence patterns. Reading any two objects named on one line already finds 813 of the 874 dependencies.
