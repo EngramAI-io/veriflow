@@ -104,3 +104,15 @@ def test_a_policy_gets_no_credit_for_removing_claims_that_were_wrong_from_the_st
                 assert all(wrong <= a.kept and wrong <= b.kept for a, b in p.pairs)
         assert all(x is None or x >= 0 for x in harm(w, t, enumerate_events(w), "B10").values())
     assert seen >= 5
+
+
+def test_sampled_updates_stand_for_all_differing_ones():
+    """Ten updates, four of them differing, two replayed, one of those harmful: 1/2 of 4 in 10."""
+    from vfstudy.harm import Job, Plan
+    from vfstudy.model import ChangeEvent
+    jobs = [Job(ChangeEvent("update", frozenset({c})), frozenset({m})) for c in "ab" for m in "xy"]
+    pairs = ((jobs[0], jobs[1]), (jobs[2], jobs[3]))
+    wrong = {jobs[0]: True, jobs[1]: False, jobs[2]: False, jobs[3]: False}
+    assert Plan("p", DECISIVE, 10, 4, pairs).estimate(wrong) == pytest.approx(0.2)
+    assert Plan("p", DECISIVE, 10, 4, pairs).estimate({**wrong, jobs[3]: True}) == 0
+    assert Plan("p", DECISIVE, 10, 0, ()).estimate({}) == 0 and Plan("p", DECISIVE, 0, 0, ()).estimate({}) is None

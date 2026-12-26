@@ -213,3 +213,13 @@ def test_a_modified_world_does_not_inherit_remembered_facts():
     before = labels(w)[w.probe], support_ids(w, w.probe)
     flipped = replace(w, rules={**w.rules, w.probe: Not(w.rules[w.probe])})
     assert labels(flipped)[w.probe] is not before[0] and support_ids(flipped, w.probe) == before[1]
+
+
+def test_after_an_update_only_current_records_remain():
+    from vfstudy.worlds import after_event
+    w = next(world(i, rho=0.8) for i in range(20) if any(a.version == 1 for a in world(i, rho=0.8).view.atoms))
+    for e in [e for e in enumerate_events(w) if e.kind in ("update", "update_many")][:20]:
+        now = after_event(w, e)[0].atoms
+        assert len({a.cell for a in now}) == len(now) == len({a.cell for a in w.view.atoms})
+        assert not {a.id for a in now} & {a.id for a in w.view.atoms if a is not w.current[a.cell]}
+        assert {a.cell: a.value for a in now} == {**{c: a.value for c, a in w.current.items()}, **dict(e.changes)}

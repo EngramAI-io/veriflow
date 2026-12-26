@@ -66,7 +66,7 @@ Some differences remain and limit what H1 can say. An absence is worded "none on
 
 Each world contains:
 
-- 6–10 relevant atoms for the final decision, in several sources (@@SOURCES@@), each with version, time and authority,
+- 6–10 relevant atoms for the final decision, in several sources (usually 3 to 5), each with version, time and authority,
 - irrelevant atoms in three classes: unrelated, same-entity but irrelevant, and near-miss (right field, wrong entity or superseded version),
 - some records with fields that are not displayed, so record-level and cell-level tracking can differ,
 - one consequential decision and two or three intermediate claims,
