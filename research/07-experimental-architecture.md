@@ -12,7 +12,7 @@ This is a measurement instrument, not the framework described in the repository 
       │ evidence, tasks, change events          │
       ▼                                         │
  Fixed pipeline ──► Model backend               │
-      │   (mock | replay | live)                │
+      │   (scripted | cached | local engine)                │
       ▼                                         │
  Evidence recorder ──► Trace store              │
                           │                     │
@@ -70,18 +70,30 @@ This is a measurement instrument, not the framework described in the repository 
 
 ```python
 class Backend(Protocol):
-    def complete(self, request: Request) -> Response: ...
+    info: BackendInfo
+    def complete_batch(self, requests: Sequence[Request]) -> list[Response]: ...
 ```
 
-- `MockBackend`: scripted agents with known omission behaviour, used to test the scorer.
-- `ReplayBackend`: serves responses from a content-addressed cache and fails on a miss.
-- `LiveBackend`: disabled unless a run passes an explicit flag and a hard token budget. Not part of the first build.
-- Every response stores the requested model, the model the provider reports, parameters, token counts, latency, finish reason and the raw text.
+- **Batched by design.** Chains advance in lockstep and each step is submitted as one batch, which suits an offline engine such as vLLM.
+- `BackendInfo` holds the exact checkpoint and revision, tokenizer revision, engine and version, precision and quantization. `Decoding` holds temperature, top-p, seed, output limit and output mode.
+- **Cache key**: a hash of the prompt, `BackendInfo` and `Decoding`. Any change to one of them is a cache miss, so responses are never reused across settings.
+- **Structured output** is a recorded mode (`free` or `json_schema`). Truncated and invalid outputs are kept as they are. Nothing is repaired or retried.
+- **Resuming**: every response is written to an append-only store as it arrives. A restarted campaign skips finished requests.
+- **Sharding**: work is split by world, deterministically, so a SLURM array can run shards independently and merge their stores.
+- **Accounting**: input, cached input and generated tokens, wall time, GPU count and derived GPU-hours, per request and per campaign.
+
+| Backend | Status |
+|---|---|
+| `ScriptedAgent`: agents with known faults | Phase 1B |
+| `CachedBackend`: serves stored responses, fails on a miss | Phase 1B |
+| Local engine on DeltaAI | Interface only. Not implemented, not installed |
+
+There is no backend for hosted services, and none is planned.
 
 ### Evaluation harness
 - Runs one fixed pipeline with fixed roles (see `04-benchmark-design.md`): claim, remember, hand off, decide, act.
 - Actions change only an in-memory table. There are no external side effects.
-- A failed or unparseable call is an outcome, never a silent retry. One retry is allowed for transport errors only.
+- A failed or unparseable response is an outcome, never retried. Only a crashed job is resumed.
 
 ### Tracking policies
 `policy(trace, event) -> set[artifact_id]`. Pure, deterministic and unable to read oracle labels. The rule-based policies receive a *rule view* that the experiment deliberately restricts (complete, partial or none), as Proposition 4 requires. A separate module builds the views, so policies never touch the oracle.
@@ -90,7 +102,7 @@ class Backend(Protocol):
 
 - **Configuration**: one TOML file per experiment. Its hash, the git commit, the generator version and the prompt hashes go into the run manifest.
 - **Seeds**: separate streams for world structure, surface text, ordering and identifier shuffling, so one can vary while others are fixed.
-- **Determinism**: worlds and all offline analysis must be byte-identical across runs. Hosted models are not deterministic even at temperature 0, so reproducibility of model behaviour rests on the released cache.
+- **Determinism**: worlds and all offline analysis must be byte-identical across runs. Batched inference is not guaranteed to be bit-identical even with greedy decoding, so reproducibility of model behaviour rests on the released cache.
 - **Splits**: development worlds and confirmatory worlds use disjoint seed ranges and disjoint surface templates. Confirmatory oracle labels are not opened until the analysis code is frozen.
 - **Storage**: traces are written once. Derived tables can always be rebuilt from them.
 

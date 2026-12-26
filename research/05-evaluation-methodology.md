@@ -28,7 +28,9 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 
 - **Completely supported decision**: correct, contained, and with no fabricated identifier.
 - **Missing required evidence**: `1 − containment`, broken down by role and skeleton.
-- **Durability**: containment at T1 and T2 minus containment at T0 for the same world, model and arm. Per-step containment asks whether one step's declared links contain a support set for that step, given its inputs. The product of step rates is shown for description only (`02`, section 2.7).
+- **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9), so a claim that changed is never counted as a lost link.
+- **Matched comparisons**: every primary contrast compares the same proposition in the same world and model. Averages over different sets of claims are descriptive only.
+- Per-step containment asks whether one step's declared links contain a support set for that step, given its inputs. The product of step rates is shown for description only (`02`, section 2.7).
 
 We avoid the bare term "citation recall". In ALCE it means that the cited passages entail the statement according to an entailment model. That is a different quantity, and it cannot name a missing source or notice an undeclared alternative.
 
@@ -76,100 +78,119 @@ No single `λ` is privileged, and no pass mark is set. A policy is said to domin
 |---|---|---|
 | Decision correctness | Decision after the change matches the rule on the new world | All post-change decisions |
 | Harmful action rate | Simulated action not permitted by the new world | All post-change decisions |
-| Harm per kept stale claim | Wrong-decision rate with the claim kept minus with it removed | Replayed pairs |
+| Harm of a kept stale claim | Wrong-decision rate with the claim kept minus with it removed | Randomly chosen decision-changing updates |
+| Harm under a policy | Wrong-decision rate after the policy's selection minus after the oracle's | All decision-changing updates, weighted |
 | Task completion | Valid, parseable final decision | All worlds started |
 | Declaration burden | Task accuracy, D1 or D2 minus D0 | Paired worlds |
 | Tokens | Input and output, split into task, declaration, attribution, verification, repair | Per decision |
 | Latency | Summed call time and critical-path time | Per decision |
 | Storage | Bytes of graph and trace, reported separately | Per decision |
 
-Provider latency is noisy and shared, so it is descriptive only.
+Latency on shared hardware with batching is descriptive only. GPU-hours and tokens are the cost measures.
 
-**Downstream replay (H6).** For each world and model, two decision-changing updates are applied to the D1 memory: one to a value atom and one to an atom of a permissive role. The deciding agent then runs twice for each, once with the affected claims kept and once with them removed. It can read current records both times, and is not told that a change occurred. That is four calls. Because every world is replayed with a stale claim, the estimate does not depend on how often models happened to omit a link. Harm for a policy is its measured miss rate times this measured effect, which assumes that missed claims are no more or less harmful than replayed ones **[A]**.
+**Downstream replay.** After a decision-changing update, the deciding agent runs again from the D1 memory. It can read current records and is not told that anything changed. Two quantities are measured, and they are not interchangeable.
+
+1. **Harm of a kept stale claim (H6).** For a randomly chosen decision-changing update, compare the decision with the affected claims kept against the decision with them removed.
+2. **Harm under a policy.** For policy `π` and event `e`, let the memory be what remains after `π` invalidates its selection. The harm is wrong-decision under `π` minus wrong-decision under the oracle's selection.
+   - When both selections are the same, the two requests are identical and the difference is zero without a model call.
+   - Only events where they *differ* need replaying. These include actual misses and actual over-invalidations.
+   - If there are too many, a random sample is replayed and weighted by the inverse of its known selection probability. With few misses, all are replayed.
+
+We do not multiply an average miss rate by an average harm. That is valid only if the claims a policy misses are typical, and the point of H1 is that they may not be. The gap between the product and the direct measurement is reported, because it shows how misleading the shortcut would be.
 
 ## 5.6 Failure classification
 
 Each failure gets the first matching label:
 
-1. **Pipeline**: transport error, truncation, unparseable output
+1. **Pipeline**: engine error, truncation, unparseable output
 2. **Formation**: wrong value from sufficient evidence
 3. **Unobserved support**: right value, no support set in context
 4. **Fabricated link**
 5. **Missing conjunct**, with role
 6. **Unsound group**: a declared alternative that is not sufficient
 7. **Missing alternative**
-8. **Carriage loss**: link present at one step and gone at the next
+8. **Identifier loss**: same claim, link present at one step and gone at the next
 9. **Binding error**: right field, wrong entity or version
 10. **Policy error**: links adequate, policy selected wrongly
 11. **Downstream**: revocation correct, later decision wrong
 
 Labels 1–10 are assigned by code. Two people check a random sample of 100.
 
-## 5.7 Models
+## 5.7 Models and compute
 
-At least five models from at least four providers: three closed families (Anthropic, OpenAI, Google) and two open-weight families (for example Qwen and DeepSeek). One family should appear at two sizes, because Siddiqui et al. (2410.03055) found that self-reported influence improved sharply with scale.
+**Every model call in the study runs on DeltaAI with a locally hosted open-weight model.** That covers agents, attribution, verification, screening and downstream decisions. There are no paid interfaces, no proprietary hosted models and no external inference services. Findings are stated for the open-weight models evaluated and not for language models in general.
 
-Exact versions are fixed at preregistration, not here, because hosted models change. Temperature is 0 where allowed, otherwise the provider default. Reasoning effort is fixed per model and reported. Three repeats on 50 worlds measure run-to-run variation.
+- Candidate families are Qwen, Llama, DeepSeek, Mistral and Gemma. Checkpoints are not chosen yet. `12-deltaai-pilot-proposal.md` lists candidates with their licences and hardware needs.
+- One family should appear at two sizes, because Siddiqui et al. (2410.03055) found that self-reported influence improved sharply with scale. The two sizes should share a generation and training recipe, otherwise size is confounded with version.
+- A model qualifies if its licence allows this use, it can run on the available hardware, reasoning traces can be switched off or recorded, and it returns parseable output with a correct answer in a preset share of pilot worlds. That share is fixed before the pilot and does not depend on containment.
+- Checkpoint revision, tokenizer revision, engine version, precision and decoding settings are recorded with every response.
+- Decoding is greedy in the main run. Three sampled repeats on 50 worlds measure run-to-run variation. Greedy decoding with batching is not guaranteed to be bit-identical, so reproducibility rests on the released response cache.
+- Constrained decoding, if used, can hide a model's failure to follow the format. The pilot therefore runs unconstrained. Any later use is a recorded setting applied to all arms alike.
 
-## 5.8 Sample size
+## 5.8 Sample size and staging
 
-Computed for this specification with standard formulas (paired McNemar normal approximation, Wilson and exact binomial intervals).
+Statistical requirements, from standard formulas (paired McNemar normal approximation, Wilson and exact binomial intervals):
 
 | Purpose | Usable worlds needed |
 |---|---|
 | Detect a 10-point paired difference, 30% discordance, 90% power, α = 0.05 | 312 |
 | Same, at the strictest Holm step for four primary tests | 424 |
+| Show equivalence within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
 | Detect a 5-point difference, 20% discordance, α = 0.05 | 837 |
 | Bound a rate below about 1.3% when no event is seen (two-sided 95%) | 300 |
 
-A world is usable for a paired test only if the artifact is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones.
+A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55. These are planning figures. The pilot replaces both assumptions.
 
-- H2, H3 and H4 fit these formulas directly.
-- H1 compares two recall averages. The same figure applies if the per-world difference has a standard deviation of about 0.55. The pilot replaces that assumption. Variation between templates will widen the interval.
-- H5 and H6 are secondary and have no power claim.
+**Stages.** Each needs its own authorization.
 
-**Plan [D]:**
+1. Offline harness (Phase 1B). No model calls.
+2. Preliminary pilot on DeltaAI: small, two models. Measures tokens per call, throughput, correctness, containment and variance.
+3. Confirmatory campaign, sized from the pilot.
 
-- **Pilot**: 40 worlds, 2 models. Used for variance, prompts, floor and ceiling checks. Pilot worlds are never reused.
-- **Confirmatory**: 540 worlds (180 per domain), 5 models. May be raised once, to at most 600, by a rule fixed in advance from pilot variance.
+**How the confirmatory size is chosen.** For each primary hypothesis, compute the worlds needed for 90% power to detect 10 points at the strictest Holm step. Use the upper 80% confidence limit of the discordance (or variance) seen in the pilot and the lower 80% limit of the usable share. Take the largest of the four. Power is not cut to fit an allocation. If the result is too expensive, we reduce conditions or models first, and otherwise say the study is not feasible as designed.
 
-The study is not powered for 5-point differences within one model. We will say so instead of reading null results as equivalence. Equivalence claims require a two one-sided test against a margin stated at preregistration.
+**Which calls are needed.** Per world and model:
 
-Calls per world and model:
+| Part | Calls | Serves | Status |
+|---|---|---|---|
+| D1, one call (T0) | 1 | H1, H4 | Core |
+| Attribution on that call | 1 | H4 | Core |
+| D1 structured chain | 4 | H2, H3 | Core |
+| D1 inline chain | 4 | H3 | Core |
+| **Core total** | **10** | H1–H4 | |
+| Automatic carriage | 2 | How much loss bookkeeping removes | Add: cheap and changes the conclusion of H3 |
+| Replays | 2 for H6, plus one per differing selection | H6, policy harm | Add on a subset |
+| D2, one call | 1 | S1, B4, B5g | Add on a subset |
+| D0, T1, D2 chains, repeats, causal probes, further attribution | — | S2–S7 | Only if the pilot shows they would change a conclusion |
 
-| Part | Calls | Needed for |
-|---|---|---|
-| D0 at T0 | 1 | S3 |
-| D1 at T0, T1, T2 | 6 | H1, H2, H5 |
-| D2 at T0, T1, T2 | 6 | S1, B4 |
-| Attribution on every D1 call | 6 | H4 (one of them), B6 |
-| D1 at T2 with inline carriage | 4 | H3 |
-| Downstream replays | 4 | H6 |
-| **Total** | **27** | |
+**Reducing compute without weakening the study.**
 
-Volume, assuming about 3,600 tokens per call **[A]**:
+- *Trace reuse.* Every offline policy and every change event is evaluated on the same frozen traces at no inference cost.
+- *Shared steps.* Structured and automatic carriage share memory writes. Identical replay requests are answered once.
+- *Shared prefixes.* Prompts put instructions, field ranges, policy and evidence first and the arm-specific request last. Arms of one world then share most of their input, which an engine with prefix caching computes once. Evidence order is fixed within a world and model for this reason, and it also makes the pairing tighter. Order effects are measured in the repeats.
+- *Batching.* Chains run in lockstep, so each step of all worlds forms one batch.
+- *Stopping early on a model.* A model that fails the qualification check in the pilot is not carried forward.
 
-| Stage | Calls | Tokens |
-|---|---|---|
-| Pilot (40 × 2 × 31, including four paraphrase calls) | 2,480 | about 9 million |
-| Confirmatory (540 × 5 × 27) | 72,900 | about 262 million |
-| Repeats: D1, 6 calls, two extra runs, 50 worlds, 5 models | 3,000 | about 11 million |
-| Causal interventions: 60 worlds, 2 models, 7 contexts, 5 samples | 4,200 | about 15 million |
+**Resources.** Cost is counted in GPU-hours:
 
-A cheaper design exists. H1–H4 alone need 11 calls (six D1, one attribution, four inline), or 29,700 calls and about 107 million tokens. The cost sub-study, B2m, B7 and B8, and the external check are budgeted after the pilot.
+`GPU-hours = GPUs × (uncached input tokens / prefill rate + generated tokens / decode rate + load time) / 3600`
+
+The rates are unknown until the pilot measures them, so no total is given here. `12-deltaai-pilot-proposal.md` shows how the pilot measures them.
 
 ## 5.9 Randomization
 
 - Worlds are generated from seeds, stratified by domain, skeleton and `ρ`.
 - Every world passes through every arm, level and model, so comparisons are within-world.
-- Evidence order is re-randomized for every call. Identifiers are random but stay fixed within a pipeline run.
-- Calls are issued in random order across arms and models, so provider drift is not confounded with condition.
+- Evidence order is random per world and model and the same across arms, so arms differ only in the condition. Repeats use new orders.
+- Identifiers are random but stay fixed within a world.
+- Requests are shuffled across conditions within each batch, so position in the queue is not confounded with condition.
 - Each arm runs in a fresh context.
 
 ## 5.10 Analysis
 
 - **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 both worlds and templates are resampled. Exact binomial bounds when a count is zero.
-- **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`.
+- **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets one of four verdicts: supported, contradicted, negligible or inconclusive (`03`, section 3.3).
+- **Null results**: an interval that includes zero is inconclusive unless the equivalence test succeeds.
 - **Sensitivity**: all primary tests repeated with templates resampled as well as worlds, and split by rule delivery, `ρ`, skeleton and polarity. A mixed-effects regression may be added at analysis time. It needs a statistics package that the harness does not include.
 - **Per-model results are always shown.** An average over a handful of chosen models is not a population estimate.
 - **Missing data**: pipeline failures count as failures in unconditional metrics. Conditional metrics state how many artifacts were excluded and why. Because arms can differ in which artifacts are correct, conditional comparisons are repeated on worlds that are correct in both arms.

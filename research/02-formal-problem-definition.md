@@ -44,7 +44,7 @@ Sufficiency is defined relative to `R_τ` and the published domains. It is not a
 
 `𝓔(d)` is defined only if `y_d` is correct for `x` under `R_τ`. If the agent stored a wrong value, `d` is **unsupported at birth**. We count such artifacts separately and never drop them silently.
 
-For multi-step derivations, `𝓔(d)` is computed on the end-to-end rule over source atoms, not on the path the agent happened to take. Composing per-step support sets gives sufficient sets, but can miss some alternatives.
+For multi-step derivations, `𝓔(d)` is computed on the end-to-end rule over source atoms, not on the path the agent happened to take. Composing per-step support sets gives sufficient sets, but can miss some alternatives. The composed rule must itself meet every structural requirement in `04`, section 4.7. Rules that are individually fine can share a cell once composed, and such worlds are rejected.
 
 ## 2.4 Four dependency relations
 
@@ -124,7 +124,7 @@ Propositions 1–3 follow directly from the definitions. We also checked 1, 2(a)
 (c) For *grouped* links, where `d` is kept as long as one declared group is untouched, nothing is missed for any withdrawal if and only if every declared group contains a support set.
 *Argument.* "If": when `d` is affected, `W` hits every support set and so every group. "Only if": if group `G` contains no support set, `W = U(d) \ G` hits every support set and leaves `G` untouched.
 
-Grouping therefore carries its own risk. Let the truth be `{A,B}` or `{C,D}`, and let the agent declare `{A,B}` and `{C}`. The union contains a support set, yet withdrawing `A` and `D` breaks both real supports while the bogus group `{C}` keeps the artifact alive. An artifact with no declared group is handled by context tracking.
+Grouping therefore carries its own risk. Let the truth be `{A,B}` or `{C,D}`, and let the agent declare `{A,B}` and `{C}`. The union contains a support set, yet withdrawing `A` and `D` breaks both real supports while the bogus group `{C}` keeps the artifact alive. Raw tracking, flat or grouped, keeps an artifact that declares nothing. Only the verified variants fall back to context tracking (`06`, section 6.2).
 
 Core containment is strictly weaker than support-set containment. A study that withdraws one atom at a time will therefore understate the risk. Our benchmark includes multi-atom and whole-source withdrawals for this reason.
 
@@ -156,7 +156,20 @@ This is the most important constraint on the hybrid. Combining declared links wi
 | A5 | Agents are fallible but not adversarial | Declared links could be manipulated; out of scope for the first study |
 | A6 | Parametric knowledge does not answer the task | Observed links under-cover; mitigated with fictional entities and measured with a no-evidence control |
 
-## 2.9 Evidential support is not causal influence
+## 2.9 The same proposition at different stages
+
+A proposition such as "order O17 was returned in time" can be written to memory, passed on in a handoff and restated at the decision. Under a fixed rule and fixed evidence, its support sets are the same at every stage. Its *declared links* can still change, and so can the claim. For one proposition at stages `a` and `b` of the same chain:
+
+| State | Meaning | Is it a lost link? |
+|---|---|---|
+| Dropped | Not stated at `b` | No. The claim is gone |
+| Changed | Stated with a different value | No. What it requires has changed too |
+| Identifier loss | Same value, and a link declared at `a` is missing at `b` | Yes |
+| Kept | Same value, no link missing | No |
+
+A *new* proposition derived at `b`, such as the final decision, has its own support sets and is never compared with its inputs. Containment before and after is compared only for the same proposition with the same correct value.
+
+## 2.10 Evidential support is not causal influence
 
 Evidential support is a relation between evidence and a proposition under a rule. Causal influence is a property of a particular model in a particular context. We estimate influence by intervening on one atom, holding the rest of the context fixed, and comparing output distributions over repeated samples:
 

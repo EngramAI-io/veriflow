@@ -4,13 +4,14 @@
 
 These change what gets built or spent.
 
-| # | Question | Recommendation |
+| # | Question | Status |
 |---|---|---|
-| Q1 | Accept the narrower contribution in `01`, section 1.5? | Yes. The original framing would probably be rejected on novelty |
-| Q2 | Budget for the pilot and the main run? | Approve only the pilot after Phase 1B. The main run is about 262 million tokens, or 107 million for the four primary hypotheses alone |
-| Q3 | Who are the human annotators? 60 worlds need two people | People not involved in writing the rules |
-| Q4 | Aim for a workshop paper or preprint of Study 1 first? | Yes, given how fast the area is moving |
-| Q5 | Revise the README, which describes a general framework? | Yes, after this direction is approved |
+| Q1 | Accept the narrower contribution in `01`, section 1.5? | **Approved** |
+| Q2 | Inference | **Decided**: open-weight models on DeltaAI only. The pilot needs separate authorization |
+| Q3 | Who are the two people for the 60-world validation? | Open. Needed before the confirmatory run, not before the pilot |
+| Q4 | Aim for a workshop paper or preprint first? | Open. Recommended, given how fast the area is moving |
+| Q5 | Revise the README | **Approved** |
+| Q6 | Which checkpoints? | Open. Candidates in `12-deltaai-pilot-proposal.md` |
 
 ## Questions the pilot should answer
 

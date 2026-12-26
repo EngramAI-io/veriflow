@@ -7,66 +7,86 @@
 | ID | Policy | Invalidate `d` when | Extra model calls | Study |
 |---|---|---|---|---|
 | B0 | No tracking | Never | None | 1, 2 |
-| B1r | Context, record level | A changed record was in `Obs*(d)` | None | 1, 2 |
-| B1c | Context, cell level | A changed cell was in `Obs*(d)` | None | 1, 2 |
-| B2v | Context + verbatim screening | As B1c, and the atom's value appears in the artifact | None | 1, 2 |
-| B2m | Context + model screening | As B1c, and a model judges that the artifact carries the changed content | One per flagged artifact | 1 (subset), 2 |
-| B3 | Raw declared, flat | A changed atom is in `Dec*(d)` | None | 1, 2 |
-| B4 | Raw declared, grouped | No declared group survives. Falls back to B1c if no group was declared | None | 1, 2 |
-| B5 | Verified declared | As B4, after checks (6.2). Falls back to B1c if checks fail | Depends on check | 1 (deterministic checks), 2 (all) |
-| B6 | Post-hoc attribution | As B3, with links from a separate model call | One per artifact | 1, 2 |
-| B7 | Leave-out regeneration | The output is not reproduced from a context without the atom | Many | 1 (subset) |
-| B8a | Re-read declared sources before acting | Declared atoms no longer current | None, or one re-decision | 1 (downstream subset), 2 |
-| B8b | Re-read all relevant current sources and re-decide | Always re-derives | One per action | 1 (downstream subset), 2 |
+| B1s | Exposure, scope level | A changed record was *retrieved* in a scope that led to `d`, shown or not | None | 1, 2 |
+| B1r | Exposure, prompt level, records | A changed record was *in a prompt* that led to `d` | None | 1, 2 |
+| B1c | Exposure, prompt level, cells | A changed cell was in `Obs*(d)` | None | 1, 2 |
+| B2v | B1c + verbatim screening | As B1c, and the changed value appears in the text of `d` | None | 1, 2 |
+| B2m | B1c + model screening | As B1c, and a model told of the change judges that `d` relies on it | One per flagged artifact | Pilot decides |
+| B3 | Declared, any hit | Any declared atom changed | None | 1, 2 |
+| B3s | Declared, any survivor | Every declared atom changed | None | 1, 2 |
+| B4 | Declared, groups | At least one group is declared and every group was hit | None | 1, 2 |
+| B5f | B3 + verification | As B3. If verification fails, as B1c | None | 1, 2 |
+| B5g | B4 + verification | As B4. If verification fails, as B1c | None | 1, 2 |
+| B6 | Post-hoc attribution | As B3, with links from a separate call | One per artifact | 1, 2 |
+| B7 | Leave-one-out regeneration | The value of `d` changes when it is regenerated without the atom | Many | Optional subset |
+| B8a | Check declared sources before acting | A declared atom is no longer current | None, or one re-decision | Downstream subset |
+| B8b | Re-read current records and re-decide | Always re-derives | One per action | Downstream subset |
 | B9 | Required-evidence rules only | Complete view: no support set survives. Slots view: a changed atom was observed and its type is listed. No view: never | None | 1, 2 |
 | B10 | Global flush | Any change has occurred | None | 1, 2 |
-| B11 | Matched random | As B3, with links randomised but equal in number and correctness | None | 1 |
-| B12 | Oracle | Truly affected | None | 1, 2 |
+| B11 | Matched random | As B3. The correct links of `d` are replaced by equally many drawn at random from the relevant atoms it observed. Incorrect links stay | None | 1, control |
+| B12 | Oracle | Truly affected | None | 1, control |
 | H0 | Hybrid prototype | As B3. In addition, if no listed alternative has a declared atom for every type: a changed atom was observed and its type is listed but has no declared atom | None | 1, exploratory (S8) |
 | H | Hybrid | Defined after Study 1 | To be decided | 2 |
 
-## 6.2 What "verified" means
+B3, B3s and B4 are raw: an artifact that declares nothing is kept.
+
+## 6.2 Isolating verification
 
 Checks are separated because they catch different faults:
 
-1. **Existence**: the identifier was shown to the agent. Catches fabrication.
-2. **Binding**: entity, field and version match the claim. Catches near-miss links.
+1. **Existence**: at least one identifier is declared, and every one was shown to the agent.
+2. **Binding**: the record is about the claim's subject, about something a shown record links to it, or a policy. A newer version of the same cell was not shown.
 3. **Entailment**: the declared atoms together support the claim, judged by a model.
 4. **Replay**: executing the rule on the declared atoms gives the stated value.
 
-Checks 1 and 2 cannot detect a missing link. Check 4 can, but needs the complete rule. In that case B9 needs no declared links either (Proposition 4). Check 3 is the only general test of completeness, and its error rate must be measured rather than assumed.
+B5f and B5g use checks 1 and 2, which are deterministic and need no rule. They cannot detect a missing link. Check 4 can, but needs the complete rule, and then B9 needs no declared links either (Proposition 4). Check 3 is the only general test of completeness. It needs a model call and its error rate would have to be measured.
+
+An earlier version compared grouped, verified links with flat, unverified ones. That mixed three changes. They are now crossed:
+
+| Question | Comparison | Held fixed |
+|---|---|---|
+| What does verification add? | B5f − B3 on D1, and B5g − B4 on D2 | Prompt and invalidation rule |
+| What does using groups add? | B4 − B3 on the *same* D2 declarations | Prompt and links |
+| What does asking for groups change? | B3 on D2 − B3 on D1 | Invalidation rule |
+
+On D1 each artifact declares one group, so B4 is the "any hit" rule and equals B3.
 
 ## 6.3 Fairness rules
 
 - All policies read the same frozen traces. No policy gets private information, except the oracle.
 - B1 is given at cell level as well as record level. Comparing a cell-level method with record-level context tracking would credit us with a difference in granularity.
-- B2 is tuned on development worlds with the same effort as our own variants. In `dod-lineage`'s own scenario, a prompt-presence filter removed all over-invalidation, so this is a strong baseline.
+- Prompt-level exposure (B1r, B1c) is the main reference, not scope-level exposure. In `dod-lineage`'s own scenario, restricting to items present in the prompt removed all over-invalidation, so comparing only with B1s would flatter every other method.
+- Any prompt for B2m is tuned on development worlds with the same effort as our own variants.
 - B9 and H0 always receive the same rule view at each coverage level.
-- B2v can only match values that appear in the text, so it is expected to miss absence and parameter evidence. That is a property of the method, and B2m is reported beside it.
+- B2v is our own simple heuristic. It can only match values that appear in the text, so it is expected to miss absence and parameter evidence. That is a property of the method, and B2m is reported beside it.
 - B11 and B12 read ground-truth labels. They are computed by the scorer and are controls, not competitors.
 - B8 is charged its full token and latency cost and credited with its full accuracy. Chu (2610.03902) found re-reading cheaper than repair on short records. If that holds here we will report that tracking is not worthwhile in that regime.
 - Repair is identical for every policy, so differences reflect selection.
 - Published numbers from other papers are never placed in our result tables.
 
-## 6.4 Existing systems
+## 6.4 Existing systems: what our baselines do and do not reproduce
 
-| System | Study 1 | Study 2 | Reason |
+Each row was checked against the cited source: code for dod-lineage, paper text for the others.
+
+| System | What it actually does | Our counterpart | Difference |
 |---|---|---|---|
-| dod-lineage 0.1.0 | Represented by B1r and B2v | Run directly | Open source (Apache-2.0). Exposure tracking with a prompt-presence filter |
-| Chae et al. | B6 and B11 follow its design | Run or adapt | Open source. Closest measurement of link recall |
-| Tether | No | Run or adapt | Open source. Writer-declared links, conjunctive only |
-| Xu et al., Source Revocation | B2m follows its design | Adapt | Closest prior comparison of cascade against screening |
-| DGRR | Its one-surviving-parent rule is tested as a variant of B3 | Adapt | Shows the effect of ignoring conjunctions |
-| MemoRepair | No | Reimplement the selection rule only | No code found. On a given graph its affected set is plain reachability |
-| PACMI | No | No | Needs an annotated graph, no code released |
-| PolyGraph | B4 follows its elicitation, B7 resembles its audit | Run or adapt | Open source. Closest system using self-declared alternatives |
-| Salas, Correct Is Not Governed | No | Discuss, adapt its contract check | Closest prior combination of declared links, a contract and a fallback |
-| Siddiqui et al. | B7 follows its idea | Subset | Closest prior test of model introspection about influence |
-| MemLineage | No | Discuss | Security goal, untrusted sources |
-| CaMeL, NeuroTaint | No | Discuss | Security goal. CaMeL constrains the agent's architecture, NeuroTaint audits offline |
-| Mem0, Graphiti, Cognee | No | Optional | Already measured by Losing Track and Revoked but Still Authoritative. They mix extraction, retrieval and update errors with tracking errors |
+| dod-lineage 0.1.0, default | Every item *retrieved* in a scope becomes a parent of every write in it. Items not confirmed in a prompt are "still parents, never dropped" | **B1s** | Ours works on records in a simulated scope |
+| dod-lineage, `in_prompt_only` | Follows only items confirmed *in the prompt*, by finding the first 64 characters of the retrieved text in the prompt | **B1r** | Ours knows prompt contents exactly, so it is an idealised version. It is **not** content screening: it never looks at the output |
+| Xu et al., full cascade | Invalidates every recorded descendant of a revoked source | B1c, B1r | Passage level in theirs |
+| Xu et al., lineage-scoped screening | A detector judges each recorded descendant from the artifact and question, using its own knowledge and not told what was revoked. Majority of five calls | B2m, adapted | Ours names the changed record. That is easier, and we will say so |
+| Chae et al., material support | A separate model selects supporting memories from the conclusion, the rule and all candidates | B6 | We use the acting model itself as attributor |
+| Chae et al., matched random | Resamples the *true* incoming edges, equal in number, and keeps the false ones | B11 | Ours draws from the relevant atoms observed |
+| Dependency-Guided Rollback Repair | Keeps a step if a *single* cited predecessor is unaffected. Described as "deliberately lenient" | **B3s** | Selection rule only. No replay planner |
+| PolyGraph | Set arithmetic over bundles, each declared sufficient | B4 | Same rule. Its audit deletes the *cited* evidence and re-derives, unlike B7, which deletes the changed atom |
+| Tether | The memory writer records exact versions a verdict derives from. Any replaced version blocks reuse | B3 | Theirs checks when a record is read |
+| Siddiqui et al. | Searches for smaller contexts that keep the output's likelihood within a tolerance | B7, loosely | Ours compares answers, not likelihoods, and removes one atom at a time |
+| MemoRepair | Withdraws all descendants over recorded influence edges, then republishes validated successors | B1c, selection only | No repair stage here |
+| Chu | Full re-reading, and re-reading after filtering revoked sources | B8b | Single condition |
+| Salas | Declared reads, a completeness contract and a full rerun as fallback | None | Discussed only |
+| MemLineage, CaMeL, NeuroTaint | Security goal | None | Discussed only |
+| Mem0, Graphiti, Cognee | Mix extraction, retrieval and update errors with tracking errors | None | Discussed only |
 
-Any reimplementation will be labelled as ours, with its differences listed.
+Running dod-lineage itself on our traces is planned for Study 2. Until then, no result here may be reported as a result *of* any of these systems.
 
 ## 6.5 Expected weak spots of a hybrid
 

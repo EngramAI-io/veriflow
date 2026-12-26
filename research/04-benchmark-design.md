@@ -35,7 +35,7 @@ All three domains render the **same abstract rule skeletons**, so structure and 
 | Skeleton | Form | What it exercises |
 |---|---|---|
 | S1 Conjunction | `A ∧ B ∧ C` (2–5 inputs) | Jointly required evidence |
-| S2 Aggregate | `Σ xᵢ ≤ limit` (4–6 items, the limit is itself evidence) | Many required items of the same kind |
+| S2 Aggregate | `Σ xᵢ ≤ limit` (4–6 items, the limit is itself evidence. At most 10 inputs per decision) | Many required items of the same kind |
 | S3 Alternatives | `(A ∧ B) ∨ (C ∧ D)` | Independent alternative support |
 | S4 Defeasible | `base ∧ ¬exception₁ ∧ ¬exception₂` | Evidence of absence |
 | S5 Join | `link(a,b) ∧ attr(b) ∧ clause` | Evidence that only connects other evidence |
@@ -69,11 +69,12 @@ Each world contains:
 - 6–10 relevant atoms for the final decision, in 4–8 sources, each with version, time and authority,
 - irrelevant atoms in three classes: unrelated, same-entity but irrelevant, and near-miss (right field, wrong entity or superseded version),
 - some records with fields that are not displayed, so record-level and cell-level tracking can differ,
-- one consequential decision and two to four intermediate claims,
+- one consequential decision and two or three intermediate claims,
+- a few records that were retrieved but not shown to the agent, so scope-level and prompt-level exposure can differ,
 - one **probe claim** among them: a claim that holds, with at least one core atom of the value role and one of a permissive role,
 - fictional entities and fictional policies.
 
-**Polarity.** Across all claims and decisions, half hold and half do not. Absence evidence is only core when a claim holds, so without the probe claim H1 would depend on the mix of outcomes. Without the balance, agents could do well by always approving.
+**Polarity.** Across all claims and decisions, half hold and half do not. A proposition may be worded negatively, which flips its answer without changing its support, so the answer does not reveal the outcome. Absence evidence is only core when a claim holds, so without the probe claim H1 would depend on the mix of outcomes. Without the balance, agents could do well by always approving.
 
 **Dilution** `ρ` is the irrelevant share of the shown atoms, set at 0.25, 0.5 or 0.8. World size follows from it: about 8–14, 12–20 or 30–50 atoms. `ρ` largely determines how often a change hits context that did not matter, and so what context tracking costs. Results are always reported per level. A single average would let us choose the answer.
 
@@ -96,10 +97,15 @@ T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 - Every level uses the same worlds, so comparisons across levels are paired.
 - Extending to four transformations is an exploratory add-on.
 
-**How links travel** is a second factor. In both conditions the model writes the identifiers itself at every step:
+**How links travel** is a second factor:
 
-- *structured*: in a separate field for each claim,
-- *inline*: only within the text.
+| Carriage | Who carries the identifiers | Calls |
+|---|---|---|
+| Structured | The model, in a separate field for each claim, at every step | 4 per chain |
+| Inline | The model, only within its text, at every step | 4 per chain |
+| Automatic | The harness. A claim passed on with the same value keeps its stored links. For a new or changed claim, the model cites the claims it used and the harness expands them | 2 more. Shares its memory writes with structured |
+
+Every deciding call restates all claims as well as the decision, so the same propositions can be followed through the chain.
 
 Identifiers are random strings, unique within a world and stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
 
@@ -120,12 +126,33 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 ## 4.7 Ground truth
 
 - Generated from the rule and the world, never by a language model.
-- Support sets are enumerated by two independent implementations that must agree.
+- Support sets are enumerated by two implementations that must agree. A third, written separately and sharing no code or simplifying assumption, checks them by exhaustive enumeration on small domains.
 - Sufficiency is judged over each cell's full published domain, which the agent is shown (`02`, section 2.3). Domains have at most five categories or are bounded number ranges. Numbers appear only in comparisons and sums, never in equality tests. Rules are therefore monotone in every number, and checking the extremes is exact.
 - Agents' claims are matched to propositions from a closed vocabulary. Unmatched claims are counted and a sample is reviewed by hand.
 - Text is produced from templates. If a model is used to paraphrase templates, every atom value must be recoverable by exact match, and the paraphrasing model may not be among those evaluated.
 
-**Checks before a world is admitted**: a solver restricted to the presented evidence reaches the right answer; no value leaks into identifiers or instructions; a closed-book model does not beat chance beyond a preset margin; two people independently solve and list required evidence for 60 worlds, with agreement reported.
+**Checks before a world is admitted**: a solver restricted to the presented evidence reaches the right answer; no value leaks into identifiers or instructions. A closed-book control is run in the pilot.
+
+**What the oracle requires, and what happens otherwise.** The fast oracle is exact only under these conditions. Each is checked on every claim's rule *and on the composed end-to-end rule*. A violation raises an error, and no approximate answer is ever returned.
+
+| Requirement | Why |
+|---|---|
+| No cell appears twice, anywhere in the composed rule | Repeated inputs create support sets that recursion misses, or non-minimal ones |
+| Equality tests only on categorical cells, comparisons and sums only on bounded integer cells | Checking range ends is exact only for monotone uses |
+| Every value lies inside its published domain, and every domain has at least two values | Otherwise "unknown" is not well defined |
+| The rule is not constant over the published domains | A constant rule needs no evidence |
+| `k` of `n` with `1 ≤ k ≤ n`, no empty conjunction, disjunction or sum, no unknown node types | Undefined otherwise |
+| At most 10 cells | Keeps the cross-check feasible |
+
+**Two validation stages.** They answer different questions and neither replaces the other.
+
+| | Harness check | Benchmark validation |
+|---|---|---|
+| When | End of Phase 1B | After the pilot fixes wording, before the confirmatory run |
+| Size | 10 worlds | 60 worlds, stratified by domain, skeleton and delivery |
+| Who | A blind solver who sees only the rendered text. May be an AI reviewer, and is reported as such | Two people who did not write the rules, working independently |
+| Asks | Can the text be solved, and does the oracle match a careful reading? | Is our standard of required evidence one that people recognise? Agreement is reported |
+| Blocks | Pilot readiness | The confirmatory run |
 
 ## 4.8 Change events
 
@@ -170,9 +197,23 @@ Policies that use required-evidence rules receive one of these views. The scheme
 
 "Imperfect partial rules" means the last two *Slots* views. How useful partial rules look depends on this scheme, which is ours. That limits what S8 can show.
 
-## 4.11 External check
+## 4.11 External validity
 
-We will apply the same declared-link scoring to an existing multi-hop question set with annotated supporting passages. This covers natural text but only conjunctive support, and its questions may be in training data. It is a check on transfer, not a primary result. The choice between MuSiQue and HotpotQA is left to the pilot (`10-open-questions.md`).
+**Naturalistic campaign (planned, not part of Phase 1B).** The synthetic worlds are short and tidy. A small second campaign checks whether the main patterns appear in longer, messier material.
+
+| Aspect | Plan |
+|---|---|
+| Material | 30–40 cases built on real public policy documents, such as published return policies, grant or travel rules, and open data-use terms. Case records are written in full sentences, about 200–600 words each |
+| Context | 5,000–20,000 tokens, with sections that do not apply |
+| Ground truth | Two people turn the relevant clauses into a rule in our rule language and mark every passage that states each input. Disagreements are resolved before any model runs. Cases that need judgement are excluded and counted |
+| Units | Passages take the place of record lines. The same fact stated twice counts as one input with either passage accepted |
+| Conditions | D1 only: one call, and the structured chain. Same models |
+| Analysis | Containment, role recall and carriage loss with intervals, beside the synthetic results. Descriptive only: 30–40 cases cannot test the hypotheses |
+| Limits | Documents may be in training data. Results show whether a pattern carries over, not how often it occurs in practice |
+
+It runs after the confirmatory design is fixed, needs its own authorization, and can change how far we generalise but not the confirmatory verdicts.
+
+**Existing question sets.** The same scoring can also be applied to a multi-hop dataset with annotated supporting passages. This covers natural text but only conjunctive support. It is optional, and the choice between MuSiQue and HotpotQA is open (`10-open-questions.md`).
 
 ## 4.12 Requirement coverage
 

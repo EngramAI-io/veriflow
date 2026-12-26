@@ -26,11 +26,13 @@ When a source is withdrawn or corrected, an agent system has to decide which sto
 
 ## Relation to the repository README
 
-The README describes a general multi-agent framework with a runtime, adapters and a query API. That is not this project. The research needs a small measurement harness, and building the framework first would delay the study without helping it. We recommend revising the README once this direction is approved. It has not been changed.
+The README originally described a general multi-agent framework. That is not this project. It has been revised to describe the measurement study and its actual status.
 
 ## Principles
 
 - Ground truth never comes from a language model.
+- All experimental inference uses open-weight models hosted on DeltaAI. No paid or proprietary services.
+- An interval that includes zero is inconclusive, not a refutation.
 - Negative results are planned for and reported (`03`, section 3.5).
 - Conditions where our own approach should lose are part of the design (`04`, section 4.10).
 - Verified findings, assumptions, hypotheses and open questions are labelled.
@@ -42,4 +44,4 @@ Suitable venues include ML and NLP conferences with evaluation or benchmark trac
 
 ## Reading order
 
-`01` novelty, `02` definitions, `03` hypotheses, `04` benchmark, `05` evaluation, `06` baselines, `07` architecture, `08` Phase 1B plan, `09` threats, `10` open questions. `00-consolidated.md` holds everything in one file.
+`01` novelty, `02` definitions, `03` hypotheses, `04` benchmark, `05` evaluation, `06` baselines, `07` architecture, `08` Phase 1B plan, `09` threats, `10` open questions, `11` harness validation report, `12` pilot proposal. `00-consolidated.md` holds everything in one file.
