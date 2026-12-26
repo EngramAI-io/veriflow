@@ -55,7 +55,11 @@ For multi-step derivations, `𝓔(d)` is computed on the end-to-end rule over so
 | **Required** `𝓔(d)` | Support sets under `R_τ` | Task generator |
 | **Causal** `Inf(d)` | Atoms whose intervention changes the model's output distribution for `d` | Interventions only |
 
-`Obs*` and `Dec*` are the transitive closures through memories and handoffs down to source atoms.
+`Obs*` and `Dec*` are the transitive closures through memories and handoffs down to source atoms. For `Dec*`, one case needs a rule, because it decides whether a lost link can be seen at all:
+
+- A **new** proposition may cite earlier claims. Such a citation stands for the links of the copy it was shown.
+- A **restated** proposition has only the source identifiers written with it at that step. Citing its own earlier version, or another claim, adds nothing. Otherwise closure would silently restore every lost identifier.
+- Under *automatic* carriage the harness does exactly that restoring, on purpose.
 
 No containment holds between these in general:
 

@@ -88,8 +88,9 @@ class ContextBuilder:
 class Trace:
     """Everything one agent chain did in one world."""
 
-    def __init__(self, view: TaskView, unit: str):
+    def __init__(self, view: TaskView, unit: str, harness_carries: bool = False):
         self.view, self.unit = view, unit
+        self.harness_carries = harness_carries      # automatic carriage: links of restated claims are kept for them
         self.calls: dict[str, Call] = {}
         self.artifacts: dict[str, Artifact] = {}
         self._links: dict[tuple[str, str], tuple[frozenset[str], ...]] = {}
@@ -168,16 +169,24 @@ class Trace:
         return (artifact_id, kind) in self._links
 
     def _resolve(self, artifact_id: str, ref: str):
-        """('atom', id), ('artifact', id), ('self', None) or None if the reference was never visible."""
+        """('atom', id), ('artifact', id), ('nothing', None) or None if the reference was never visible.
+
+        A restated claim has only the identifiers written with it. If it could borrow links by citing
+        an earlier claim, a lost identifier could never be seen.
+        """
         call = self.calls[self.artifacts[artifact_id].call]
         if ref in self._visible[call.id]:
             return "atom", ref
+        claim = self.artifacts[artifact_id].claim
+        known = {self.artifacts[p].claim for p in call.artifacts}
+        if claim in known and not self.harness_carries:
+            return ("nothing", None) if ref in known or ref in self._siblings[call.id] else None
         for parent in call.artifacts:
             if self.artifacts[parent].claim == ref:
                 return "artifact", parent
         sibling = self._siblings[call.id].get(ref)
         if sibling == artifact_id:
-            return "self", None
+            return "nothing", None
         return ("artifact", sibling) if sibling else None
 
     def fabricated(self, artifact_id: str, kind: str = "declared") -> frozenset[str]:
@@ -215,7 +224,7 @@ class Trace:
                     if a not in fixed:
                         for group in wanted[a]:
                             families = [[frozenset({x})] if how == "atom" else value(x, current)
-                                        for how, x in filter(None, group) if how != "self"]
+                                        for how, x in filter(None, group) if how != "nothing"]
                             found |= {frozenset().union(*pick) for pick in product(*families)}
                             if len(found) > _MAX_GROUPS:
                                 raise ValueError("too many declared alternatives")
@@ -267,6 +276,14 @@ class Trace:
     def at(self, stage: str, claim: str) -> Artifact | None:
         return self.artifacts.get(f"{self.unit}/{stage}/{claim}")
 
+    def over_limit(self, call_id: str, words: int) -> int:
+        """Entries in one answer that used more words than allowed."""
+        return sum(len(a.note.split()) + (0 if self._inline(a) else sum(map(len, self.raw(a.id)))) > words
+                   for a in self.artifacts.values() if a.call == call_id)
+
+    def _inline(self, a: Artifact) -> bool:
+        return bool(self.raw(a.id)) and all(r in a.note for g in self.raw(a.id) for r in g)
+
     def digest(self) -> str:
         body = json.dumps([[vars(c) for c in self.calls.values()], [vars(a) for a in self.artifacts.values()],
                            [[*k, [sorted(g) for g in v]] for k, v in sorted(self._links.items())]], sort_keys=True)
@@ -279,12 +296,13 @@ class TraceStore:
     def __init__(self, path: Path | str):
         self.db = sqlite3.connect(path)
         script = """
+            CREATE TABLE IF NOT EXISTS units (unit TEXT PRIMARY KEY, harness_carries INTEGER);
             CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, unit TEXT, n INTEGER, stage TEXT, prompt TEXT,
                 output TEXT, finish TEXT, atoms TEXT, retrieved TEXT, artifacts TEXT, status TEXT);
             CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY, unit TEXT, n INTEGER, call TEXT, stage TEXT,
                 claim TEXT, value TEXT, note TEXT, completeness INTEGER);
             CREATE TABLE IF NOT EXISTS links (artifact TEXT, kind TEXT, unit TEXT, groups TEXT, PRIMARY KEY (artifact, kind));"""
-        for table in ("calls", "artifacts", "links"):
+        for table in ("units", "calls", "artifacts", "links"):
             for verb in ("UPDATE", "DELETE"):
                 script += (f"CREATE TRIGGER IF NOT EXISTS {table}_{verb} BEFORE {verb} ON {table} "
                            "BEGIN SELECT RAISE(ABORT, 'append only'); END;")
@@ -292,6 +310,7 @@ class TraceStore:
 
     def save(self, t: Trace) -> None:
         with self.db:
+            self.db.execute("INSERT INTO units VALUES (?,?)", (t.unit, t.harness_carries))
             for n, c in enumerate(t.calls.values()):
                 self.db.execute("INSERT INTO calls VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
                     c.id, t.unit, n, c.stage, c.prompt, c.output, c.finish, json.dumps(c.atoms), json.dumps(c.retrieved),
@@ -304,7 +323,10 @@ class TraceStore:
                                 (artifact, kind, t.unit, json.dumps([sorted(g) for g in groups])))
 
     def load(self, unit: str, view: TaskView) -> Trace:
-        t = Trace(view, unit)
+        flag = self.db.execute("SELECT harness_carries FROM units WHERE unit=?", (unit,)).fetchone()
+        if flag is None:
+            raise KeyError(unit)
+        t = Trace(view, unit, bool(flag[0]))
         rows = self.db.execute("SELECT id, stage, prompt, output, finish, atoms, retrieved, artifacts, status "
                                "FROM calls WHERE unit=? ORDER BY n", (unit,)).fetchall()
         artifacts = self.db.execute("SELECT id, call, stage, claim, value, note, completeness FROM artifacts "
@@ -320,4 +342,4 @@ class TraceStore:
         return t
 
     def units(self) -> list[str]:
-        return [r[0] for r in self.db.execute("SELECT DISTINCT unit FROM calls ORDER BY unit")]
+        return [r[0] for r in self.db.execute("SELECT unit FROM units ORDER BY unit")]

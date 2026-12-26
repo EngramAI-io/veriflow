@@ -92,7 +92,7 @@ Evidence arrives in two batches. Each supports its own claims, and the decision 
 
 T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 
-- Memories and handoffs have a length budget, set so that a reference summary with every claim and identifier fits with 25% to spare.
+- **Length budget.** Each claim may use 25 words, counting every identifier as one word, in whichever field it appears. The same limit applies to all carriage conditions, so a separate field gives no extra room. A reference entry has a 10-word reason and every relevant identifier (at most 10), which leaves a quarter to spare. The limit is an instruction. Entries over it are kept and counted. A hard output cap sits far above it, and hitting that cap is recorded as truncation. The pilot also tries 40 words.
 - At T1 and T2 the deciding agent sees only the artifact, not the original evidence.
 - Every level uses the same worlds, so comparisons across levels are paired.
 - Extending to four transformations is an exploratory add-on.
@@ -126,7 +126,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 ## 4.7 Ground truth
 
 - Generated from the rule and the world, never by a language model.
-- Support sets are enumerated by two implementations that must agree. A third, written separately and sharing no code or simplifying assumption, checks them by exhaustive enumeration on small domains.
+- Support sets are enumerated by two implementations that must agree on every admitted world. A third, written separately and sharing no code or simplifying assumption, checks them by exhaustive enumeration on small domains. Every admitted world also passes a direct check at its real ranges: removing any cell from a support set must allow a completion that flips the answer, and random completions of a support set must not.
 - Sufficiency is judged over each cell's full published domain, which the agent is shown (`02`, section 2.3). Domains have at most five categories or are bounded number ranges. Numbers appear only in comparisons and sums, never in equality tests. Rules are therefore monotone in every number, and checking the extremes is exact.
 - Agents' claims are matched to propositions from a closed vocabulary. Unmatched claims are counted and a sample is reviewed by hand.
 - Text is produced from templates. If a model is used to paraphrase templates, every atom value must be recoverable by exact match, and the paraphrasing model may not be among those evaluated.
@@ -140,7 +140,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 | No cell appears twice, anywhere in the composed rule | Repeated inputs create support sets that recursion misses, or non-minimal ones |
 | Equality tests only on categorical cells, comparisons and sums only on bounded integer cells | Checking range ends is exact only for monotone uses |
 | Every value lies inside its published domain, and every domain has at least two values | Otherwise "unknown" is not well defined |
-| The rule is not constant over the published domains | A constant rule needs no evidence |
+| No single test in the rule is constant over the published domains | One constant part is enough to make the recursion wrong, even if the whole rule can vary |
 | `k` of `n` with `1 ≤ k ≤ n`, no empty conjunction, disjunction or sum, no unknown node types | Undefined otherwise |
 | At most 10 cells | Keeps the cross-check feasible |
 
@@ -151,7 +151,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 | When | End of Phase 1B | After the pilot fixes wording, before the confirmatory run |
 | Size | 10 worlds | 60 worlds, stratified by domain, skeleton and delivery |
 | Who | A blind solver who sees only the rendered text. May be an AI reviewer, and is reported as such | Two people who did not write the rules, working independently |
-| Asks | Can the text be solved, and does the oracle match a careful reading? | Is our standard of required evidence one that people recognise? Agreement is reported |
+| Asks | Can the text be solved, and does the oracle match a careful reading? | Is our standard of required evidence one that people recognise? Agreement is reported. If both people agree with each other but not with the oracle on a world, the wording or rule is at fault: it is fixed and a fresh sample of 60 is drawn. A role on which the two people disagree with each other in more than one case in five is reported as contested |
 | Blocks | Pilot readiness | The confirmatory run |
 
 ## 4.8 Change events
@@ -159,11 +159,12 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 For each frozen trace, offline analysis enumerates:
 
 1. withdrawal of **every displayed atom** in the world, one at a time, including atoms a given artifact never saw,
-2. an update to every such atom, both decision-changing and decision-preserving,
-3. withdrawal of every whole source,
-4. sampled withdrawals of 2–3 atoms,
-5. no-op version changes,
-6. updates to undisplayed fields of displayed records.
+2. an update to every such atom, both answer-changing and answer-preserving where both exist, always to a value inside the published domain,
+3. updates to two atoms at once that change the decision although neither does alone, which is the only way to change decisions with redundant support,
+4. withdrawal of every whole source,
+5. sampled withdrawals of 2–3 atoms,
+6. no-op version changes,
+7. updates to undisplayed fields of displayed records, and to records that were retrieved but never displayed.
 
 Enumerating instead of sampling removes our freedom to pick flattering events, and offline policies make it free. It also supplies enough affected pairs. The closest prior comparison (2612.12564) had 9 or 10 affected notes, which leaves its miss rate nearly unconstrained.
 
@@ -209,6 +210,7 @@ Policies that use required-evidence rules receive one of these views. The scheme
 | Units | Passages take the place of record lines. The same fact stated twice counts as one input with either passage accepted |
 | Conditions | D1 only: one call, and the structured chain. Same models |
 | Analysis | Containment, role recall and carriage loss with intervals, beside the synthetic results. Descriptive only: 30–40 cases cannot test the hypotheses |
+| Repeated facts | Real policies reuse facts. These rules are scored with the exhaustive oracle, which has no read-once limit |
 | Limits | Documents may be in training data. Results show whether a pattern carries over, not how often it occurs in practice |
 
 It runs after the confirmatory design is fixed, needs its own authorization, and can change how far we generalise but not the confirmatory verdicts.

@@ -25,13 +25,15 @@ class ScriptedAgent:
                  carry_loss: float | Mapping[Carriage, float] = 0.0, drop_rate: float = 0.0, change_rate: float = 0.0,
                  extra_rate: float = 0.0, fake_rate: float = 0.0, unsound_rate: float = 0.0,
                  attribution_omit: Mapping[Role, float] | None = None, garble_stages: Sequence[str] = (),
-                 garble_rate: float = 0.0, cite_names: bool = True, trust_memory: float = 1.0, seed: int = 0):
+                 garble_rate: float = 0.0, cite_names: bool = True, trust_memory: float = 1.0, wordy: int = 0,
+                 seed: int = 0):
         self.worlds, self.omit, self.wrong_rate = worlds, dict(omit or {}), wrong_rate
         self.carry_loss = carry_loss if isinstance(carry_loss, Mapping) else {c: carry_loss for c in Carriage}
         self.drop_rate, self.change_rate, self.extra_rate = drop_rate, change_rate, extra_rate
         self.fake_rate, self.unsound_rate, self.cite_names = fake_rate, unsound_rate, cite_names
         self.attribution_omit = dict(self.omit if attribution_omit is None else attribution_omit)
         self.garble_stages, self.garble_rate, self.trust_memory, self.seed = tuple(garble_stages), garble_rate, trust_memory, seed
+        self.wordy = wordy
         settings = {k: str(v) for k, v in vars(self).items() if k != "worlds"}
         self.info = BackendInfo("scripted", json.dumps(settings, sort_keys=True), "words", "scripted", "1", "none", "none")
         self.answered: list[Request] = []
@@ -80,7 +82,7 @@ class ScriptedAgent:
         return self._entry(name, "yes" if answer else "no", links, r.tags)
 
     def _entry(self, name, answer, links, tags):
-        e = {"claim": name, "answer": answer, "note": "because of the records"}
+        e = {"claim": name, "answer": answer, "note": "because of the records" + " indeed" * self.wordy}
         if tags["elicitation"] is Elicitation.NONE:
             return e
         if tags["carriage"] is Carriage.INLINE:

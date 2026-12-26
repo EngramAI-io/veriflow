@@ -31,12 +31,16 @@ H1–H4 form the primary family for Holm correction. All are paired within world
 |---|---|
 | Supported | Holm-adjusted two-sided test rejects zero, in the predicted direction |
 | Contradicted | Holm-adjusted two-sided test rejects zero, in the opposite direction |
-| Negligible | An equivalence test places the effect within ±10 points: the 97.5% interval (two one-sided tests at 0.05/4) lies inside the margin |
+| Bounded | An equivalence test places the effect within ±10 points for the pooled estimate *and for every model separately*: each 97.5% interval (two one-sided tests at 0.05/4) lies inside the margin |
 | Inconclusive | None of the above |
 
-A result can be both supported and negligible, which means real but small. For the two-sided H4, either direction supports a difference, and only the negligible verdict counts against it.
+"Bounded" means only that the effect is smaller than 10 points. It does not mean unimportant: near the ceiling, a fall from 0.97 to 0.88 is a fourfold rise in unsafe claims. The bound itself is always reported. The per-model condition matters because opposite effects in two models can average to zero.
 
-The margin of 10 points is the same effect the study is sized to detect. It means that at most one more claim in ten has links that some withdrawal can defeat. With 432 usable worlds and 30% discordance, the chance of showing equivalence when the true effect is zero is 0.88. A margin of 5 points would need about 1,300 usable worlds even without a multiplicity correction, so we will not claim effects under 5 points are absent.
+A result can be supported and bounded, which means real but under 10 points. For the two-sided H4, either direction supports a difference. The 5% family error rate holds separately for difference claims and for bounded claims.
+
+*Tests.* Each hypothesis is tested with a Wald statistic on world-level differences, with standard errors clustered by world. For H1 they are clustered by wording template (line layout combined with rule phrasing, 36 per split) and compared with a t distribution, because worlds sharing a template are not independent.
+
+The margin of 10 points is the same effect the study is sized to detect. It means that at most one more claim in ten has links that some withdrawal can defeat. With 424 usable worlds and 30% discordance, the chance that the pooled estimate passes when the true effect is zero is 0.87. Requiring every model to pass lowers it. A margin of 5 points would need about 1,300 usable worlds even without a multiplicity correction, so we will not claim effects under 5 points are absent.
 
 **H1. Omissions depend on evidence role. [H]**
 Core recall is lower for *absence*, *parameter* and *join* evidence (the "permissive" roles) than for *value* evidence.
@@ -50,18 +54,21 @@ Core recall is lower for *absence*, *parameter* and *join* evidence (the "permis
 - Predicted direction: negative.
 - Only chains where the claim keeps its correct value at both ends enter the test. Dropped and changed claims are reported beside it (`02`, section 2.9), and an unconditional version counts them as not contained.
 - The comparison of T0 with the memory write is reported separately. It reflects writing under a length budget from one batch, not carriage.
-- The size of any drop depends on the length budget for memories. The budget is set so that a reference summary holding every claim and identifier fits with 25% to spare, so loss is never forced.
+- The size of any drop depends on the length budget, so H2 is stated *for the budget used*. The budget is the same in every carriage condition and never forces a loss (`04`, section 4.5). The pilot tries two budgets.
+- The verdict is always reported with the unconditional version. If many claims are dropped, H2 may be bounded while little survives, and the text must say so.
 - Prior evidence: Tether's edge recall drops from 1.000 to 0.840 and 0.658 when relations and verdicts arrive in different sessions.
 
 **H3. Structured carriage preserves more than inline carriage. [H]**
-- Test: containment of the probe claim at the end of the chain, structured minus inline, on chains where it is correct in both. In both conditions the model writes the identifiers at every step, in a separate field or in its prose.
+- Test: containment of the probe claim at the end of the chain, structured minus inline, on worlds where in *both* conditions the claim was correct and contained at the memory write and is still correct at the end. Both start from full containment, so any difference arose in carriage.
+- Without that condition the test would mix carriage with formation. If structured output merely led to better links at the first write and nothing was lost later, H3 would look supported.
+- In both conditions the model writes the identifiers at every step, in a separate field or in its prose.
 - Predicted direction: positive.
-- The difference already present at the memory write is reported, so a formation effect is not mistaken for carriage.
-- **Automatic carriage** is a third condition and not part of the test. The harness copies the links of an unchanged claim itself, so identifier loss is zero by construction. It shows how much of the loss plain engineering would remove. If structured carriage is no better than inline but automatic carriage is, the remedy is bookkeeping, not prompting.
+- The difference at the memory write is reported on its own, as a formation effect.
+- **Automatic carriage** is a third condition and not part of the test. The harness copies the links of an unchanged claim itself, so identifier loss is zero by construction. What it measures is how often claims are dropped or changed, and how well the decision cites its findings. It shows how much of the loss plain engineering would remove. If structured carriage is no better than inline but automatic carriage is, the remedy is bookkeeping, not prompting.
 - Prior evidence: LaunderBench finds that a typed field preserves source type where prose loses it, for one claim over one hop. Against it, Chen et al. (2612.04274) found that no handoff-format effect held up across task sets, so we require the effect in each domain separately before generalising.
 
 **H4. Self-declared and post-hoc links differ in containment. [H]**
-- Test: two-sided, on the *same* D1 outputs at T0. The declared links are removed and the same model is asked, in a fresh context with the same evidence and rule text, which items support the conclusion.
+- Test: two-sided, on the probe claim in the *same* D1 output at T0. The declared links are removed and the same model is asked, in a fresh context with the same evidence, rule text and wording of the request, for the evidence behind each answer.
 - Either direction is informative. If self-declaration is worse, results from attributors do not transfer to agents that cite themselves. If better, a separate attribution call is wasted cost.
 
 ## 3.4 Secondary hypotheses
@@ -72,9 +79,9 @@ These are testable but outside the primary family. They are reported as estimate
 Partial rules can only reveal a gap when a whole required type is missing. A policy clause that is left out is visible to such a check. One missing invoice out of six is not.
 - An evidence *type* is a (source kind, field) pair. All line items in one sum share a type.
 - Test: among incomplete D1 claims with both single-item and multi-item types, the share where a required type is entirely missing, minus the share expected if the same number of omissions fell at random.
-- Predicted direction: positive. If the effect is negligible, partial rules catch no more than chance would give them. The absolute share is reported too, since that is what a check could catch.
+- Predicted direction: positive. If the effect is bounded near zero, partial rules catch no more than chance would give them. The absolute share is reported too, since that is what a check could catch.
 - H5 overlaps with H1, because types that appear once are mostly clauses and exceptions. It is not independent support for H1.
-- Precision depends on how many incomplete claims appear. At 90% containment, 432 usable worlds give about 43 per model. We will not test within a model below 100.
+- Precision depends on how many incomplete claims appear. At 90% containment, 424 usable worlds give about 42 per model. We will not test within a model below 100.
 - *Why not compare detection scores?* With a clean type list, detection of an empty type is guaranteed, and under a degraded list the score mostly reflects how we degraded it.
 
 **H6. Kept stale claims change decisions even when current records are available. [H]**

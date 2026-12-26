@@ -52,7 +52,7 @@ This is a measurement instrument, not the framework described in the repository 
 - `support` is a list of alternative sets. In the flat condition the agent sees a single-list field instead.
 - `proposition` comes from the world's vocabulary. Claims that do not parse to it are kept as `unmapped` and counted.
 - `completeness` is the agent's own confidence, from 0 to 100, that the listed evidence is enough. It lets us measure calibration (S2).
-- Identifiers shown to the agent are random strings, fixed within a run, and evidence order is shuffled per call, so position and naming carry no hint.
+- Identifiers shown to the agent are random strings, fixed within a world. Evidence order is random per world and the same across arms, so position and naming carry no hint.
 - In the inline condition the model writes identifiers in its text, and an exact matcher reads them back.
 
 ### Persistent dependency graph
@@ -63,7 +63,7 @@ This is a measurement instrument, not the framework described in the repository 
 
 ### Ground-truth oracle
 - Evaluates rules exactly and enumerates `𝓔(d)`.
-- Two independent implementations: a symbolic one on the rule tree, and brute-force enumeration over input domains. A world is admitted only if both agree.
+- Two implementations in the harness: a symbolic one on the rule tree, and brute-force enumeration with number ranges reduced to their ends. A world is admitted only if both agree. The test suite adds a third, separately written one over full domains.
 - Agent-facing modules may not import the oracle. A test enforces this on the import graph, and another checks that role tags, support sets and rule-view contents never appear in a prompt. The rule reaches the agent only as the policy text.
 
 ### Model backend

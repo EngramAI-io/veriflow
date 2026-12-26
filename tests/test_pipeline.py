@@ -6,7 +6,7 @@ from vfstudy.backend import CacheMiss, CachedBackend, Decoding, ResponseStore
 from vfstudy.model import Role
 from vfstudy.pipeline import chain, one_call, run_units
 from vfstudy.recorder import Trace
-from vfstudy.schema import Carriage, Elicitation, NOTE_WORDS
+from vfstudy.schema import Carriage, Elicitation
 from vfstudy.scripted import ScriptedAgent
 from vfstudy.worlds import admitted_world, labels, support_ids, with_probe
 
@@ -103,8 +103,26 @@ def test_prompts_share_their_long_prefix_across_arms():
     assert same > len(p) * 0.6
 
 
-def test_note_limit_leaves_a_quarter_to_spare():
-    assert NOTE_WORDS == 1.25 * 20
+def test_length_limit_is_the_same_everywhere_and_fits_every_reference_entry():
+    from vfstudy.schema import CLAIM_WORDS, output_instructions
+    from vfstudy.worlds import SKELETONS
+    for s in SKELETONS:
+        w = world(1, s)
+        for c in w.view.claims:
+            relevant = set().union(*support_ids(w, c.name))
+            assert 1.25 * (10 + len(relevant)) <= CLAIM_WORDS
+    for carriage in Carriage:
+        assert f"at most {CLAIM_WORDS} words" in output_instructions(FLAT, carriage)
+        assert "at most 40 words" in output_instructions(FLAT, carriage, words=40)
+
+
+def test_entries_over_the_limit_are_kept_and_counted():
+    from vfstudy.schema import words_used
+    assert words_used("a b c", (frozenset({"x", "y"}),), S) == 5
+    assert words_used("a b [x, y]", (frozenset({"x", "y"}),), I) == 4
+    w = world()
+    (t,), _ = go([one_call(w.view, "a", FLAT)], w, wordy=60)
+    assert t.at("once", w.probe) is not None and t.over_limit("a/once", 25) == len(w.view.claims)
 
 
 def test_stored_run_replays_exactly():

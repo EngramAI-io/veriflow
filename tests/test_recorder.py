@@ -26,7 +26,7 @@ def call(t, stage, atoms=(), retrieved=(), artifacts=()):
 
 def chain():
     """bbbb,cccc -> C1 (memory); dddd,ffff -> C2 (memory); both -> handoff -> decision."""
-    t = Trace(VIEW, "u")
+    t = Trace(VIEW, "u", harness_carries=True)
     m1 = call(t, "write0", VIEW.shown(0), retrieved=("gggg",))
     c1 = t.add_artifact(m1, "C1", "yes", "n1", [{"bbbb", "cccc"}])
     m2 = call(t, "write1", VIEW.shown(1))
@@ -67,6 +67,7 @@ def test_declared_links_expand_through_artifacts_and_keep_alternatives():
 
 def test_shared_parent_counts_once():
     t = Trace(VIEW, "u")
+    t = Trace(VIEW, "u", harness_carries=True)
     c1 = t.add_artifact(call(t, "w", VIEW.shown(0)), "C1", "yes", "", [{"bbbb"}])
     h = call(t, "h", artifacts=[c1])
     x, y = (t.add_artifact(h, n, "yes", "", [{"C1"}]) for n in ("C1", "C2"))
@@ -109,6 +110,18 @@ def test_only_identifiers_visible_in_the_memory_text_can_be_cited_later():
     assert t.declared(a["h2"]) == {"dddd"}
 
 
+def test_restated_claim_cannot_recover_links_by_citing_its_earlier_self():
+    """Otherwise closure would hide every lost identifier, and H2 and H3 could not fail."""
+    t = Trace(VIEW, "u")
+    c1 = t.add_artifact(call(t, "w", VIEW.shown(0)), "C1", "yes", "", [{"bbbb", "cccc"}])
+    c2 = t.add_artifact(call(t, "w2", VIEW.shown(1)), "C2", "yes", "", [{"dddd"}])
+    f = call(t, "decide", artifacts=[c1, c2])
+    restated = t.add_artifact(f, "C1", "yes", "", [{"C1", "C2", "bbbb"}])
+    new = t.add_artifact(f, "DECISION", "yes", "", [{"C1", "C2"}])
+    assert t.declared(restated.id) == {"bbbb"} and t.fabricated(restated.id) == frozenset()
+    assert t.declared(new.id) == {"bbbb", "cccc", "dddd"}          # what it was shown, not what was restated
+
+
 def test_attributed_links_are_stored_apart():
     t, a = chain()
     t.add_links(a["c1"], [{"cccc"}], kind="attributed")
@@ -134,6 +147,7 @@ def test_store_round_trip_and_append_only(tmp_path):
     t.add_links(a["c1"], [{"cccc"}], kind="attributed")
     store = TraceStore(tmp_path / "t.db")
     store.save(t)
+    assert TraceStore(tmp_path / "t.db").load("u", VIEW).harness_carries is True
     back = TraceStore(tmp_path / "t.db").load("u", VIEW)
     for x in a.values():
         assert back.groups(x) == t.groups(x) and back.observed(x) == t.observed(x) and back.in_scope(x) == t.in_scope(x)

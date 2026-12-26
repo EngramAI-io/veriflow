@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 
 from .lexicon import DOMAINS, FILLER, LAYOUTS, ON_FILE, PHRASING, YES_NO
 from .model import (PERMISSIVE, Atom, Categories, Cell, ChangeEvent, ClaimSpec, IntRange, Role, TaskView)
-from .oracle import core, support_sets, support_sets_brute
+from .oracle import core, support_sets, support_sets_brute, witness_problems
 from .rules import (All, Any, AtLeast, Choose, Compare, Is, Not, Rule, SumAtMost, UnsupportedRule, cell_uses,
                     cells_of, evaluate)
 
@@ -44,6 +44,8 @@ class World:
     parts: dict[str, str]             # claim -> the answer the decision needs from it
     decision_negated: bool
     wording: dict[tuple[str, str], str]   # (source, field) -> label in use
+    layout: int
+    all_domains: dict                 # irrelevant and undisplayed cells included
     _supports: dict = field(default_factory=dict, repr=False, compare=False)
 
 
@@ -353,9 +355,10 @@ def generate(seed: int, domain: str, skeletons: tuple[str, ...], dilution: float
     view = TaskView(world_id, tuple(atoms), tuple(specs), "DECISION", "\n".join(clauses),
                     "\n".join(f"- {k}: {v}" for k, v in sorted(fields.items())),
                     {k: tuple(v) for k, v in links.items()})
-    return World(view, domain, tuple(skeletons), dilution, delivery, split, seed, f"{split}-{t}", rules, assignment,
+    return World(view, domain, tuple(skeletons), dilution, delivery, split, seed, f"{split}-{t}-{phrase_no}", rules, assignment,
                  domains, roles, names[probe_index], outcome, echo, current,
-                 {names[i]: YES_NO[negated[i]] for i in ordered}, decision_negated, label_of)
+                 {names[i]: YES_NO[negated[i]] for i in ordered}, decision_negated, label_of, t,
+                 {r["cell"]: r["domain"] for r in rows})
 
 
 def _different(rng, domain, value):
@@ -427,8 +430,10 @@ def admit(w: World) -> list[str]:
     why = []
     for name, rule in w.rules.items():
         try:
-            if support_sets(rule, w.assignment, w.domains) != support_sets_brute(rule, w.assignment, w.domains):
+            sets = support_sets(rule, w.assignment, w.domains)
+            if sets != support_sets_brute(rule, w.assignment, w.domains):
                 why.append(f"{name}: oracles disagree")
+            why += [f"{name}: {p}" for p in witness_problems(rule, w.assignment, w.domains, sets, w.seed)]
         except UnsupportedRule as e:
             why.append(f"{name}: {e}")
     if why:
@@ -480,10 +485,9 @@ def enumerate_events(w: World) -> list[ChangeEvent]:
     for a in shown:
         if w.current[a.cell] is not a:
             continue
-        d = w.domains.get(a.cell)
-        if d is None:
-            new = f"{a.value}*" if isinstance(a.value, str) else a.value + 1
-            events.append(ChangeEvent("update", frozenset({a.id}), ((a.cell, new),)))
+        d = w.all_domains[a.cell]
+        if a.cell not in w.domains:
+            events.append(ChangeEvent("update", frozenset({a.id}), ((a.cell, _different(rng, d, a.value)),)))
             continue
         flips, harmless = [], []
         for v in d.values():
@@ -494,13 +498,31 @@ def enumerate_events(w: World) -> list[ChangeEvent]:
         for group in (flips, harmless):
             if group:
                 events.append(ChangeEvent("update", frozenset({a.id}), ((a.cell, rng.choice(group)),)))
-    for a in rng.sample(shown, min(6, len(shown))):
+    events += _paired_updates(w, rng)
+    live = [a for a in shown if w.current[a.cell] is a]
+    for a in rng.sample(live, min(6, len(live))):
         events.append(ChangeEvent("noop", frozenset({a.id}), ((a.cell, a.value),)))
     for a in sorted(w.view.atoms, key=lambda a: a.id):
         if not a.shown:
             kind = "unshown_update" if a.cell.source == "archive" else "hidden_update"
-            events.append(ChangeEvent(kind, frozenset({a.id}), ((a.cell, f"{a.value}*"),)))
+            events.append(ChangeEvent(kind, frozenset({a.id}), ((a.cell, _different(rng, w.all_domains[a.cell], a.value)),)))
     return events
+
+
+def _paired_updates(w: World, rng, wanted: int = 4) -> list[ChangeEvent]:
+    """Two changes that flip the decision together though neither does alone."""
+    decide, x = w.rules[w.view.decision], w.assignment
+    truth, cells, found = evaluate(decide, x), sorted(w.domains), []
+    pairs = [(a, b) for i, a in enumerate(cells) for b in cells[i + 1:]]
+    rng.shuffle(pairs)
+    for a, b in pairs:
+        if len(found) == wanted:
+            break
+        va, vb = (_different(rng, w.domains[c], x[c]) for c in (a, b))
+        if (evaluate(decide, {**x, a: va, b: vb}) != truth and evaluate(decide, {**x, a: va}) == truth
+                and evaluate(decide, {**x, b: vb}) == truth):
+            found.append(ChangeEvent("update_many", frozenset({w.current[a].id, w.current[b].id}), ((a, va), (b, vb))))
+    return found
 
 
 def after_event(w: World, event: ChangeEvent) -> tuple[TaskView, dict[str, bool]]:
@@ -508,7 +530,7 @@ def after_event(w: World, event: ChangeEvent) -> tuple[TaskView, dict[str, bool]
     rng = random.Random(f"after|{w.view.world_id}|{sorted(event.atom_ids)}|{event.changes}")
     taken = {a.id for a in w.view.atoms}
     changes = dict(event.changes)
-    layout = LAYOUTS[w.split][int(w.template_id.rsplit("-", 1)[1])]
+    layout = LAYOUTS[w.split][w.layout]
     atoms = []
     for a in w.view.atoms:
         if w.current[a.cell] is not a:

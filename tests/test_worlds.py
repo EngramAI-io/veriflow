@@ -82,7 +82,8 @@ def test_events_cover_atoms_seen_and_unseen():
     ev = enumerate_events(w)
     assert {e.atom_ids for e in ev if e.kind == "withdraw"} == {frozenset({a.id}) for a in w.view.shown()}
     assert {e.kind for e in ev} == {"withdraw", "withdraw_source", "withdraw_many", "update", "noop",
-                                    "hidden_update", "unshown_update"}
+                                    "hidden_update", "unshown_update"} | ({"update_many"} if any(
+                                        e.kind == "update_many" for e in ev) else set())
     assert {a.batch for a in w.view.shown()} == {0, 1}
 
 
@@ -92,6 +93,34 @@ def test_updates_include_changing_and_harmless_ones():
                 and evaluate(w.rules[w.view.decision], {**w.assignment, **dict(e.changes)}) != evaluate(
                     w.rules[w.view.decision], w.assignment)]
     assert 0 < len(changing) < len([e for e in enumerate_events(w) if e.kind == "update"])
+
+
+def test_every_update_stays_inside_the_published_domain():
+    for s in SKELETONS:
+        w = world(1, "covenant", s, 0.8)
+        for e in enumerate_events(w):
+            for cell, value in e.changes:
+                assert value in w.all_domains[cell], (e.kind, cell, value)
+                assert (value == w.current[cell].value) == (e.kind == "noop")
+
+
+def test_paired_updates_reach_decisions_with_redundant_support():
+    found = 0
+    for i in range(12):
+        w = world(i, "refund", "S3")
+        decide = w.rules[w.view.decision]
+        for e in enumerate_events(w):
+            if e.kind == "update_many":
+                found += 1
+                assert evaluate(decide, {**w.assignment, **dict(e.changes)}) != evaluate(decide, w.assignment)
+                for change in e.changes:
+                    assert evaluate(decide, {**w.assignment, **dict([change])}) == evaluate(decide, w.assignment)
+    assert found
+
+
+def test_templates_combine_layout_and_phrasing():
+    ids = {generate(i, *CFG).template_id for i in range(400)}
+    assert len(ids) == 36
 
 
 def test_public_view_has_no_labels():

@@ -28,7 +28,7 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 
 - **Completely supported decision**: correct, contained, and with no fabricated identifier.
 - **Missing required evidence**: `1 − containment`, broken down by role and skeleton.
-- **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9), so a claim that changed is never counted as a lost link.
+- **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9). A claim missing from an answer that also contained an unrecognised claim name is marked, since it may have been renamed and not dropped. A claim that changed is never counted as a lost link.
 - **Matched comparisons**: every primary contrast compares the same proposition in the same world and model. Averages over different sets of claims are descriptive only.
 - Per-step containment asks whether one step's declared links contain a support set for that step, given its inputs. The product of step rates is shown for description only (`02`, section 2.7).
 
@@ -91,10 +91,14 @@ Latency on shared hardware with batching is descriptive only. GPU-hours and toke
 **Downstream replay.** After a decision-changing update, the deciding agent runs again from the D1 memory. It can read current records and is not told that anything changed. Two quantities are measured, and they are not interchangeable.
 
 1. **Harm of a kept stale claim (H6).** For a randomly chosen decision-changing update, compare the decision with the affected claims kept against the decision with them removed.
-2. **Harm under a policy.** For policy `π` and event `e`, let the memory be what remains after `π` invalidates its selection. The harm is wrong-decision under `π` minus wrong-decision under the oracle's selection.
-   - When both selections are the same, the two requests are identical and the difference is zero without a model call.
-   - Only events where they *differ* need replaying. These include actual misses and actual over-invalidations.
-   - If there are too many, a random sample is replayed and weighted by the inverse of its known selection probability. With few misses, all are replayed.
+2. **Harm under a policy.** The estimand is harm to a *later* decision that reuses the memory. For policy `π` and update `e`, let the memory be what remains after `π` invalidates its selection. The harm is wrong-decision under `π` minus wrong-decision under the oracle's selection.
+   - When both selections leave the same memory, the requests are identical and the difference is exactly zero without a model call.
+   - Only updates where they *differ* need replaying, each with one request for `π` and one for the oracle. Identical requests are sent once.
+   - If there are too many, a random sample is drawn within each world before any outcome is seen, and weighted by the inverse of its selection probability. Intervals resample worlds, which carries the sampling noise along.
+   - Two strata are reported separately. In *decision-changing* updates the danger is a missed claim. In *harmless* updates, where the oracle removes nothing, the danger is that useful memory was thrown away. Omitting the second would make over-invalidation look free.
+3. **Stale decisions left standing.** The replay always decides afresh. In use, a decision that was not revoked simply stays. This is the miss rate on the decision itself, needs no replay, and is reported next to the harm.
+
+Withdrawals are left out of the replays: a withdrawn record makes a conclusion unsupported, not false, so there is no right answer to score.
 
 We do not multiply an average miss rate by an average harm. That is valid only if the claims a policy misses are typical, and the point of H1 is that they may not be. The gap between the product and the direct measurement is reported, because it shows how misleading the shortcut would be.
 
@@ -135,11 +139,11 @@ Statistical requirements, from standard formulas (paired McNemar normal approxim
 |---|---|
 | Detect a 10-point paired difference, 30% discordance, 90% power, α = 0.05 | 312 |
 | Same, at the strictest Holm step for four primary tests | 424 |
-| Show equivalence within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
+| Show a pooled effect within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
 | Detect a 5-point difference, 20% discordance, α = 0.05 | 837 |
 | Bound a rate below about 1.3% when no event is seen (two-sided 95%) | 300 |
 
-A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55. These are planning figures. The pilot replaces both assumptions.
+A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55 and templates add no variance of their own. H3 also needs the claim to be contained at the first write in both conditions, so its usable share will be smaller. The pilot measures it. These are planning figures. The pilot replaces both assumptions.
 
 **Stages.** Each needs its own authorization.
 
@@ -159,7 +163,7 @@ A world is usable for a paired test only if the claim is correct in both conditi
 | D1 inline chain | 4 | H3 | Core |
 | **Core total** | **10** | H1–H4 | |
 | Automatic carriage | 2 | How much loss bookkeeping removes | Add: cheap and changes the conclusion of H3 |
-| Replays | 2 for H6, plus one per differing selection | H6, policy harm | Add on a subset |
+| Replays | 2 per update for H6, and 2 per sampled differing selection for policy harm, less any repeats | H6, policy harm | Add on a subset |
 | D2, one call | 1 | S1, B4, B5g | Add on a subset |
 | D0, T1, D2 chains, repeats, causal probes, further attribution | — | S2–S7 | Only if the pilot shows they would change a conclusion |
 
@@ -188,8 +192,8 @@ The rates are unknown until the pilot measures them, so no total is given here. 
 
 ## 5.10 Analysis
 
-- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 both worlds and templates are resampled. Exact binomial bounds when a count is zero.
-- **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets one of four verdicts: supported, contradicted, negligible or inconclusive (`03`, section 3.3).
+- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 whole templates are resampled. Exact binomial bounds when a count is zero. Tests and p-values use the Wald statistics in `03`, section 3.3, so an interval and a Holm verdict can differ at the margin.
+- **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets a verdict: supported, contradicted, bounded or inconclusive (`03`, section 3.3).
 - **Null results**: an interval that includes zero is inconclusive unless the equivalence test succeeds.
 - **Sensitivity**: all primary tests repeated with templates resampled as well as worlds, and split by rule delivery, `ρ`, skeleton and polarity. A mixed-effects regression may be added at analysis time. It needs a statistics package that the harness does not include.
 - **Per-model results are always shown.** An average over a handful of chosen models is not a population estimate.

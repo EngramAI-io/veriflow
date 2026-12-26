@@ -125,7 +125,7 @@ class TaskView:
 @dataclass(frozen=True)
 class ChangeEvent:
     """`changes` is empty for withdrawals. `atom_ids` are the versions that stop being valid."""
-    kind: str            # withdraw | withdraw_source | withdraw_many | update | noop | hidden_update | unshown_update
+    kind: str            # withdraw | withdraw_source | withdraw_many | update | update_many | noop | hidden_update | unshown_update
     atom_ids: frozenset[str]
     changes: tuple[tuple[Cell, Value], ...] = ()
 

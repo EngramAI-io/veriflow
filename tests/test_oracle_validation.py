@@ -74,6 +74,21 @@ def test_composed_rules_of_generated_worlds():
     assert checked > 400
 
 
+def test_witness_check_accepts_the_truth_and_catches_wrong_sets():
+    caught = tried = 0
+    for r, x, d in SMALL[:200]:
+        sets = support_sets(r, x, d)
+        assert oracle.witness_problems(r, x, d, sets, seed=1) == []
+        for s in sets:
+            if len(s) > 1:                              # drop one cell: no longer sufficient
+                tried += 1
+                caught += bool(oracle.witness_problems(r, x, d, {s - {sorted(s)[0]}}, seed=1))
+            extra = sorted(cells_of(r) - s)
+            if extra:                                   # add one: no longer minimal
+                assert oracle.witness_problems(r, x, d, {s | {extra[0]}}, seed=1)
+    assert tried > 50 and caught / tried > 0.95
+
+
 BREAKS = {
     "forget that agreeing branches need no condition":
         ("if evaluate(then, x) == evaluate(otherwise, x):", "if False:"),

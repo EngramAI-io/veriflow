@@ -7,6 +7,7 @@ a third, separately written one that enumerates full domains and shares no code 
 """
 from __future__ import annotations
 
+import random
 from itertools import combinations, product
 
 import numpy as np
@@ -103,6 +104,34 @@ def support_sets_brute(rule: Rule, assignment: Assignment, domains: Domains) -> 
             if not differs[tuple(0 if i in known else slice(None) for i in range(len(cells)))].any():
                 found.append(s)
     return frozenset(found)
+
+
+def witness_problems(rule: Rule, assignment: Assignment, domains: Domains, sets, seed: int, samples: int = 200) -> list[str]:
+    """Direct evidence for or against claimed support sets, at the real ranges and with no assumption on the rule.
+
+    Minimal: without any one of its cells, some completion must flip the answer. Sufficient: random
+    completions, half of them drawn from the ends of ranges, must never flip it.
+    """
+    rng, cells, truth, why = random.Random(seed), sorted(cells_of(rule)), evaluate(rule, assignment), []
+
+    def draw(c):
+        values = domains[c].values()
+        return rng.choice((values[0], values[-1])) if rng.random() < 0.5 else rng.choice(values)
+
+    def flips(known, tries):
+        free = [c for c in cells if c not in known]
+        ends = [sorted({domains[c].values()[0], domains[c].values()[-1]} if isinstance(domains[c], IntRange)
+                       else set(domains[c].values())) for c in free]
+        corners = product(*ends) if tries is None else ([draw(c) for c in free] for _ in range(tries))
+        return any(evaluate(rule, {**assignment, **dict(zip(free, combo))}) != truth for combo in corners)
+
+    for s in sets:
+        if flips(s, samples):
+            why.append(f"not sufficient: {sorted(s)}")
+        for c in sorted(s):
+            if not flips(s - {c}, samples) and not flips(s - {c}, None):
+                why.append(f"not minimal: {c} is not needed in {sorted(s)}")
+    return why
 
 
 def core(sets: SupportSets) -> frozenset[Cell]:

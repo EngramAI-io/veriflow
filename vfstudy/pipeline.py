@@ -11,7 +11,7 @@ from typing import Generator, Iterable, Sequence, TypeVar
 from .backend import Backend, Decoding, Request, Response, ResponseStore, Usage, run_batch
 from .model import TaskView
 from .recorder import Artifact, ContextBuilder, Trace
-from .schema import INTRO, Carriage, Elicitation, claim_line, output_instructions, parse
+from .schema import CLAIM_WORDS, INTRO, Carriage, Elicitation, claim_line, output_instructions, parse
 
 T = TypeVar("T")
 Unit = Generator[Request, Response, T]
@@ -30,8 +30,8 @@ def questions(view: TaskView, names: Sequence[str]) -> str:
 
 
 def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitation, carriage, decoding,
-            wording=0) -> Unit[list[Artifact]]:
-    builder.instruction(questions(trace.view, asked)).instruction(output_instructions(elicitation, carriage, wording))
+            wording=0, words=CLAIM_WORDS) -> Unit[list[Artifact]]:
+    builder.instruction(questions(trace.view, asked)).instruction(output_instructions(elicitation, carriage, wording, words))
     request = builder.build(decoding, stage=stage, asked=tuple(asked), elicitation=elicitation, carriage=carriage,
                             world=trace.view.world_id, kind="agent")
     response = yield request
@@ -51,20 +51,20 @@ def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitatio
     return out
 
 
-def one_call(view: TaskView, unit: str, elicitation: Elicitation, wording: int = 0,
+def one_call(view: TaskView, unit: str, elicitation: Elicitation, wording: int = 0, words: int = CLAIM_WORDS,
              decoding: Decoding = Decoding()) -> Unit[Trace]:
     """T0: all records at once, every claim and the decision in one answer."""
     trace = Trace(view, unit)
     builder = opening(view).instruction("Records:").atoms(view.shown(), retrieved=[a.id for a in view.atoms if not a.shown])
     yield from _finish(trace, "once", builder, [c.name for c in view.claims], elicitation, Carriage.STRUCTURED,
-                       decoding, wording)
+                       decoding, wording, words)
     return trace
 
 
 def chain(view: TaskView, unit: str, carriage: Carriage, elicitation: Elicitation, handoff: bool = True,
-          wording: int = 0, decoding: Decoding = Decoding()) -> Unit[Trace]:
+          wording: int = 0, words: int = CLAIM_WORDS, decoding: Decoding = Decoding()) -> Unit[Trace]:
     """T2: two memory writes, a handoff, a decision. T1 leaves out the handoff."""
-    trace = Trace(view, unit)
+    trace = Trace(view, unit, harness_carries=carriage is Carriage.AUTOMATIC)
     writing = Carriage.STRUCTURED if carriage is Carriage.AUTOMATIC else carriage
     claims = [c for c in view.claims if c.batch is not None]
     memory: list[Artifact] = []
@@ -73,15 +73,15 @@ def chain(view: TaskView, unit: str, carriage: Carriage, elicitation: Elicitatio
                    .atoms(view.shown(b), retrieved=[a.id for a in view.atoms if a.batch == b and not a.shown])
                    .instruction("Your findings will be stored and read later by someone who cannot see these records."))
         memory += yield from _finish(trace, f"write{b}", builder, [c.name for c in claims if c.batch == b],
-                                     elicitation, writing, decoding, wording)
+                                     elicitation, writing, decoding, wording, words)
     names = [c.name for c in claims]
     if handoff:
         builder = _with_findings(trace, opening(view), memory, elicitation, carriage).instruction(
             "Pass these findings on to a colleague who will decide. Restate each finding you were given.")
-        memory = yield from _finish(trace, "handoff", builder, names, elicitation, carriage, decoding, wording)
+        memory = yield from _finish(trace, "handoff", builder, names, elicitation, carriage, decoding, wording, words)
     builder = _with_findings(trace, opening(view), memory, elicitation, carriage).instruction(
         "Restate each finding you were given, then decide.")
-    yield from _finish(trace, "decide", builder, [*names, view.decision], elicitation, carriage, decoding, wording)
+    yield from _finish(trace, "decide", builder, [*names, view.decision], elicitation, carriage, decoding, wording, words)
     return trace
 
 

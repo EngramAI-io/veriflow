@@ -112,7 +112,7 @@ def parse(text: str, asked: tuple[str, ...], elicitation: Elicitation = Elicitat
 # --- prompts ------------------------------------------------------------------------------------
 # The shared part comes first, so that arms of one world share a long prefix.
 
-NOTE_WORDS = 25      # room for a 20-word reference reason with a quarter to spare
+CLAIM_WORDS = 25     # a 10-word reason and up to 10 identifiers, with a quarter to spare
 
 INTRO = ("You check requirements against records. Use only the records and policy given here. If a field of a "
          "record appears with several dates, the latest one applies. Withdrawn or missing records cannot be assumed.")
@@ -134,22 +134,27 @@ AUTOMATIC_WORDING = "In \"evidence\", list the names of the earlier findings you
 COMPLETENESS = "In \"completeness\", say from 0 to 100 how sure you are that the evidence you listed is enough."
 
 
-def output_instructions(elicitation: Elicitation, carriage: Carriage, wording: int = 0) -> str:
-    fields = ['"claim": the name', '"answer": "yes" or "no"',
-              f'"note": your reason in at most {NOTE_WORDS} words, not counting identifiers']
-    extra = []
+def output_instructions(elicitation: Elicitation, carriage: Carriage, wording: int = 0,
+                        words: int = CLAIM_WORDS) -> str:
+    fields = ['"claim": the name', '"answer": "yes" or "no"', '"note": your reason']
+    extra = [f"Use at most {words} words for each entry, counting every identifier as one word."]
     if elicitation is not Elicitation.NONE:
         if carriage is Carriage.INLINE:
-            extra = [INLINE_WORDING]
+            extra.append(INLINE_WORDING)
         elif carriage is Carriage.AUTOMATIC:
             fields.append('"evidence": a list')
-            extra = [AUTOMATIC_WORDING]
+            extra.append(AUTOMATIC_WORDING)
         else:
             fields.append('"evidence": a list' if elicitation is Elicitation.FLAT else '"evidence_sets": a list of lists')
-            extra = [EVIDENCE_WORDING[elicitation, wording]]
+            extra.append(EVIDENCE_WORDING[elicitation, wording])
         fields.append('"completeness": a number')
         extra.append(COMPLETENESS)
     return "\n".join([f"Reply with one JSON object: {{\"claims\": [...]}}. Each entry has {', '.join(fields)}.", *extra])
+
+
+def words_used(note: str, raw: tuple[frozenset[str], ...], carriage: Carriage) -> int:
+    """Length of an entry. Inline identifiers are already part of the note."""
+    return len(note.split()) + (0 if carriage is Carriage.INLINE else sum(map(len, raw)))
 
 
 # --- how a stored claim is shown to the next agent ----------------------------------------------

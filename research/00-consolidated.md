@@ -314,7 +314,11 @@ For multi-step derivations, `𝓔(d)` is computed on the end-to-end rule over so
 | **Required** `𝓔(d)` | Support sets under `R_τ` | Task generator |
 | **Causal** `Inf(d)` | Atoms whose intervention changes the model's output distribution for `d` | Interventions only |
 
-`Obs*` and `Dec*` are the transitive closures through memories and handoffs down to source atoms.
+`Obs*` and `Dec*` are the transitive closures through memories and handoffs down to source atoms. For `Dec*`, one case needs a rule, because it decides whether a lost link can be seen at all:
+
+- A **new** proposition may cite earlier claims. Such a citation stands for the links of the copy it was shown.
+- A **restated** proposition has only the source identifiers written with it at that step. Citing its own earlier version, or another claim, adds nothing. Otherwise closure would silently restore every lost identifier.
+- Under *automatic* carriage the harness does exactly that restoring, on purpose.
 
 No containment holds between these in general:
 
@@ -477,12 +481,16 @@ H1–H4 form the primary family for Holm correction. All are paired within world
 |---|---|
 | Supported | Holm-adjusted two-sided test rejects zero, in the predicted direction |
 | Contradicted | Holm-adjusted two-sided test rejects zero, in the opposite direction |
-| Negligible | An equivalence test places the effect within ±10 points: the 97.5% interval (two one-sided tests at 0.05/4) lies inside the margin |
+| Bounded | An equivalence test places the effect within ±10 points for the pooled estimate *and for every model separately*: each 97.5% interval (two one-sided tests at 0.05/4) lies inside the margin |
 | Inconclusive | None of the above |
 
-A result can be both supported and negligible, which means real but small. For the two-sided H4, either direction supports a difference, and only the negligible verdict counts against it.
+"Bounded" means only that the effect is smaller than 10 points. It does not mean unimportant: near the ceiling, a fall from 0.97 to 0.88 is a fourfold rise in unsafe claims. The bound itself is always reported. The per-model condition matters because opposite effects in two models can average to zero.
 
-The margin of 10 points is the same effect the study is sized to detect. It means that at most one more claim in ten has links that some withdrawal can defeat. With 432 usable worlds and 30% discordance, the chance of showing equivalence when the true effect is zero is 0.88. A margin of 5 points would need about 1,300 usable worlds even without a multiplicity correction, so we will not claim effects under 5 points are absent.
+A result can be supported and bounded, which means real but under 10 points. For the two-sided H4, either direction supports a difference. The 5% family error rate holds separately for difference claims and for bounded claims.
+
+*Tests.* Each hypothesis is tested with a Wald statistic on world-level differences, with standard errors clustered by world. For H1 they are clustered by wording template (line layout combined with rule phrasing, 36 per split) and compared with a t distribution, because worlds sharing a template are not independent.
+
+The margin of 10 points is the same effect the study is sized to detect. It means that at most one more claim in ten has links that some withdrawal can defeat. With 424 usable worlds and 30% discordance, the chance that the pooled estimate passes when the true effect is zero is 0.87. Requiring every model to pass lowers it. A margin of 5 points would need about 1,300 usable worlds even without a multiplicity correction, so we will not claim effects under 5 points are absent.
 
 **H1. Omissions depend on evidence role. [H]**
 Core recall is lower for *absence*, *parameter* and *join* evidence (the "permissive" roles) than for *value* evidence.
@@ -496,18 +504,21 @@ Core recall is lower for *absence*, *parameter* and *join* evidence (the "permis
 - Predicted direction: negative.
 - Only chains where the claim keeps its correct value at both ends enter the test. Dropped and changed claims are reported beside it (`02`, section 2.9), and an unconditional version counts them as not contained.
 - The comparison of T0 with the memory write is reported separately. It reflects writing under a length budget from one batch, not carriage.
-- The size of any drop depends on the length budget for memories. The budget is set so that a reference summary holding every claim and identifier fits with 25% to spare, so loss is never forced.
+- The size of any drop depends on the length budget, so H2 is stated *for the budget used*. The budget is the same in every carriage condition and never forces a loss (`04`, section 4.5). The pilot tries two budgets.
+- The verdict is always reported with the unconditional version. If many claims are dropped, H2 may be bounded while little survives, and the text must say so.
 - Prior evidence: Tether's edge recall drops from 1.000 to 0.840 and 0.658 when relations and verdicts arrive in different sessions.
 
 **H3. Structured carriage preserves more than inline carriage. [H]**
-- Test: containment of the probe claim at the end of the chain, structured minus inline, on chains where it is correct in both. In both conditions the model writes the identifiers at every step, in a separate field or in its prose.
+- Test: containment of the probe claim at the end of the chain, structured minus inline, on worlds where in *both* conditions the claim was correct and contained at the memory write and is still correct at the end. Both start from full containment, so any difference arose in carriage.
+- Without that condition the test would mix carriage with formation. If structured output merely led to better links at the first write and nothing was lost later, H3 would look supported.
+- In both conditions the model writes the identifiers at every step, in a separate field or in its prose.
 - Predicted direction: positive.
-- The difference already present at the memory write is reported, so a formation effect is not mistaken for carriage.
-- **Automatic carriage** is a third condition and not part of the test. The harness copies the links of an unchanged claim itself, so identifier loss is zero by construction. It shows how much of the loss plain engineering would remove. If structured carriage is no better than inline but automatic carriage is, the remedy is bookkeeping, not prompting.
+- The difference at the memory write is reported on its own, as a formation effect.
+- **Automatic carriage** is a third condition and not part of the test. The harness copies the links of an unchanged claim itself, so identifier loss is zero by construction. What it measures is how often claims are dropped or changed, and how well the decision cites its findings. It shows how much of the loss plain engineering would remove. If structured carriage is no better than inline but automatic carriage is, the remedy is bookkeeping, not prompting.
 - Prior evidence: LaunderBench finds that a typed field preserves source type where prose loses it, for one claim over one hop. Against it, Chen et al. (2612.04274) found that no handoff-format effect held up across task sets, so we require the effect in each domain separately before generalising.
 
 **H4. Self-declared and post-hoc links differ in containment. [H]**
-- Test: two-sided, on the *same* D1 outputs at T0. The declared links are removed and the same model is asked, in a fresh context with the same evidence and rule text, which items support the conclusion.
+- Test: two-sided, on the probe claim in the *same* D1 output at T0. The declared links are removed and the same model is asked, in a fresh context with the same evidence, rule text and wording of the request, for the evidence behind each answer.
 - Either direction is informative. If self-declaration is worse, results from attributors do not transfer to agents that cite themselves. If better, a separate attribution call is wasted cost.
 
 ### 3.4 Secondary hypotheses
@@ -518,9 +529,9 @@ These are testable but outside the primary family. They are reported as estimate
 Partial rules can only reveal a gap when a whole required type is missing. A policy clause that is left out is visible to such a check. One missing invoice out of six is not.
 - An evidence *type* is a (source kind, field) pair. All line items in one sum share a type.
 - Test: among incomplete D1 claims with both single-item and multi-item types, the share where a required type is entirely missing, minus the share expected if the same number of omissions fell at random.
-- Predicted direction: positive. If the effect is negligible, partial rules catch no more than chance would give them. The absolute share is reported too, since that is what a check could catch.
+- Predicted direction: positive. If the effect is bounded near zero, partial rules catch no more than chance would give them. The absolute share is reported too, since that is what a check could catch.
 - H5 overlaps with H1, because types that appear once are mostly clauses and exceptions. It is not independent support for H1.
-- Precision depends on how many incomplete claims appear. At 90% containment, 432 usable worlds give about 43 per model. We will not test within a model below 100.
+- Precision depends on how many incomplete claims appear. At 90% containment, 424 usable worlds give about 42 per model. We will not test within a model below 100.
 - *Why not compare detection scores?* With a clean type list, detection of an empty type is guaranteed, and under a degraded list the score mostly reflects how we degraded it.
 
 **H6. Kept stale claims change decisions even when current records are available. [H]**
@@ -657,7 +668,7 @@ Evidence arrives in two batches. Each supports its own claims, and the decision 
 
 T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
 
-- Memories and handoffs have a length budget, set so that a reference summary with every claim and identifier fits with 25% to spare.
+- **Length budget.** Each claim may use 25 words, counting every identifier as one word, in whichever field it appears. The same limit applies to all carriage conditions, so a separate field gives no extra room. A reference entry has a 10-word reason and every relevant identifier (at most 10), which leaves a quarter to spare. The limit is an instruction. Entries over it are kept and counted. A hard output cap sits far above it, and hitting that cap is recorded as truncation. The pilot also tries 40 words.
 - At T1 and T2 the deciding agent sees only the artifact, not the original evidence.
 - Every level uses the same worlds, so comparisons across levels are paired.
 - Extending to four transformations is an exploratory add-on.
@@ -691,7 +702,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 ### 4.7 Ground truth
 
 - Generated from the rule and the world, never by a language model.
-- Support sets are enumerated by two implementations that must agree. A third, written separately and sharing no code or simplifying assumption, checks them by exhaustive enumeration on small domains.
+- Support sets are enumerated by two implementations that must agree on every admitted world. A third, written separately and sharing no code or simplifying assumption, checks them by exhaustive enumeration on small domains. Every admitted world also passes a direct check at its real ranges: removing any cell from a support set must allow a completion that flips the answer, and random completions of a support set must not.
 - Sufficiency is judged over each cell's full published domain, which the agent is shown (`02`, section 2.3). Domains have at most five categories or are bounded number ranges. Numbers appear only in comparisons and sums, never in equality tests. Rules are therefore monotone in every number, and checking the extremes is exact.
 - Agents' claims are matched to propositions from a closed vocabulary. Unmatched claims are counted and a sample is reviewed by hand.
 - Text is produced from templates. If a model is used to paraphrase templates, every atom value must be recoverable by exact match, and the paraphrasing model may not be among those evaluated.
@@ -705,7 +716,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 | No cell appears twice, anywhere in the composed rule | Repeated inputs create support sets that recursion misses, or non-minimal ones |
 | Equality tests only on categorical cells, comparisons and sums only on bounded integer cells | Checking range ends is exact only for monotone uses |
 | Every value lies inside its published domain, and every domain has at least two values | Otherwise "unknown" is not well defined |
-| The rule is not constant over the published domains | A constant rule needs no evidence |
+| No single test in the rule is constant over the published domains | One constant part is enough to make the recursion wrong, even if the whole rule can vary |
 | `k` of `n` with `1 ≤ k ≤ n`, no empty conjunction, disjunction or sum, no unknown node types | Undefined otherwise |
 | At most 10 cells | Keeps the cross-check feasible |
 
@@ -716,7 +727,7 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 | When | End of Phase 1B | After the pilot fixes wording, before the confirmatory run |
 | Size | 10 worlds | 60 worlds, stratified by domain, skeleton and delivery |
 | Who | A blind solver who sees only the rendered text. May be an AI reviewer, and is reported as such | Two people who did not write the rules, working independently |
-| Asks | Can the text be solved, and does the oracle match a careful reading? | Is our standard of required evidence one that people recognise? Agreement is reported |
+| Asks | Can the text be solved, and does the oracle match a careful reading? | Is our standard of required evidence one that people recognise? Agreement is reported. If both people agree with each other but not with the oracle on a world, the wording or rule is at fault: it is fixed and a fresh sample of 60 is drawn. A role on which the two people disagree with each other in more than one case in five is reported as contested |
 | Blocks | Pilot readiness | The confirmatory run |
 
 ### 4.8 Change events
@@ -724,11 +735,12 @@ Post-hoc attribution runs on the D1 outputs with the declared links removed. The
 For each frozen trace, offline analysis enumerates:
 
 1. withdrawal of **every displayed atom** in the world, one at a time, including atoms a given artifact never saw,
-2. an update to every such atom, both decision-changing and decision-preserving,
-3. withdrawal of every whole source,
-4. sampled withdrawals of 2–3 atoms,
-5. no-op version changes,
-6. updates to undisplayed fields of displayed records.
+2. an update to every such atom, both answer-changing and answer-preserving where both exist, always to a value inside the published domain,
+3. updates to two atoms at once that change the decision although neither does alone, which is the only way to change decisions with redundant support,
+4. withdrawal of every whole source,
+5. sampled withdrawals of 2–3 atoms,
+6. no-op version changes,
+7. updates to undisplayed fields of displayed records, and to records that were retrieved but never displayed.
 
 Enumerating instead of sampling removes our freedom to pick flattering events, and offline policies make it free. It also supplies enough affected pairs. The closest prior comparison (2612.12564) had 9 or 10 affected notes, which leaves its miss rate nearly unconstrained.
 
@@ -774,6 +786,7 @@ Policies that use required-evidence rules receive one of these views. The scheme
 | Units | Passages take the place of record lines. The same fact stated twice counts as one input with either passage accepted |
 | Conditions | D1 only: one call, and the structured chain. Same models |
 | Analysis | Containment, role recall and carriage loss with intervals, beside the synthetic results. Descriptive only: 30–40 cases cannot test the hypotheses |
+| Repeated facts | Real policies reuse facts. These rules are scored with the exhaustive oracle, which has no read-once limit |
 | Limits | Documents may be in training data. Results show whether a pattern carries over, not how often it occurs in practice |
 
 It runs after the confirmatory design is fixed, needs its own authorization, and can change how far we generalise but not the confirmatory verdicts.
@@ -826,7 +839,7 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 
 - **Completely supported decision**: correct, contained, and with no fabricated identifier.
 - **Missing required evidence**: `1 − containment`, broken down by role and skeleton.
-- **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9), so a claim that changed is never counted as a lost link.
+- **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9). A claim missing from an answer that also contained an unrecognised claim name is marked, since it may have been renamed and not dropped. A claim that changed is never counted as a lost link.
 - **Matched comparisons**: every primary contrast compares the same proposition in the same world and model. Averages over different sets of claims are descriptive only.
 - Per-step containment asks whether one step's declared links contain a support set for that step, given its inputs. The product of step rates is shown for description only (`02`, section 2.7).
 
@@ -889,10 +902,14 @@ Latency on shared hardware with batching is descriptive only. GPU-hours and toke
 **Downstream replay.** After a decision-changing update, the deciding agent runs again from the D1 memory. It can read current records and is not told that anything changed. Two quantities are measured, and they are not interchangeable.
 
 1. **Harm of a kept stale claim (H6).** For a randomly chosen decision-changing update, compare the decision with the affected claims kept against the decision with them removed.
-2. **Harm under a policy.** For policy `π` and event `e`, let the memory be what remains after `π` invalidates its selection. The harm is wrong-decision under `π` minus wrong-decision under the oracle's selection.
-   - When both selections are the same, the two requests are identical and the difference is zero without a model call.
-   - Only events where they *differ* need replaying. These include actual misses and actual over-invalidations.
-   - If there are too many, a random sample is replayed and weighted by the inverse of its known selection probability. With few misses, all are replayed.
+2. **Harm under a policy.** The estimand is harm to a *later* decision that reuses the memory. For policy `π` and update `e`, let the memory be what remains after `π` invalidates its selection. The harm is wrong-decision under `π` minus wrong-decision under the oracle's selection.
+   - When both selections leave the same memory, the requests are identical and the difference is exactly zero without a model call.
+   - Only updates where they *differ* need replaying, each with one request for `π` and one for the oracle. Identical requests are sent once.
+   - If there are too many, a random sample is drawn within each world before any outcome is seen, and weighted by the inverse of its selection probability. Intervals resample worlds, which carries the sampling noise along.
+   - Two strata are reported separately. In *decision-changing* updates the danger is a missed claim. In *harmless* updates, where the oracle removes nothing, the danger is that useful memory was thrown away. Omitting the second would make over-invalidation look free.
+3. **Stale decisions left standing.** The replay always decides afresh. In use, a decision that was not revoked simply stays. This is the miss rate on the decision itself, needs no replay, and is reported next to the harm.
+
+Withdrawals are left out of the replays: a withdrawn record makes a conclusion unsupported, not false, so there is no right answer to score.
 
 We do not multiply an average miss rate by an average harm. That is valid only if the claims a policy misses are typical, and the point of H1 is that they may not be. The gap between the product and the direct measurement is reported, because it shows how misleading the shortcut would be.
 
@@ -933,11 +950,11 @@ Statistical requirements, from standard formulas (paired McNemar normal approxim
 |---|---|
 | Detect a 10-point paired difference, 30% discordance, 90% power, α = 0.05 | 312 |
 | Same, at the strictest Holm step for four primary tests | 424 |
-| Show equivalence within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
+| Show a pooled effect within ±10 points at α = 0.05/4, true effect zero | 424 give 87% power |
 | Detect a 5-point difference, 20% discordance, α = 0.05 | 837 |
 | Bound a rate below about 1.3% when no event is seen (two-sided 95%) | 300 |
 
-A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55. These are planning figures. The pilot replaces both assumptions.
+A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55 and templates add no variance of their own. H3 also needs the claim to be contained at the first write in both conditions, so its usable share will be smaller. The pilot measures it. These are planning figures. The pilot replaces both assumptions.
 
 **Stages.** Each needs its own authorization.
 
@@ -957,7 +974,7 @@ A world is usable for a paired test only if the claim is correct in both conditi
 | D1 inline chain | 4 | H3 | Core |
 | **Core total** | **10** | H1–H4 | |
 | Automatic carriage | 2 | How much loss bookkeeping removes | Add: cheap and changes the conclusion of H3 |
-| Replays | 2 for H6, plus one per differing selection | H6, policy harm | Add on a subset |
+| Replays | 2 per update for H6, and 2 per sampled differing selection for policy harm, less any repeats | H6, policy harm | Add on a subset |
 | D2, one call | 1 | S1, B4, B5g | Add on a subset |
 | D0, T1, D2 chains, repeats, causal probes, further attribution | — | S2–S7 | Only if the pilot shows they would change a conclusion |
 
@@ -986,8 +1003,8 @@ The rates are unknown until the pilot measures them, so no total is given here. 
 
 ### 5.10 Analysis
 
-- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 both worlds and templates are resampled. Exact binomial bounds when a count is zero.
-- **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets one of four verdicts: supported, contradicted, negligible or inconclusive (`03`, section 3.3).
+- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 whole templates are resampled. Exact binomial bounds when a count is zero. Tests and p-values use the Wald statistics in `03`, section 3.3, so an interval and a Holm verdict can differ at the margin.
+- **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets a verdict: supported, contradicted, bounded or inconclusive (`03`, section 3.3).
 - **Null results**: an interval that includes zero is inconclusive unless the equivalence test succeeds.
 - **Sensitivity**: all primary tests repeated with templates resampled as well as worlds, and split by rule delivery, `ρ`, skeleton and polarity. A mixed-effects regression may be added at analysis time. It needs a statistics package that the harness does not include.
 - **Per-model results are always shown.** An average over a handful of chosen models is not a population estimate.
@@ -1015,14 +1032,14 @@ The rates are unknown until the pilot measures them, so no total is given here. 
 | B3s | Declared, any survivor | Every declared atom changed | None | 1, 2 |
 | B4 | Declared, groups | At least one group is declared and every group was hit | None | 1, 2 |
 | B5f | B3 + verification | As B3. If verification fails, as B1c | None | 1, 2 |
-| B5g | B4 + verification | As B4. If verification fails, as B1c | None | 1, 2 |
+| B5g | B4 + verification | As B4. If verification fails for any group, the whole artifact is treated as in B1c | None | 1, 2 |
 | B6 | Post-hoc attribution | As B3, with links from a separate call | One per artifact | 1, 2 |
 | B7 | Leave-one-out regeneration | The value of `d` changes when it is regenerated without the atom | Many | Optional subset |
 | B8a | Check declared sources before acting | A declared atom is no longer current | None, or one re-decision | Downstream subset |
 | B8b | Re-read current records and re-decide | Always re-derives | One per action | Downstream subset |
 | B9 | Required-evidence rules only | Complete view: no support set survives. Slots view: a changed atom was observed and its type is listed. No view: never | None | 1, 2 |
 | B10 | Global flush | Any change has occurred | None | 1, 2 |
-| B11 | Matched random | As B3. The correct links of `d` are replaced by equally many drawn at random from the relevant atoms it observed. Incorrect links stay | None | 1, control |
+| B11 | Matched random | As B3. The links of `d` that lie in some support set are replaced by equally many drawn at random from all atoms in its support sets. The others stay | None | 1, control |
 | B12 | Oracle | Truly affected | None | 1, control |
 | H0 | Hybrid prototype | As B3. In addition, if no listed alternative has a declared atom for every type: a changed atom was observed and its type is listed but has no declared atom | None | 1, exploratory (S8) |
 | H | Hybrid | Defined after Study 1 | To be decided | 2 |
@@ -1054,7 +1071,7 @@ On D1 each artifact declares one group, so B4 is the "any hit" rule and equals B
 
 - All policies read the same frozen traces. No policy gets private information, except the oracle.
 - B1 is given at cell level as well as record level. Comparing a cell-level method with record-level context tracking would credit us with a difference in granularity.
-- Prompt-level exposure (B1r, B1c) is the main reference, not scope-level exposure. In `dod-lineage`'s own scenario, restricting to items present in the prompt removed all over-invalidation, so comparing only with B1s would flatter every other method.
+- Prompt-level exposure (B1r, B1c) is the main reference, not scope-level exposure. In `dod-lineage`'s own scenario, restricting to items present in the prompt removed all wrongly deleted items with a live model (three seeds) and most of them with its scripted agent. Comparing only with B1s would flatter every other method.
 - Any prompt for B2m is tuned on development worlds with the same effort as our own variants.
 - B9 and H0 always receive the same rule view at each coverage level.
 - B2v is our own simple heuristic. It can only match values that appear in the text, so it is expected to miss absence and parameter evidence. That is a property of the method, and B2m is reported beside it.
@@ -1069,14 +1086,14 @@ Each row was checked against the cited source: code for dod-lineage, paper text 
 
 | System | What it actually does | Our counterpart | Difference |
 |---|---|---|---|
-| dod-lineage 0.1.0, default | Every item *retrieved* in a scope becomes a parent of every write in it. Items not confirmed in a prompt are "still parents, never dropped" | **B1s** | Ours works on records in a simulated scope |
-| dod-lineage, `in_prompt_only` | Follows only items confirmed *in the prompt*, by finding the first 64 characters of the retrieved text in the prompt | **B1r** | Ours knows prompt contents exactly, so it is an idealised version. It is **not** content screening: it never looks at the output |
+| dod-lineage 0.1.0, default | Every item *retrieved* in a scope since its last reset becomes a parent of the writes that follow. Items not confirmed in a prompt are "still parents, never dropped" | **B1s** | Ours works on records in a simulated scope |
+| dod-lineage, `in_prompt_only` | Follows only items confirmed *in the prompt*, by finding the start of a retrieved string (64 characters, at least 12) in the prompt | **B1r** | It is **not** content screening: it never looks at the output. Theirs can miss short or reformatted items and can confirm wrongly on a shared beginning. Ours knows prompt contents exactly, so B1r is an *upper bound* on it |
 | Xu et al., full cascade | Invalidates every recorded descendant of a revoked source | B1c, B1r | Passage level in theirs |
 | Xu et al., lineage-scoped screening | A detector judges each recorded descendant from the artifact and question, using its own knowledge and not told what was revoked. Majority of five calls | B2m, adapted | Ours names the changed record. That is easier, and we will say so |
 | Chae et al., material support | A separate model selects supporting memories from the conclusion, the rule and all candidates | B6 | We use the acting model itself as attributor |
-| Chae et al., matched random | Resamples the *true* incoming edges, equal in number, and keeps the false ones | B11 | Ours draws from the relevant atoms observed |
+| Chae et al., matched random | Resamples the *true* incoming edges, equal in number, and keeps the false ones | B11 | Theirs draws from all parents the rule names, ours from atoms in some support set |
 | Dependency-Guided Rollback Repair | Keeps a step if a *single* cited predecessor is unaffected. Described as "deliberately lenient" | **B3s** | Selection rule only. No replay planner |
-| PolyGraph | Set arithmetic over bundles, each declared sufficient | B4 | Same rule. Its audit deletes the *cited* evidence and re-derives, unlike B7, which deletes the changed atom |
+| PolyGraph | Set arithmetic over bundles, each declared sufficient. An artifact with no bundle is removed | B4 | Same rule for artifacts that declare something. B4 keeps the rest. Its audit deletes the *cited* evidence and re-derives, unlike B7, which deletes the changed atom |
 | Tether | The memory writer records exact versions a verdict derives from. Any replaced version blocks reuse | B3 | Theirs checks when a record is read |
 | Siddiqui et al. | Searches for smaller contexts that keep the output's likelihood within a tolerance | B7, loosely | Ours compares answers, not likelihoods, and removes one atom at a time |
 | MemoRepair | Withdraws all descendants over recorded influence edges, then republishes validated successors | B1c, selection only | No repair stage here |
@@ -1154,7 +1171,7 @@ This is a measurement instrument, not the framework described in the repository 
 - `support` is a list of alternative sets. In the flat condition the agent sees a single-list field instead.
 - `proposition` comes from the world's vocabulary. Claims that do not parse to it are kept as `unmapped` and counted.
 - `completeness` is the agent's own confidence, from 0 to 100, that the listed evidence is enough. It lets us measure calibration (S2).
-- Identifiers shown to the agent are random strings, fixed within a run, and evidence order is shuffled per call, so position and naming carry no hint.
+- Identifiers shown to the agent are random strings, fixed within a world. Evidence order is random per world and the same across arms, so position and naming carry no hint.
 - In the inline condition the model writes identifiers in its text, and an exact matcher reads them back.
 
 #### Persistent dependency graph
@@ -1165,7 +1182,7 @@ This is a measurement instrument, not the framework described in the repository 
 
 #### Ground-truth oracle
 - Evaluates rules exactly and enumerates `𝓔(d)`.
-- Two independent implementations: a symbolic one on the rule tree, and brute-force enumeration over input domains. A world is admitted only if both agree.
+- Two implementations in the harness: a symbolic one on the rule tree, and brute-force enumeration with number ranges reduced to their ends. A world is admitted only if both agree. The test suite adds a third, separately written one over full domains.
 - Agent-facing modules may not import the oracle. A test enforces this on the import graph, and another checks that role tags, support sets and rule-view contents never appear in a prompt. The rule reaches the agent only as the policy text.
 
 #### Model backend
