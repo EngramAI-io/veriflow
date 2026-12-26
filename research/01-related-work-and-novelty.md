@@ -125,7 +125,7 @@ We looked for work with all four and did not find it. We did not search exhausti
 - **Key passages only**: Hirsch, DerivAudit, MemShift, SafeActBench, Zhang. **Abstract only**: Facts Without Rules, Chen et al.
 - **Record confirmed, contents not re-read**: section 1.4. Method details for Licker and Rice and for Fan et al. come from abstracts and secondary descriptions. Read them before citing in a paper.
 - **Added after the audit**: FEVER's scoring rule, the van Dort and Heuss figure, the CaMeL table and the ATLAS-Scope probe were each checked in the source text.
-- RECON's per-task accuracy table appears inconsistent with its stated question count. This is our inference, and it should be checked against its data before we quote those figures.
+- RECON's released data were counted on 2026-12-26: the task sizes add up to 1,604 questions and to 1,414 after its filter, as stated. We earlier suspected an inconsistency in its per-task accuracy table. That table has not been rechecked, so we do not quote it.
 - Dependency-Guided Rollback Repair is cited with different first authors in different papers. The arXiv listing gives Yiqi Wang.
 - Most 2026 items are preprints. Results may change.
 

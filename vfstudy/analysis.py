@@ -538,7 +538,8 @@ def planning(runs: Sequence[Run], target: float = 0.10, power: float = 0.90) -> 
         limit = lambda arm: GROUPED_WORDS if "grouped" in arm else 40 if "40 words" in arm else CLAIM_WORDS
         out["models"][m] = {
             "answers with": {name: sum(c.faults[i] > 0 for c in calls) for i, name in enumerate(
-                ("unknown claim names", "invalid entries", "malformed or missing evidence", "references recognised after tidying"))},
+                ("unknown claim names", "invalid entries", "malformed or missing evidence", "references recognised after tidying"))}
+            | {"reasoning tags": sum("<think" in c.output or "</think" in c.output for c in calls)},
             "entries over the word limit": {arm: [sum(over(a, t, x) > limit(a) for a, t, x in kept if a == arm),
                                                   sum(a == arm for a, _, _ in kept)] for arm in sorted({a for a, _, _ in kept})},
             "entries that copy a whole record": sum(any(i.line in x.note for i in t.view.shown()) for _, t, x in kept),

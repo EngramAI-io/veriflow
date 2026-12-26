@@ -1,0 +1,225 @@
+"""The path a real model takes, with a fake engine: collect answers on a node, analyse them elsewhere."""
+import dataclasses
+import json
+
+import pytest
+
+from fake_engine import Engine, Params, Tokenizer
+from vfstudy import local, run
+from vfstudy.accounting import main as accounting, service_units
+from vfstudy.backend import ResponseStore
+from vfstudy.local import LocalBackend, NotAllocated
+from vfstudy.preflight import check, sizes
+from vfstudy.run import ConfigError, collect, example_requests, load_config, main, scripted_agent, make_worlds
+from vfstudy.smoke import compare
+
+REVISION = "c" * 40
+SCRIPTED = '''name = "small"
+backend = "scripted"
+worlds = 6
+arms = ["once", "structured", "inline", "automatic"]
+h6 = true
+replay_policies = ["B3"]
+draws = 200
+[models.a]
+omit = { absence = 0.5 }
+[models.b]
+carry_loss = 0.2
+'''
+LOCAL = SCRIPTED.split("[models")[0].replace('"scripted"', '"local"') + f'''[models.a]
+checkpoint = "org/a"
+revision = "{REVISION}"
+[models.b]
+checkpoint = "org/b"
+revision = "{REVISION}"
+'''
+
+
+@pytest.fixture(scope="module")
+def answers():
+    """What the scripted agents say to every prompt, so that the engine can say the same."""
+    c = load_config({**run.tomllib.loads(SCRIPTED)})
+    out = {}
+    for name, settings in c.models.items():
+        agent = scripted_agent(make_worlds(c), settings, c.seed)
+        collect(c, name, agent, ResponseStore(":memory:"), make_worlds(c))
+        out[name] = {r.prompt: agent._complete(r).text for r in list(agent.answered)}
+    return out
+
+
+@pytest.fixture
+def node(monkeypatch, answers):
+    """Pretends that `load` found a node, a checkpoint and an engine."""
+    engines = {}
+
+    def load(model, root, env=None, host=None):
+        name = model.checkpoint[-1]
+        engines[name] = Engine(dict(answers[name]))
+        return LocalBackend(engines[name], Tokenizer(), Params, dataclasses.replace(model, max_model_len=20_000), "0.0", 12.5)
+    monkeypatch.setattr(run, "load", load)
+    return engines
+
+
+def files(tmp_path):
+    a, b = tmp_path / "scripted.toml", tmp_path / "local.toml"
+    a.write_text(SCRIPTED)
+    b.write_text(LOCAL)
+    return str(a), str(b)
+
+
+def gather(config, tmp_path, name):
+    return main(["--config", config, "--model", name, "--weights", str(tmp_path), "--out", str(tmp_path / name)])
+
+
+def test_the_live_path_gives_exactly_the_results_of_the_scripted_path(tmp_path, node):
+    scripted, live = files(tmp_path)
+    assert main(["--config", scripted, "--out", str(tmp_path / "s")]) == 0
+    for name in "ab":
+        assert gather(live, tmp_path, name) == 0
+    assert main(["--config", live, "--answers", str(tmp_path / "a"), str(tmp_path / "b"), "--out", str(tmp_path / "l")]) == 0
+    for name in ("results.json", "harm.json", "worlds_with_answers.jsonl"):
+        assert (tmp_path / "s" / name).read_bytes() == (tmp_path / "l" / name).read_bytes(), name
+    m = json.loads((tmp_path / "l" / "manifest.json").read_text())
+    assert m["scripted"] is False and m["backends"]["a"]["checkpoint_revision"] == REVISION
+    assert m["usage"]["a"]["requests"] > 50 and set(m["collected_with"]) == {"a", "b"}
+
+
+def test_a_killed_job_continues_where_it_stopped(tmp_path, node, monkeypatch):
+    _, live = files(tmp_path)
+    assert gather(live, tmp_path, "a") == 0
+    whole = ResponseStore(tmp_path / "a" / "responses.db").db.execute("SELECT key, body FROM responses ORDER BY key").fetchall()
+    # the same job, killed in the middle
+    generate, left = Engine.generate, [3]
+
+    def dies(self, *a, **k):
+        left[0] -= 1
+        if left[0] < 0:
+            raise KeyboardInterrupt
+        return generate(self, *a, **k)
+    monkeypatch.setattr(Engine, "generate", dies)
+    args = ["--config", live, "--model", "a", "--weights", str(tmp_path), "--out", str(tmp_path / "k")]
+    with pytest.raises(KeyboardInterrupt):
+        main(args)
+    done = ResponseStore(tmp_path / "k" / "responses.db").db.execute("SELECT count(*) FROM responses").fetchone()[0]
+    assert 0 < done < len(whole) and not (tmp_path / "k" / "collected.json").exists()
+    monkeypatch.setattr(Engine, "generate", generate)
+    assert main(args) == 0
+    store = ResponseStore(tmp_path / "k" / "responses.db")
+    assert store.db.execute("SELECT key, body FROM responses ORDER BY key").fetchall() == whole
+    assert len(store.log("session")) == 2
+    a, k = (json.loads((tmp_path / d / "collected.json").read_text()) for d in "ak")
+    assert a["traces_sha256"] == k["traces_sha256"] and a["usage"] == k["usage"]
+    assert main(args) == 2                                                             # finished runs are left alone
+
+
+def test_analysis_refuses_missing_or_foreign_answers(tmp_path, node, capsys):
+    _, live = files(tmp_path)
+    assert gather(live, tmp_path, "a") == 0
+    out = ["--out", str(tmp_path / "l")]
+    assert main(["--config", live, "--answers", str(tmp_path / "a"), *out]) == 2                     # model b is missing
+    assert main(["--config", live, "--answers", str(tmp_path / "a"), str(tmp_path / "a"), *out]) == 2
+    (tmp_path / "a" / "collected.json").unlink()
+    assert main(["--config", live, "--answers", str(tmp_path / "a"), *out]) == 2
+    assert "unfinished" in capsys.readouterr().err and not (tmp_path / "l").exists()
+
+
+def test_answers_can_be_carried_into_a_new_run_after_a_program_change(tmp_path, node):
+    _, live = files(tmp_path)
+    assert gather(live, tmp_path, "a") == 0
+    assert main(["--config", live, "--model", "a", "--weights", str(tmp_path), "--out", str(tmp_path / "n"),
+                 "--reuse", str(tmp_path / "a")]) == 0
+    assert node["a"].batches == []
+    note, = ResponseStore(tmp_path / "n" / "responses.db").log("reused")
+    assert note["answers"] > 50 and note["from"] == str(tmp_path / "a")
+
+
+def test_without_an_allocation_nothing_is_created(tmp_path, monkeypatch, capsys):
+    _, live = files(tmp_path)
+    for name in ("SLURM_JOB_ID", "SLURMD_NODENAME"):
+        monkeypatch.delenv(name, raising=False)
+    assert gather(live, tmp_path, "a") == 2
+    assert "compute node" in capsys.readouterr().err and not (tmp_path / "a").exists()
+
+
+def test_a_local_run_needs_one_named_model_and_its_weights(tmp_path):
+    _, live = files(tmp_path)
+    out = ["--out", str(tmp_path / "o")]
+    for args in ([], ["--model", "a"], ["--model", "zzz", "--weights", "w"], ["--weights", "w"]):
+        assert main(["--config", live, *args, *out]) == 2
+    with pytest.raises(ConfigError):
+        load_config({**run.tomllib.loads(LOCAL), "models": {"a": {"checkpoint": "org/a", "revision": "main"}}})
+
+
+# --- accounting, preflight, smoke test --------------------------------------------------------------
+
+def test_accounting_reports_time_tokens_and_failures(tmp_path, node, capsys):
+    _, live = files(tmp_path)
+    assert gather(live, tmp_path, "a") == 0
+    capsys.readouterr()
+    assert accounting([str(tmp_path / "a")]) == 0
+    x = json.loads(capsys.readouterr().out)[str(tmp_path / "a")]
+    c = json.loads((tmp_path / "a" / "collected.json").read_text())
+    assert x["sessions"] == 1 and x["load_seconds"] == 12.5 and x["failures"] == 0
+    assert (x["requests"], x["prompt_tokens"], x["generated_tokens"]) == tuple(
+        c["usage"][k] for k in ("requests", "prompt_tokens", "generated_tokens"))
+    assert x["gpu_seconds"] == pytest.approx(12.5 + x["batch_seconds"], abs=1e-3) and x["truncated"] == 0
+
+
+def test_service_units_count_unfinished_jobs_in_full(tmp_path):
+    jobs = tmp_path / "jobs.tsv"
+    jobs.write_text("start\t1\t1000\t1\t2\nend\t1\t4600\nstart\t2\t5000\t2\t1.5\n")
+    assert service_units(jobs) == pytest.approx(1 * 1 + 2 * 1.5)
+    assert service_units(tmp_path / "none.tsv") == 0
+    ask = lambda hours, limit: accounting(["--jobs", str(jobs), "--request", str(hours), "--limit", str(limit)])
+    assert ask(1, 5) == 0 and ask(1.5, 5) == 3
+
+
+def test_preflight_measures_the_real_prompts_and_checks_files(tmp_path):
+    c = load_config(run.tomllib.loads(LOCAL))
+    model = c.local("a")
+    requests = example_requests(c)
+    x = sizes(Tokenizer(), dataclasses.replace(model, max_model_len=20_000), requests)
+    assert x["requests"] == len(requests) and x["longest"] <= 20_000 and x["too_long"] == 0
+    assert "</think>" in x["prompt_ends_with"] and x["tokens"] > x["longest"]
+    assert sizes(Tokenizer(), dataclasses.replace(model, max_model_len=2000), requests)["too_long"] > 0
+    folder = local.model_folder(tmp_path, model)
+    folder.mkdir()
+    (folder / "config.json").write_text("{}")
+    good = {"config.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"}
+    assert check(folder, good) == []
+    assert check(folder, {**good, "model.safetensors": "0" * 64}) == ["missing: model.safetensors"]
+    assert check(folder, {"config.json": "0" * 64}) == ["wrong content: config.json"]
+    (folder / "extra.py").write_text("")
+    assert check(folder, good) == ["unexpected: extra.py"]
+
+
+def test_smoke_test_compares_two_orders_and_reports_what_would_break_the_pilot(tmp_path, answers):
+    c = load_config(run.tomllib.loads(LOCAL))
+    requests = example_requests(c)
+    told = {r.prompt: '{"claims": []}' for r in requests}
+    model = dataclasses.replace(c.local("a"), max_model_len=20_000)
+    steady = LocalBackend(Engine(told), Tokenizer(), Params, model, "0")
+    x = compare(steady, requests, ResponseStore(tmp_path / "1.db"), ResponseStore(tmp_path / "2.db"), n=20)
+    assert x["requests"] == 20 and x["same text in both orders"] == 20 and x["reasoning tags"] == 0
+    assert x["status"] == {"ok": 20} and len({len(b[0]) for b in steady.engine.batches}) == 2
+    odd = Engine({p: "<think>hm</think>" for p in told})
+    x = compare(LocalBackend(odd, Tokenizer(), Params, model, "0"), requests, ResponseStore(":memory:"), ResponseStore(":memory:"), n=20)
+    assert x["reasoning tags"] == 20 and x["status"] == {"unparseable": 20}
+
+
+def test_the_pilot_configuration_is_pinned_and_fits_its_limits():
+    c = load_config("configs/pilot.toml")
+    assert set(c.models) == {"larger", "smaller"} and c.worlds == 42
+    for name in c.models:
+        m = c.local(name)
+        assert m.gpus == 1 and m.template == {"enable_thinking": False}
+
+
+def test_reasoning_tags_are_counted_in_the_pilot_report(tmp_path):
+    from vfstudy.analysis import planning
+    c = load_config({"name": "x", "backend": "local", "worlds": 3, "arms": ["once"],
+                     "models": {"a": {"checkpoint": "o/a", "revision": REVISION, "max_model_len": 20000}}})
+    requests = example_requests(c)
+    b = LocalBackend(Engine({r.prompt: "<think>x</think> no" for r in requests}), Tokenizer(), Params, c.local("a"), "0")
+    runs, _ = collect(c, "a", b, ResponseStore(":memory:"), make_worlds(c))
+    assert planning(runs)["models"]["a"]["answers with"]["reasoning tags"] == 3

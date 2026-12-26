@@ -1,16 +1,16 @@
-"""Where responses come from. Phase 1B has stored responses and scripted agents only.
+"""Where responses come from: scripted agents, stored responses, or a local engine (`local.py`).
 
-A local engine on DeltaAI would implement `Backend`. Nothing here starts one, and no hosted service
-is supported.
+Nothing here starts an engine, and no hosted service is supported.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import sqlite3
+import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Mapping, Protocol, Sequence
+from typing import Callable, Mapping, Protocol, Sequence
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,8 @@ class BackendInfo:
     engine_version: str
     precision: str
     quantization: str
+    template: str = ""                # hash of the chat template and its settings
+    settings: str = ""                # engine settings that can change an answer
 
 
 @dataclass(frozen=True)
@@ -42,7 +44,8 @@ class Request:
     tags: Mapping[str, object] = field(default_factory=dict, compare=False)   # bookkeeping, never sent
 
     def key(self, info: BackendInfo) -> str:
-        body = json.dumps([self.prompt, asdict(self.decoding), asdict(info)], sort_keys=True)
+        known = {k: v for k, v in asdict(info).items() if v != ""}
+        body = json.dumps([self.prompt, asdict(self.decoding), known], sort_keys=True)
         return hashlib.sha256(body.encode()).hexdigest()
 
 
@@ -53,7 +56,7 @@ class Response:
     prompt_tokens: int = 0
     cached_prompt_tokens: int = 0
     generated_tokens: int = 0
-    latency_s: float = 0.0
+    detail: Mapping[str, object] = field(default_factory=dict)   # exact input and raw output of a real engine
 
 
 class Backend(Protocol):
@@ -67,13 +70,21 @@ class CacheMiss(KeyError):
 
 
 class ResponseStore:
-    """Append-only, content-addressed store of responses. Doubles as the checkpoint of a campaign."""
+    """Append-only, content-addressed store of responses. Doubles as the checkpoint of a campaign.
+
+    A log beside the answers holds what happened: engine sessions, timed batches and failures.
+    """
 
     def __init__(self, path: Path | str):
         self.db = sqlite3.connect(path)
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS responses (key TEXT PRIMARY KEY, body TEXT NOT NULL, info TEXT NOT NULL,
                                                   decoding TEXT NOT NULL, prompt TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS log (n INTEGER PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS log_no_update BEFORE UPDATE ON log
+                BEGIN SELECT RAISE(ABORT, 'append only'); END;
+            CREATE TRIGGER IF NOT EXISTS log_no_delete BEFORE DELETE ON log
+                BEGIN SELECT RAISE(ABORT, 'append only'); END;
             CREATE TRIGGER IF NOT EXISTS no_update BEFORE UPDATE ON responses
                 BEGIN SELECT RAISE(ABORT, 'append only'); END;
             CREATE TRIGGER IF NOT EXISTS no_delete BEFORE DELETE ON responses
@@ -87,6 +98,21 @@ class ResponseStore:
         self.db.execute("INSERT INTO responses VALUES (?,?,?,?,?)", (
             request.key(info), json.dumps(asdict(response)), json.dumps(asdict(info)),
             json.dumps(asdict(request.decoding)), request.prompt))
+
+    def note(self, kind: str, body: Mapping) -> None:
+        self.db.execute("INSERT INTO log (kind, body) VALUES (?,?)", (kind, json.dumps(body, sort_keys=True)))
+        self.db.commit()
+
+    def log(self, kind: str) -> list[dict]:
+        return [json.loads(b) for b, in self.db.execute("SELECT body FROM log WHERE kind=? ORDER BY n", (kind,))]
+
+    def infos(self) -> list[BackendInfo]:
+        """Everything that has produced an answer in this store."""
+        return [BackendInfo(**json.loads(i)) for i, in self.db.execute("SELECT DISTINCT info FROM responses ORDER BY info")]
+
+    def answers(self, info: BackendInfo) -> list[tuple[str, Response]]:
+        rows = self.db.execute("SELECT key, body FROM responses WHERE info=? ORDER BY key", (json.dumps(asdict(info)),))
+        return [(k, Response(**json.loads(b))) for k, b in rows]
 
     def merge(self, other: "ResponseStore") -> int:
         """Take over answers from another shard's store. A key answered twice keeps the first answer."""
@@ -121,8 +147,8 @@ class Usage:
     cached_prompt_tokens: int = 0
     generated_tokens: int = 0
     truncated: int = 0
-    wall_seconds: float = 0.0
-    gpu_seconds: float = 0.0
+    wall_seconds: float = field(default=0.0, compare=False)
+    gpu_seconds: float = field(default=0.0, compare=False)
     by_step: dict = field(default_factory=dict)      # step -> [requests, prompt tokens, generated tokens]
 
     def __post_init__(self):
@@ -157,24 +183,41 @@ class Usage:
 
 
 def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStore, batch_size: int = 4096,
-              usage: Usage | None = None) -> list[Response]:
+              usage: Usage | None = None, clock: Callable[[], float] = time.monotonic) -> list[Response]:
     """Answer requests, skipping finished ones and saving after every sub-batch.
 
+    Good answers are kept even if others in the sub-batch failed. A failure is logged and stops the run: it is
+    never stored as an answer, because it would then be served forever, and never retried in silence.
     `usage` covers every distinct answer the run rests on, including those stored by an earlier session.
     """
     keys = [r.key(backend.info) for r in requests]
-    todo = {k: r for k, r in zip(keys, requests) if store.get(k) is None}
-    pending = list(todo.values())
+    pending = list({k: r for k, r in zip(keys, requests) if store.get(k) is None}.items())
+    gpus = getattr(backend, "gpus", 0)
     for i in range(0, len(pending), batch_size):
         part = pending[i:i + batch_size]
-        answers = backend.complete_batch(part)
-        if len(answers) != len(part):
-            raise RuntimeError(f"backend returned {len(answers)} answers for {len(part)} requests")
-        if any(a.finish == "error" for a in answers):          # a stored error would be served forever
-            raise RuntimeError("the engine reported an error: nothing from this batch was stored")
-        for r, a in zip(part, answers):
-            store.put(r, backend.info, a)
-        store.commit()
+        start = clock()
+        try:
+            answers = backend.complete_batch([r for _, r in part])
+            if len(answers) != len(part):
+                raise RuntimeError(f"backend returned {len(answers)} answers for {len(part)} requests")
+        except Exception as e:
+            store.note("failure", {"error": f"{type(e).__name__}: {e}", "requests": len(part), "seconds": clock() - start, "gpus": gpus})
+            raise
+        seconds, failed = clock() - start, []
+        for (k, r), a in zip(part, answers):
+            if a.finish in ("stop", "length"):
+                store.put(r, backend.info, a)
+            else:
+                failed.append((k, r, a))
+        good = [a for a in answers if a.finish in ("stop", "length")]
+        store.note("batch", {"requests": len(part), "seconds": seconds, "gpus": gpus,
+                             **{x: sum(getattr(a, x) for a in good) for x in ("prompt_tokens", "cached_prompt_tokens", "generated_tokens")}})
+        if usage is not None:
+            usage.add_wall(seconds, gpus)
+        for k, r, a in failed:
+            store.note("failure", {"key": k, "finish": a.finish, "detail": dict(a.detail), "prompt": r.prompt})
+        if failed:
+            raise RuntimeError(f"the engine failed on {len(failed)} of {len(part)} requests. The other answers are stored")
     out = [store.get(k) for k in keys]
     if usage is not None:
         for k, r, a in zip(keys, requests, out):

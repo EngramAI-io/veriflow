@@ -168,10 +168,10 @@ PHRASING = {
          "le": "{x} lies at or below {y}", "sum": "{x} sum to {y} or less", "is": "{x} is given as \"{v}\"", "none": "{x} is absent from the file"},
         {"open": "\"{t}\" ({c}) holds exactly if {b}.", "and": ", together with the condition that ", "or": ", or by a separate route that ", "not": "one cannot say that {b}",
          "k": "{k} at least out of these are established: {b}", "if": "on the footing that {c}, {a}; on any other footing, {o}",
-         "le": "{x} is not above {y}", "sum": "the combined {x} are not above {y}", "is": "{x} is recorded as \"{v}\"", "none": "no entry exists for {x}"},
+         "le": "{x} is not above {y}", "sum": "the combined {x} are not above {y}", "is": "{x} is recorded as \"{v}\"", "none": "{x} is not on file"},
         {"open": "Treat {c} (\"{t}\") as true just where {b}.", "and": ", with the further point that ", "or": ", or on the other branch ", "not": "this does not hold: {b}",
          "k": "of the following, {k} or more hold: {b}", "if": "in the event that {c}, {a}; in the opposite event, {o}",
-         "le": "{x} keeps to {y} or lower", "sum": "adding up {x} gives {y} or lower", "is": "{x} carries the value \"{v}\"", "none": "searching the file for {x} finds nothing"}),
+         "le": "{x} keeps to {y} or lower", "sum": "adding up {x} gives {y} or lower", "is": "{x} carries the value \"{v}\"", "none": "{x} is reported as not being on file"}),
 }
 
 FILLER = {

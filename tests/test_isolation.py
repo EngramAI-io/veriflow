@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).parent.parent / "vfstudy"
 LABEL_MODULES = {"oracle", "worlds", "rule_views", "scripted", "metrics", "lexicon", "harm", "analysis", "run"}
-PUBLIC_SIDE = ["model", "backend", "recorder", "schema", "pipeline", "attribution", "replay", "policies", "stats"]
+PUBLIC_SIDE = ["model", "backend", "recorder", "schema", "pipeline", "attribution", "replay", "policies", "stats", "local"]
 
 
 def imports(path):
@@ -42,14 +42,31 @@ def test_public_side_cannot_reach_labels(module):
     assert not reach(module) & LABEL_MODULES
 
 
+ENGINE = {"vllm", "transformers"}                    # allowed in local.py only
+
+
 def test_no_network_process_or_provider_modules():
     banned = {"socket", "http", "urllib", "requests", "httpx", "aiohttp", "ssl", "subprocess", "openai", "anthropic",
-              "google", "vllm", "torch", "transformers", "dynamic import"}
+              "google", "huggingface_hub", "torch", "dynamic import"} | ENGINE
     for path in ROOT.glob("*.py"):
-        assert not {n.split(".")[0] for n in imports(path)} & banned, path.name
+        found = {n.split(".")[0] for n in imports(path)} & banned
+        assert found == (ENGINE if path.name == "local.py" else set()), path.name
 
 
-def test_no_credentials_or_environment_are_read():
+def test_the_engine_is_imported_only_after_the_allocation_check():
+    tree = ast.parse((ROOT / "local.py").read_text())
+    top = {a.name for n in tree.body if isinstance(n, ast.Import) for a in n.names}
+    assert not top & ENGINE
+    load = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "load")
+    first = load.body[0].value
+    assert isinstance(first, ast.Call) and first.func.id == "require_allocation"
+    users = {f.name for f in tree.body if isinstance(f, ast.FunctionDef) for n in ast.walk(f)
+             if isinstance(n, ast.Import) and any(a.name == "vllm" for a in n.names)}
+    assert users == {"load"}
+
+
+def test_no_credentials_are_read_and_the_environment_only_in_one_place():
     for path in ROOT.glob("*.py"):
         text = path.read_text()
-        assert not re.search(r"\benviron\b|getenv|api_key", text, re.I), path.name
+        assert not re.search(r"getenv|api_key|hf_token|password", text, re.I), path.name
+        assert len(re.findall(r"\benviron\b", text)) == (1 if path.name == "local.py" else 0), path.name

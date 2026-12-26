@@ -1,0 +1,183 @@
+import dataclasses
+import json
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from fake_engine import CLOSE, END, OPEN, Engine, Params, Tokenizer
+from vfstudy.backend import Decoding, Request, ResponseStore, Usage, run_batch
+from vfstudy.local import LocalBackend, LocalModel, NotAllocated, load, model_folder, require_allocation
+
+MODEL = LocalModel("org/name", "a" * 40)
+ENV = {"SLURM_JOB_ID": "7", "SLURMD_NODENAME": "gh001", "HF_HUB_OFFLINE": "1", "VLLM_NO_USAGE_STATS": "1"}
+
+
+def backend(engine=None, model=MODEL):
+    return LocalBackend(engine or Engine(), Tokenizer(), Params, model, engine_version="0.0")
+
+
+def ask(*prompts, **decoding):
+    return [Request(p, Decoding(**decoding)) for p in prompts]
+
+
+def test_what_was_sent_and_what_came_back_are_kept_exactly():
+    r, = backend().complete_batch(ask("abc"))
+    assert r.text == "ABC" and r.finish == "stop"
+    d = r.detail
+    assert d["sent"] == OPEN + "abc" + CLOSE and d["sent_ids"] == [ord(c) for c in d["sent"]]
+    assert d["raw"] == "ABC<|im_end|>" and d["ids"] == [65, 66, 67, END]
+    assert (r.prompt_tokens, r.cached_prompt_tokens, r.generated_tokens) == (len(d["sent"]), 5, 4)
+
+
+def test_detail_survives_storage(tmp_path):
+    run_batch(ask("abc"), backend(), ResponseStore(tmp_path / "r.db"))
+    r, = run_batch(ask("abc"), backend(Engine({})), ResponseStore(tmp_path / "r.db"))
+    assert r.detail["ids"] == [65, 66, 67, END] and r.detail["sent"].startswith(OPEN)
+
+
+def test_every_decoding_setting_is_passed_and_none_is_left_to_the_checkpoint():
+    e = Engine()
+    backend(e).complete_batch(ask("abc", temperature=0.0, top_p=0.9, seed=3, max_tokens=50))
+    (p,) = e.batches[0][1]
+    assert (p.temperature, p.top_p, p.seed, p.max_tokens) == (0.0, 0.9, 3, 50)
+    assert p.top_k in (0, -1) and p.repetition_penalty == 1.0
+
+
+def test_an_answer_that_hits_the_limit_is_marked_and_kept():
+    r, = backend().complete_batch(ask("abcdef", max_tokens=3))
+    assert r.finish == "length" and r.text == "ABC" and r.generated_tokens == 3
+
+
+@pytest.mark.parametrize("why", ["abort", "error", None, "something new"])
+def test_an_unknown_ending_is_an_engine_error(why):
+    r, = backend(Engine(finish={"abc": why})).complete_batch(ask("abc"))
+    assert r.finish == "error"
+
+
+def test_model_output_is_never_edited():
+    messy = "<think>first {\"claims\": []}</think>\n```json\n{\"claims\": []}```  "
+    r, = backend(Engine({"abc": messy})).complete_batch(ask("abc"))
+    assert r.text == messy
+
+
+def test_a_prompt_that_does_not_fit_is_refused_before_anything_is_sent():
+    e = Engine()
+    small = dataclasses.replace(MODEL, max_model_len=150)
+    with pytest.raises(ValueError, match="does not fit"):
+        backend(e, small).complete_batch(ask("ok", "x" * 100, max_tokens=20))
+    assert e.batches == []
+
+
+def test_constrained_output_is_refused():
+    with pytest.raises(ValueError, match="output_mode"):
+        backend().complete_batch(ask("abc", output_mode="json_schema"))
+
+
+def test_the_cache_key_knows_the_model_the_template_and_the_engine():
+    base = ask("p")[0]
+    keys = {base.key(backend().info)}
+    keys.add(base.key(backend(model=dataclasses.replace(MODEL, revision="b" * 40)).info))
+    keys.add(base.key(backend(model=dataclasses.replace(MODEL, dtype="float16")).info))
+    keys.add(base.key(backend(model=dataclasses.replace(MODEL, template={"enable_thinking": True})).info))
+    keys.add(base.key(LocalBackend(Engine(), Tokenizer(), Params, MODEL, "0.1").info))
+    other = Tokenizer()
+    other.chat_template = "another"
+    keys.add(base.key(LocalBackend(Engine(), other, Params, MODEL, "0.0").info))
+    assert len(keys) == 6
+    assert backend().info.checkpoint == "org/name" and backend().info.checkpoint_revision == "a" * 40
+
+
+@pytest.mark.parametrize("bad", [dict(revision="main"), dict(revision=""), dict(revision="abc123"), dict(gpus=0)])
+def test_a_model_must_be_pinned(bad):
+    with pytest.raises(ValueError):
+        dataclasses.replace(MODEL, **bad)
+
+
+# --- where it may run -----------------------------------------------------------------------------
+
+def test_inference_needs_an_allocated_compute_node():
+    require_allocation(ENV, "gh001.delta.ncsa.illinois.edu")
+    for env, host in [({}, "gh001"), ({"SLURM_JOB_ID": "7"}, "gh001"), (ENV, "login01"),
+                      ({**ENV, "SLURM_JOB_ID": ""}, "gh001")]:
+        with pytest.raises(NotAllocated):
+            require_allocation(env, host)
+
+
+def test_inference_needs_the_network_and_telemetry_switched_off():
+    for name in ("HF_HUB_OFFLINE", "VLLM_NO_USAGE_STATS"):
+        with pytest.raises(NotAllocated, match=name):
+            require_allocation({**ENV, name: "0"}, "gh001")
+
+
+def fake_vllm(monkeypatch, seen):
+    def LLM(**kw):
+        seen.update(kw)
+        return Engine()
+    monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(LLM=LLM, SamplingParams=Params, __version__="9.9"))
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda path, **kw: Tokenizer())))
+
+
+def test_loading_uses_the_pinned_folder_and_our_settings(tmp_path, monkeypatch):
+    seen = {}
+    fake_vllm(monkeypatch, seen)
+    folder = model_folder(tmp_path, MODEL)
+    assert folder.name == "org--name@" + "a" * 40
+    with pytest.raises(FileNotFoundError):
+        load(MODEL, tmp_path, ENV, "gh001")
+    folder.mkdir()
+    (folder / "config.json").write_text("{}")
+    b = load(MODEL, tmp_path, ENV, "gh001")
+    assert seen["model"] == str(folder) and seen["dtype"] == "bfloat16" and seen["max_model_len"] == MODEL.max_model_len
+    assert seen["tensor_parallel_size"] == 1 and seen["seed"] == 0 and seen["trust_remote_code"] is False
+    assert seen["generation_config"] == "vllm"                # no sampling defaults from the checkpoint
+    assert b.info.engine == "vllm" and b.info.engine_version == "9.9" and b.load_seconds >= 0
+    assert b.complete_batch(ask("abc"))[0].text == "ABC"
+
+
+def test_loading_is_refused_outside_an_allocation_before_the_engine_is_imported(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "vllm", None)              # importing it would raise ImportError
+    with pytest.raises(NotAllocated):
+        load(MODEL, tmp_path, {}, "login01")
+
+
+# --- accounting -----------------------------------------------------------------------------------
+
+def test_time_is_logged_with_the_answers_and_survives_a_restart(tmp_path):
+    clock = iter([0.0, 2.0, 10.0, 13.0]).__next__
+    store = ResponseStore(tmp_path / "r.db")
+    run_batch(ask("a", "b", "c"), backend(), store, batch_size=2, clock=clock)
+    log = ResponseStore(tmp_path / "r.db").log("batch")
+    assert [(b["requests"], b["seconds"], b["gpus"]) for b in log] == [(2, 2.0, 1), (1, 3.0, 1)]
+
+
+def test_a_failed_request_is_logged_the_others_are_kept_and_the_run_stops(tmp_path):
+    store = ResponseStore(tmp_path / "r.db")
+    with pytest.raises(RuntimeError, match="1 of 3"):
+        run_batch(ask("a", "b", "c"), backend(Engine(finish={"b": "abort"})), store)
+    (f,) = store.log("failure")
+    assert f["key"] == ask("b")[0].key(backend().info) and f["finish"] == "error"
+    again = Engine()
+    assert [r.text for r in run_batch(ask("a", "b", "c"), backend(again), store)] == ["A", "B", "C"]
+    assert len(again.batches[0][0]) == 1                          # only the failed one is asked again
+
+
+def test_an_engine_crash_is_logged_too(tmp_path):
+    class Dies(Engine):
+        def generate(self, *a, **k):
+            raise RuntimeError("out of memory")
+    store = ResponseStore(tmp_path / "r.db")
+    with pytest.raises(RuntimeError, match="out of memory"):
+        run_batch(ask("a"), backend(Dies()), store)
+    assert "out of memory" in store.log("failure")[0]["error"]
+
+
+def test_the_log_cannot_be_changed(tmp_path):
+    import sqlite3
+    store = ResponseStore(tmp_path / "r.db")
+    store.note("session", {"job": "7"})
+    for sql in ("DELETE FROM log", "UPDATE log SET body=''"):
+        with pytest.raises(sqlite3.IntegrityError):
+            store.db.execute(sql)
+    assert store.log("session") == [{"job": "7"}] and json.loads(json.dumps(store.log("session")))

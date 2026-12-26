@@ -21,7 +21,7 @@ These change what gets built or spent.
 - How much do prompt paraphrases move containment? If more than the effects of interest, the design has to change.
 - What are the actual discordance rates, and so the final sample size?
 - Do agents produce claims that map to the vocabulary? If more than about one in ten do not, the schema needs work before the main run.
-- MuSiQue or HotpotQA for the external check? MuSiQue is designed so that every hop is needed. HotpotQA is better known, and more likely to have been seen in training.
+- External benchmarks: decided. See the open decisions in `13`, section 13.7.
 
 ## Methodological questions without a settled answer
 

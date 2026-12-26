@@ -1,10 +1,13 @@
-"""Runs one configured experiment offline: worlds, traces, replays, analysis, manifest.
+"""Runs one configured experiment: worlds, traces, replays, analysis, manifest.
 
+Scripted agents, in one go:
     python -m vfstudy.run --config configs/scripted.toml --out runs/scripted
+Counting requests, for any configuration:
     python -m vfstudy.run --config configs/pilot.toml --dry-run
-
-Only scripted agents can answer. A configuration that names any other backend can be counted with
---dry-run and cannot be run.
+A local model, in two steps. The first needs a GPU node and collects answers only, one model at a time.
+The second needs no GPU and can run on another machine:
+    python -m vfstudy.run --config configs/pilot.toml --model larger --weights DIR --out DIR/larger
+    python -m vfstudy.run --config configs/pilot.toml --answers DIR/larger DIR/smaller --out DIR/analysis
 """
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ import hashlib
 import json
 import platform
 import sys
+import time
 import tomllib
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
@@ -22,8 +26,9 @@ import numpy as np
 
 from .analysis import Run, analyse
 from .attribution import then_attribute
-from .backend import Backend, Decoding, ResponseStore, Usage
+from .backend import Backend, CachedBackend, CacheMiss, Decoding, Request, ResponseStore, Usage
 from .harm import DECISIVE, plan_h6, plan_policy, run_job, stale, updates
+from .local import LocalModel, NotAllocated, load, session
 from .metrics import changes_value, value_right
 from .model import Role
 from .pipeline import chain, one_call, run_units
@@ -80,6 +85,10 @@ class Config:
     seed: int = 0
     draws: int = 10_000
     max_tokens: int = 1500
+    batch: int = 256                               # requests sent at once. An interruption loses at most this many
+
+    def local(self, name: str) -> LocalModel:
+        return LocalModel(**self.models[name])
 
 
 def load_config(source: Path | str | Mapping) -> Config:
@@ -94,6 +103,12 @@ def load_config(source: Path | str | Mapping) -> Config:
     problems += ["replay_most must be at least 1"] if c.replay_most < 1 else []
     problems += ["replays need the structured arm"] if (c.h6 or c.replay_policies) and "structured" not in c.arms else []
     problems += ["unknown backend"] if c.backend not in ("scripted", "local") else []
+    if c.backend == "local":
+        for name in c.models:
+            try:
+                c.local(name)
+            except (TypeError, ValueError) as e:
+                problems.append(f"model {name}: {e}")
     if problems:
         raise ConfigError("; ".join(problems))
     return c
@@ -133,7 +148,7 @@ def collect_traces(c: Config, worlds: Sequence[World], model: str, backend: Back
             if i < c.arm_worlds.get(arm, len(runs)):
                 units.append(ARMS[arm](r.world.view, f"{model}/{r.id}/{arm}", Decoding(max_tokens=c.max_tokens)))
                 where.append((r, arm))
-    for (r, arm), t in zip(where, run_units(units, backend, store, usage, order_seed=c.seed)):
+    for (r, arm), t in zip(where, run_units(units, backend, store, usage, c.batch, order_seed=c.seed)):
         r.traces[arm] = t
     return runs
 
@@ -157,7 +172,7 @@ def replay(c: Config, runs: Sequence[Run], backend: Backend, store: ResponseStor
         for j in [*(pair or ()), *(j for ps in plans.values() for p in ps for two in p.pairs for j in two)]:
             jobs[r.id, j] = r
     done = run_units([run_job(r.traces["structured"], r.world, j) for (_, j), r in jobs.items()], backend, store, usage,
-                     order_seed=c.seed)
+                     c.batch, order_seed=c.seed)
     wrong = dict(zip(jobs, done))
     for r in runs[:c.replay_worlds or None]:
         pair, plans = chosen[r.id]
@@ -185,52 +200,68 @@ class Outcome:
     runs: list[Run]
     usage: dict[str, Usage]
     results: dict
+    infos: dict[str, dict]
+
+
+def collect(c: Config, model: str, backend: Backend, store: ResponseStore, worlds: Sequence[World]) -> tuple[list[Run], Usage]:
+    """Every request of one model: traces, then replays."""
+    usage = Usage()
+    runs = collect_traces(c, worlds, model, backend, store, usage)
+    if c.h6 or c.replay_policies:
+        replay(c, runs, backend, store, usage)
+    return runs, usage
 
 
 def execute(c: Config, store: ResponseStore | None = None, worlds: Sequence[World] | None = None,
-            analysis: bool = True) -> Outcome:
-    if c.backend != "scripted":
-        raise ConfigError("live inference is not part of this phase: only scripted agents can run")
+            analysis: bool = True, answered: Mapping[str, tuple[Backend, ResponseStore]] | None = None) -> Outcome:
+    """Scripted agents answer on the spot. For local models, `answered` holds what was collected earlier."""
+    if c.backend != "scripted" and set(answered or ()) != set(c.models):
+        raise ConfigError("a local model is not run here: collect its answers on a GPU node first")
     worlds = list(make_worlds(c) if worlds is None else worlds)
     store = store or ResponseStore(":memory:")
-    runs, usage = [], {}
+    runs, usage, infos = [], {}, {}
     for model, settings in c.models.items():
-        agent = scripted_agent(worlds, settings, c.seed)
-        usage[model] = Usage()
-        mine = collect_traces(c, worlds, model, agent, store, usage[model])
-        if c.h6 or c.replay_policies:
-            replay(c, mine, agent, store, usage[model])
-        runs += mine
+        backend, mine = answered[model] if answered else (scripted_agent(worlds, settings, c.seed), store)
+        found, usage[model] = collect(c, model, backend, mine, worlds)
+        infos[model] = asdict(backend.info)
+        runs += found
     for r in runs:                       # a broken pipeline must not look like a finding
         for t in r.traces.values():
             assert all(value in ("yes", "no") for value in (a.value for a in t.artifacts.values()))
-    return Outcome(c, worlds, runs, usage, analyse(runs, seed=c.seed, draws=c.draws) if analysis else {})
+    return Outcome(c, worlds, runs, usage, analyse(runs, seed=c.seed, draws=c.draws) if analysis else {}, infos)
 
 
 # --- counting -----------------------------------------------------------------------------------
 
+def example_requests(c: Config) -> list[Request]:
+    """All requests of one model, as they come out when a scripted agent with moderate omissions answers them."""
+    return _example(c)[0]
+
+
+def _example(c: Config) -> tuple[list[Request], int]:
+    worlds, omit = make_worlds(c), {"omit": {"parameter": 0.3, "absence": 0.3, "join": 0.3}}
+    agent, store, usage = scripted_agent(worlds, omit, c.seed), ResponseStore(":memory:"), Usage()
+    runs = collect_traces(c, worlds, "example", agent, store, usage)
+    main = len(agent.answered)
+    if c.h6 or c.replay_policies:
+        replay(c, runs, agent, store, usage)
+    return agent.answered, main
+
+
 def dry_run(c: Config) -> dict:
     """Exact number of distinct requests if every answer is usable, found by running a scripted agent.
 
-    Prompt sizes are in characters. Tokens depend on a tokenizer that is not installed. Replays depend on
+    Prompt sizes are in characters. `preflight` counts tokens where a tokenizer is available. Replays depend on
     which updates the policies disagree about, so their number is an example and `replay_limit` a bound.
     """
-    worlds = make_worlds(c)
-    omit = {"omit": {"parameter": 0.3, "absence": 0.3, "join": 0.3}}
-    counted = Config(**{**{f.name: getattr(c, f.name) for f in fields(Config)}, "backend": "scripted",
-                        "models": {"example": omit}})
-    agent, store, usage = scripted_agent(worlds, omit, c.seed), ResponseStore(":memory:"), Usage()
-    runs = collect_traces(counted, worlds, "example", agent, store, usage)
-    main = len(agent.answered)
-    if c.h6 or c.replay_policies:
-        replay(counted, runs, agent, store, usage)
-    size = [len(r.prompt) for r in agent.answered]
+    requests, main = _example(c)
+    size = [len(r.prompt) for r in requests]
     replayed = min(c.worlds, c.replay_worlds or c.worlds)
     return {"models": len(c.models), "worlds": c.worlds, "calls_per_model": main,
-            "calls_by_stage": _count(r.tags["stage"] for r in agent.answered[:main]),
-            "replays_per_model_example": len(agent.answered) - main,
+            "calls_by_stage": _count(r.tags["stage"] for r in requests[:main]),
+            "replays_per_model_example": len(requests) - main,
             "replay_limit_per_model": replayed * (2 * c.h6 + 3 * 2 * c.replay_most * len(c.replay_policies)),
-            "calls_example": len(agent.answered) * len(c.models), "prompt_characters_per_model": sum(size),
+            "calls_example": len(requests) * len(c.models), "prompt_characters_per_model": sum(size),
             "longest_prompt_characters": max(size), "output_limit_tokens": c.max_tokens}
 
 
@@ -267,25 +298,36 @@ def code_digest() -> str:
     return _digest(*(p.name + "\n" + p.read_text() for p in sorted((ROOT / "vfstudy").glob("*.py"))))
 
 
+def _traces_digest(runs: Sequence[Run]) -> str:
+    return _digest(*(f"{t.unit} {t.digest()}" for r in runs for t in r.traces.values()))
+
+
+def _tokens(u: Usage) -> dict:
+    return {k: v for k, v in asdict(u).items() if not k.endswith("seconds")}
+
+
 def manifest(o: Outcome, config_text: str) -> dict:
-    traces = [(t.unit, t.digest()) for r in o.runs for t in r.traces.values()]
     return {
         "config": asdict(o.config), "config_sha256": _digest(config_text), "git_commit": git_commit(),
         "code_sha256": code_digest(),
         "python": platform.python_version(), "numpy": np.__version__,
         "worlds_sha256": _digest(*(to_json(w) for w in o.worlds)),
         "prompts_sha256": _digest(*(c.prompt for r in o.runs for t in r.traces.values() for c in t.calls.values())),
-        "traces_sha256": _digest(*(f"{u} {d}" for u, d in traces)),
-        "backends": {m: asdict(scripted_agent([], s, o.config.seed).info) for m, s in o.config.models.items()},
-        "usage": {m: {k: v for k, v in asdict(u).items() if not k.endswith("seconds")} for m, u in o.usage.items()},
-        "scripted": True, "note": "Scripted agents test the instrument. Nothing here is evidence about language models."}
+        "traces_sha256": _traces_digest(o.runs),
+        "backends": o.infos, "usage": {m: _tokens(u) for m, u in o.usage.items()},
+        "scripted": o.config.backend == "scripted",
+        **({"note": "Scripted agents test the instrument. Nothing here is evidence about language models."}
+           if o.config.backend == "scripted" else {})}
 
 
-def write(o: Outcome, out: Path, config_text: str) -> None:
+def _dump(path: Path, x) -> None:
+    path.write_text(json.dumps(x, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def write(o: Outcome, out: Path, config_text: str, more: Mapping = {}) -> None:
     """The manifest comes last: a directory without one holds an unfinished run."""
-    dump = lambda name, x: (out / name).write_text(json.dumps(x, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
-    dump("results.json", o.results)
-    dump("harm.json", {f"{r.model}/{r.id}": {**r.harm, "policy": {f"{p} | {s}": x for (p, s), x in r.harm["policy"].items()}}
+    _dump(out / "results.json", o.results)
+    _dump(out / "harm.json", {f"{r.model}/{r.id}": {**r.harm, "policy": {f"{p} | {s}": x for (p, s), x in r.harm["policy"].items()}}
                        for r in o.runs if r.harm})
     (out / "worlds_with_answers.jsonl").write_text("".join(to_json(w) + "\n" for w in o.worlds))
     traces = TraceStore(out / "traces.db")
@@ -293,7 +335,59 @@ def write(o: Outcome, out: Path, config_text: str) -> None:
         for t in r.traces.values():
             if t.unit not in traces:
                 traces.save(t)
-    dump("manifest.json", manifest(o, config_text))
+    _dump(out / "manifest.json", {**manifest(o, config_text), **more})
+
+
+def _open(out: Path, text: str, last: str) -> None:
+    """Prepares an output directory. `last` is the file that marks a finished run."""
+    kept, code = out / "config.toml", out / "code_sha256"
+    if out.exists() and any(out.iterdir()):
+        if (out / last).exists() or not kept.exists() or kept.read_text() != text:
+            raise ConfigError(f"{out} is not empty: runs are never overwritten")
+        if not code.exists() or code.read_text() != code_digest():
+            raise ConfigError(f"the program has changed since {out} was started: start a new run, with --reuse to keep its answers")
+        print("continuing an unfinished run", file=sys.stderr)
+    out.mkdir(parents=True, exist_ok=True)
+    kept.write_text(text)
+    code.write_text(code_digest())
+
+
+def _collect_local(c: Config, a, text: str) -> None:
+    """On a GPU node. Nothing is created if the model cannot be loaded, and nothing is analysed."""
+    if a.model not in c.models or a.weights is None:
+        raise ConfigError("a local run needs --model, one of the configured names, and --weights")
+    if (a.out / "collected.json").exists():
+        raise ConfigError(f"{a.out} is finished: runs are never overwritten")
+    started = time.time()
+    backend = load(c.local(a.model), a.weights)
+    _open(a.out, text, "collected.json")
+    store = ResponseStore(a.out / "responses.db")
+    store.note("session", {**session(), "started": started, "load_seconds": backend.load_seconds, "gpus": backend.gpus,
+                           "model": a.model, "info": asdict(backend.info), "code_sha256": code_digest()})
+    if a.reuse:
+        store.note("reused", {"from": str(a.reuse), "answers": store.merge(ResponseStore(a.reuse / "responses.db"))})
+    runs, usage = collect(c, a.model, backend, store, make_worlds(c))
+    _dump(a.out / "collected.json", {"model": a.model, "usage": _tokens(usage), "traces_sha256": _traces_digest(runs),
+                                     "config_sha256": _digest(text), "code_sha256": code_digest(), "git_commit": git_commit()})
+
+
+def _stored_answers(c: Config, folders: Sequence[Path], text: str) -> tuple[dict, dict]:
+    answered, how = {}, {}
+    for d in folders:
+        if not (d / "collected.json").exists():
+            raise ConfigError(f"{d} is unfinished or not a run")
+        x = json.loads((d / "collected.json").read_text())
+        if x["config_sha256"] != _digest(text) or x["model"] in answered:
+            raise ConfigError(f"{d} belongs to another configuration, or its model is given twice")
+        store, want = ResponseStore(d / "responses.db"), c.local(x["model"])
+        infos = [i for i in store.infos() if (i.checkpoint, i.checkpoint_revision) == (want.checkpoint, want.revision)]
+        used = [i for i in infos if asdict(i) == store.log("session")[-1]["info"]]
+        if len(used) != 1:
+            raise ConfigError(f"{d} does not say which engine its answers came from")
+        answered[x["model"]], how[x["model"]] = (CachedBackend(store, used[0]), store), x
+    if set(answered) != set(c.models):
+        raise ConfigError(f"answers are missing for {sorted(set(c.models) - set(answered))}")
+    return answered, how
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -301,6 +395,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--config", type=Path, required=True)
     p.add_argument("--out", type=Path)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--model", help="local models: which one to collect answers from")
+    p.add_argument("--weights", type=Path, help="local models: directory holding the checkpoints")
+    p.add_argument("--reuse", type=Path, help="local models: an earlier run whose answers may be used")
+    p.add_argument("--answers", type=Path, nargs="+", help="local models: analyse these collected runs, without a GPU")
     a = p.parse_args(argv)
     try:
         c = load_config(a.config)
@@ -309,21 +407,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         if a.out is None:
             raise ConfigError("--out is needed")
-        if c.backend != "scripted":
-            raise ConfigError("live inference is not part of this phase: only scripted agents can run")
-        text, kept, code = a.config.read_text(), a.out / "config.toml", a.out / "code_sha256"
-        if a.out.exists() and any(a.out.iterdir()):
-            if (a.out / "manifest.json").exists() or not kept.exists() or kept.read_text() != text:
-                raise ConfigError(f"{a.out} is not empty: runs are never overwritten")
-            if not code.exists() or code.read_text() != code_digest():
-                raise ConfigError(f"the program has changed since {a.out} was started: start a new run")
-            print("continuing an unfinished run", file=sys.stderr)
-        a.out.mkdir(parents=True, exist_ok=True)
-        kept.write_text(text)
-        code.write_text(code_digest())
-        write(execute(c, ResponseStore(a.out / "responses.db")), a.out, text)
-    except ConfigError as e:
+        text = a.config.read_text()
+        if c.backend == "local" and not a.answers:
+            _collect_local(c, a, text)
+        elif c.backend == "local":
+            answered, how = _stored_answers(c, a.answers, text)
+            _open(a.out, text, "manifest.json")
+            write(execute(c, answered=answered), a.out, text, {"collected_with": how})
+        elif a.model or a.weights or a.answers or a.reuse:
+            raise ConfigError("these options are for local models")
+        else:
+            _open(a.out, text, "manifest.json")
+            write(execute(c, ResponseStore(a.out / "responses.db")), a.out, text)
+    except (ConfigError, NotAllocated, FileNotFoundError) as e:
         print(f"error: {e}", file=sys.stderr)
+        return 2
+    except CacheMiss as e:
+        print(f"error: the collected answers do not cover request {e}. Was the program changed since?", file=sys.stderr)
         return 2
     return 0
 

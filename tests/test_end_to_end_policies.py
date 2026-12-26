@@ -147,9 +147,9 @@ def test_an_unfinished_run_continues_from_its_stored_answers(tmp_path, capsys):
     assert main(["--config", str(f), "--out", str(broken)]) == 2 and "changed" in capsys.readouterr().err
 
 
-def test_live_inference_is_refused(tmp_path, capsys):
+def test_a_model_run_without_a_model_is_refused(tmp_path, capsys):
     assert main(["--config", "configs/pilot.toml", "--out", str(tmp_path / "o")]) == 2
-    assert "only scripted agents can run" in capsys.readouterr().err and not (tmp_path / "o").exists()
+    assert "--weights" in capsys.readouterr().err and not (tmp_path / "o").exists()
     for bad in ({"backend": "openai"}, {"arms": ["nonsense"]}, {"surprise": 1}, {"replay_policies": ["B99"]}, {"models": {}},
                 {"replay_most": 0}):
         with pytest.raises(ConfigError):
