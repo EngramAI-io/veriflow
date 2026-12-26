@@ -1,12 +1,37 @@
-"""Builds the restricted knowledge of rules that policies B9 and H0 receive. Reads ground truth."""
+"""Builds the restricted knowledge of rules that policies B9 and H0 receive.
+
+Slot views come from the rule alone, never from the facts of the case. A checklist written in advance
+cannot know which requirement failed. Only the complete view reads the support sets.
+"""
 from __future__ import annotations
 
 import random
 
-from .model import RuleView, type_of
+from itertools import combinations, product
+
+from .model import EvidenceType, RuleView, type_of
+from .rules import All, Any, AtLeast, Choose, Not, Rule, cells_of
 from .worlds import World, support_ids
 
 KINDS = ("none", "slots", "slots_missing", "slots_wrong", "complete")
+
+
+def ways(rule: Rule) -> set[frozenset[EvidenceType]]:
+    """The evidence types used by each way of meeting the rule. Negative wording makes no difference."""
+    match rule:
+        case Not(part):
+            return ways(part)
+        case All(parts):
+            groups = [parts]
+        case Any(parts):
+            groups = [(p,) for p in parts]
+        case AtLeast(k, parts):
+            groups = combinations(parts, k)
+        case Choose(condition, first, second):
+            groups = [(condition, first), (condition, second)]
+        case _:
+            return {frozenset((c.source, c.field) for c in cells_of(rule))}
+    return {frozenset().union(*pick) for g in groups for pick in product(*map(ways, g))}
 
 
 def build_view(w: World, kind: str, seed: int = 0) -> RuleView:
@@ -22,15 +47,15 @@ def build_view(w: World, kind: str, seed: int = 0) -> RuleView:
     slots = {}
     for n in names:
         rng = random.Random(f"view|{seed}|{w.view.world_id}|{kind}|{n}")
-        ways = {frozenset(type_of(w.view.atom(a)) for a in s) for s in support_ids(w, n)}
-        listed = sorted(frozenset().union(*ways))
+        listing = ways(w.rules[n])
+        listed = sorted(frozenset().union(*listing))
         if kind == "slots_missing":
             gone = rng.choice(listed)
-            ways = {x - {gone} for x in ways} - {frozenset()}
+            listing = {x - {gone} for x in listing} - {frozenset()}
         elif kind == "slots_wrong":
             needless = [t for t in everything if t not in listed]
             if needless:
                 extra = rng.choice(needless)
-                ways = {x | {extra} for x in ways}
-        slots[n] = tuple(sorted(ways, key=sorted))
+                listing = {x | {extra} for x in listing}
+        slots[n] = tuple(sorted(listing, key=sorted))
     return RuleView(kind, slots=slots)

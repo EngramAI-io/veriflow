@@ -21,7 +21,7 @@ def test_wald_by_hand():
     t = wald({"m": {str(i): x for i, x in enumerate(d)}})
     se = np.std(d, ddof=1) / math.sqrt(8)
     assert t.interval.estimate == 0.25 and t.se == pytest.approx(se)
-    assert t.p == pytest.approx(math.erfc(0.25 / se / math.sqrt(2)))
+    assert t.df == 7 and t.p == pytest.approx(tail(0.25 / se, 7))
 
 
 def test_models_are_weighted_equally_whatever_their_number_of_usable_worlds():
@@ -43,7 +43,7 @@ def test_shared_templates_widen_the_interval():
     effect = rng.normal(0, 1, 12)
     data = {"m": {str(i): float(effect[i % 12] + rng.normal(0, 0.3)) for i in range(240)}}
     groups = {str(i): str(i % 12) for i in range(240)}
-    assert wald(data, groups, use_t=True).se > 2 * wald(data).se
+    assert wald(data, groups).se > 2 * wald(data).se
     wide, narrow = bootstrap(data, groups), bootstrap(data)
     assert wide.high - wide.low > 2 * (narrow.high - narrow.low) and wide.clusters == 12
 
@@ -56,7 +56,7 @@ def test_coverage_and_false_alarms():
         wrong += wald({"m": {str(i): float(x) for i, x in enumerate(rng.choice([-1, 0, 1], 100, p=[.15, .7, .15]))}}).p < 0.05
         e = rng.normal(0, 1, 18)
         clustered += wald({"m": {str(i): float(e[i % 18] + rng.normal()) for i in range(90)}},
-                          {str(i): str(i % 18) for i in range(90)}, use_t=True).p < 0.05
+                          {str(i): str(i % 18) for i in range(90)}).p < 0.05
     assert 0.91 <= hits / 300 <= 0.98 and wrong / 300 <= 0.09 and clustered / 300 <= 0.09
 
 
@@ -65,8 +65,6 @@ def test_nothing_varied():
     assert same.p == 1 and same.interval.high == pytest.approx(exact_upper(0, 5))
     assert not bounded({"m": {str(i): 0.0 for i in range(5)}}) and bounded({"m": {str(i): 0.0 for i in range(100)}})
     assert wald({"m": {str(i): -1.0 for i in range(10)}}).p == pytest.approx(2 ** -9)
-    many, few = {"m": {str(i): 0.0 for i in range(400)}}, {str(i): str(i % 12) for i in range(400)}
-    assert bounded(many, few, use_t=True)                  # no omission in 400 worlds is not weaker news than one
     assert wald({}).p is None and wald({"m": {"1": 1.0}}).p is None
 
 
@@ -97,5 +95,37 @@ def test_band_covers_all_points_at_once():
     true, ok = np.linspace(-1, 1, 8), 0
     for s in range(200):
         rows = true + rng.normal(0, 1, (80, 1)) + rng.normal(0, 1, (80, 8))
-        ok += bool((lower_band(rows, n=500, seed=s) <= true).all())
+        ok += bool((lower_band(rows, level=0.95, n=500, seed=s) <= true).all())
     assert 0.90 <= ok / 200 <= 0.99
+
+
+@pytest.mark.parametrize("n", [42, 60, 100, 150, 424])
+def test_equivalence_is_rarely_declared_at_the_margin_itself(n):
+    """Found by audit: rare one-directional loss made the plain Wald version pass up to five times too often."""
+    from math import comb
+    passes = sum(comb(n, k) * 0.1 ** k * 0.9 ** (n - k) for k in range(n + 1)
+                 if bounded({"m": {str(i): -float(i < k) for i in range(n)}}))
+    assert passes <= 0.0145                                  # nominal 0.0125
+
+
+def test_no_variation_is_not_enough_with_few_templates():
+    zeros = {"m": {str(i): 0.0 for i in range(60)}}
+    assert not bounded(zeros, {str(i): str(i % 6) for i in range(60)})
+    assert bounded({"m": {str(i): 0.0 for i in range(400)}}, {str(i): str(i % 36) for i in range(400)})
+
+
+def test_few_usable_worlds_in_one_model_do_not_raise_false_alarms():
+    rng, wrong = np.random.default_rng(5), 0
+    draw = lambda n: {str(i): float(x) for i, x in enumerate(rng.choice([-1, 0, 1], n, p=[.15, .7, .15]))}
+    for _ in range(1500):
+        wrong += wald({"a": draw(120), "b": draw(10)}).p < 0.05
+    assert wrong / 1500 <= 0.065
+
+
+def test_intervals_never_collapse_when_nothing_varied():
+    x = rate({str(i): 0.0 for i in range(42)})
+    assert x.low == 0 and x.high == pytest.approx(exact_upper(0, 42))
+    y = rate({str(i): 1.0 for i in range(42)})
+    assert y.high == 1 and y.low == pytest.approx(1 - exact_upper(0, 42))
+    z = bootstrap({"m": {str(i): 0.0 for i in range(42)}})
+    assert z.low == -z.high < 0

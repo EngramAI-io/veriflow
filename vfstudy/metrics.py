@@ -12,7 +12,7 @@ from math import comb
 from typing import Iterable, Mapping
 
 from .model import PERMISSIVE, ChangeEvent, Role, RuleView, type_of
-from .policies import NO_VIEW, POLICIES
+from .policies import NO_VIEW, POLICIES, USES_VIEW
 from .recorder import Trace
 from .rules import cells_of, evaluate
 from .worlds import World, labels, support_ids
@@ -22,6 +22,7 @@ class Failure(StrEnum):
     """In order of precedence. The first that applies is the label."""
     PIPELINE = "pipeline"
     NOT_STATED = "not stated"
+    NOT_ATTRIBUTED = "not attributed"            # the attributor failed, or gave a different answer
     FORMATION = "wrong value"
     UNOBSERVED = "support never observed"
     FABRICATED = "fabricated link"
@@ -87,7 +88,7 @@ def score(t: Trace, w: World, stage: str, claim: str, kind: str = "declared", ea
         return Score(claim, stage, status, renamed,
                      failure=Failure.NOT_STATED if status == "not stated" else Failure.PIPELINE)
     if kind == "attributed" and not t.has(a.id, kind):
-        return Score(claim, stage, "no attribution", correct=value_right(t, w, a.id), failure=Failure.PIPELINE)
+        return Score(claim, stage, "no attribution", correct=value_right(t, w, a.id), failure=Failure.NOT_ATTRIBUTED)
     atoms, groups = t.declared(a.id, kind), t.groups(a.id, kind)
     names = {c.name for c in w.view.claims}
     written = {r for g in t.raw(a.id, kind) for r in g} - names
@@ -266,23 +267,34 @@ def event_class(e: ChangeEvent) -> str:
             else "same value" if e.kind == "noop" else "update")
 
 
-def revocations(t: Trace, w: World, stage: str, names: Iterable[str], events: Iterable[ChangeEvent],
-                views: Mapping[str, RuleView] | None = None, by_support: bool = False
-                ) -> dict[tuple[str, str, str, Stratum], Pairs]:
-    """Counts by (policy, view, event class, stratum), over artifacts of one stage that were right at birth.
+def scored(t: Trace, w: World, stages: Iterable[str], claims: Iterable[str] | None = None) -> tuple[list, int]:
+    """(artifacts that were right at birth, number that were wrong). The wrong ones have no support to lose."""
+    stages = (stages,) if isinstance(stages, str) else tuple(stages)
+    mine = [a for a in t.artifacts.values() if a.stage in stages and (claims is None or a.claim in claims)]
+    right = [a for a in mine if value_right(t, w, a.id)]
+    return right, len(mine) - len(right)
 
-    `by_support` scores updates by loss of support as well, instead of by change of value.
+
+def revocations(t: Trace, w: World, stage: str | Iterable[str], names: Iterable[str], events: Iterable[ChangeEvent],
+                views: Mapping[str, RuleView] | None = None, by_support: bool = False,
+                claims: Iterable[str] | None = None) -> dict[tuple[str, str, str, Stratum], Pairs]:
+    """Counts by (policy, view, event class, stratum), over artifacts of the given stages that were right at birth.
+
+    `by_support` scores updates by loss of support instead of by change of value. B6 is scored only where
+    attribution gave links, as H4 is. The prototype with complete rules is B9 and is not listed twice.
     """
     views = views or {"none": NO_VIEW}
     out: dict = defaultdict(Pairs)
     names, events = list(names), list(events)
-    for a in t.artifacts.values():
-        if a.stage != stage or not value_right(t, w, a.id):
-            continue
+    for a in scored(t, w, stage, claims)[0]:
         for e in events:
             hurt = loses_support(w, a.claim, e) if by_support else affected(w, a.claim, e)
             where, what = stratum(t, a.id, e), event_class(e)
             for name in names:
-                for label, view in views.items() if name in ("B9", "H0") else [("", NO_VIEW)]:
+                if name == "B6" and not t.has(a.id, "attributed"):
+                    continue
+                for label, view in views.items() if name in USES_VIEW else [("", NO_VIEW)]:
+                    if name == "H0" and view.kind == "complete":
+                        continue
                     out[name, label, what, where].add(hurt, invalidated(name, t, w, a.id, e, view))
     return dict(out)

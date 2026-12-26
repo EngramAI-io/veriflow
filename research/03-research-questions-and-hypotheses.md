@@ -31,14 +31,16 @@ H1–H4 form the primary family for Holm correction. All are paired within world
 |---|---|
 | Supported | Holm-adjusted two-sided test rejects zero, in the predicted direction |
 | Contradicted | Holm-adjusted two-sided test rejects zero, in the opposite direction |
-| Bounded | An equivalence test places the effect within ±10 points for the pooled estimate *and for every model separately*: each 97.5% interval (two one-sided tests at 0.05/4) lies inside the margin |
-| Inconclusive | None of the above |
+| Bounded | An equivalence test places the effect within ±10 points for the pooled estimate *and for every model separately*: two one-sided tests at 0.05/4 each. The standard error used is never smaller than it would be if the effect sat exactly on the margin, `√(0.1 × 0.9 / worlds)` |
+| Inconclusive | None of the above, or any model has fewer than 30 usable worlds |
 
-"Bounded" means only that the effect is smaller than 10 points. It does not mean unimportant: near the ceiling, a fall from 0.97 to 0.88 is a fourfold rise in unsafe claims. The bound itself is always reported. The per-model condition matters because opposite effects in two models can average to zero.
+The floor on the standard error matters near the ceiling. A few lost claims among many worlds give a tiny estimated error, and without the floor equivalence would be declared up to five times too often when the true effect is exactly 10 points. The bound on usable worlds stops a model that hardly qualifies from being decided by a handful of cases, or from dropping out of the verdict unnoticed.
+
+"Bounded" means only that the effect is smaller than 10 points. It does not mean unimportant: near the ceiling, a fall from 0.97 to 0.88 is a fourfold rise in unsafe claims. The bound itself is always reported, and so are the two levels being compared: an agent that never declares anything also shows no difference between stages. The per-model condition matters because opposite effects in two models can average to zero.
 
 A result can be supported and bounded, which means real but under 10 points. For the two-sided H4, either direction supports a difference. The 5% family error rate holds separately for difference claims and for bounded claims.
 
-*Tests.* Each hypothesis is tested with a Wald statistic on world-level differences, with standard errors clustered by world. For H1 they are clustered by wording template (line layout combined with rule phrasing, 36 per split) and compared with a t distribution, because worlds sharing a template are not independent.
+*Tests.* Each hypothesis is tested with a Wald statistic on world-level differences, with standard errors clustered by world. For H1 they are clustered by wording template, because worlds sharing a template are not independent. A template is a line layout combined with a rule phrasing or with the formula style, 48 per split. Statistics are compared with a t distribution whose degrees of freedom follow the number of clusters or the usable worlds of the smallest model, whichever is smaller.
 
 The margin of 10 points is the same effect the study is sized to detect. It means that at most one more claim in ten has links that some withdrawal can defeat. With 424 usable worlds and 30% discordance, the chance that the pooled estimate passes when the true effect is zero is 0.87. Requiring every model to pass lowers it. A margin of 5 points would need about 1,300 usable worlds even without a multiplicity correction, so we will not claim effects under 5 points are absent.
 
@@ -120,4 +122,4 @@ Partial rules can only reveal a gap when a whole required type is missing. A pol
 ## 3.6 Decision points
 
 - **After the pilot.** The hardest primary condition is D1 at the end of the structured chain. If, for *both* pilot models, at least 38 of the 42 probe claims are correct and at most one correct claim is not contained, we stop and redesign for harder conditions, declared as a design change. With all 42 claims correct, this rule fires with probability 0.87 if true containment is 0.99, 0.14 if it is 0.95, and below 0.01 if it is 0.90 (assuming the two models are independent). It marks where the study stops being informative. It is not a quality standard.
-- **After Study 1.** Study 2 goes ahead only if declared links prove incomplete *and* S8 finds a range of cost ratios `λ` where the prototype beats every one of its parts, with a simultaneous interval over `λ` that excludes zero. This must hold under each of the two imperfect views separately. The whole curve is published either way. This compares the hybrid with its alternatives, so no pass mark has to be invented.
+- **After Study 1.** Study 2 goes ahead only if declared links prove incomplete *and* S8 finds cost ratios `λ` where the prototype beats every one of its parts, with a simultaneous 97.5% lower limit over `λ` above zero. This must hold under each of the two imperfect views separately, *for more than half of the models taken one at a time*. An average over models can show a gain that most of them do not have. Results at each `ρ` are shown beside it. The whole curve is published either way. This compares the hybrid with its alternatives, so no pass mark has to be invented.

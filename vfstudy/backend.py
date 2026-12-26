@@ -115,13 +115,17 @@ class Usage:
     truncated: int = 0
     wall_seconds: float = 0.0
     gpu_seconds: float = 0.0
+    by_step: dict = field(default_factory=dict)      # step -> [requests, prompt tokens, generated tokens]
 
-    def add(self, r: Response) -> None:
+    def add(self, r: Response, step: str = "") -> None:
         self.requests += 1
         self.prompt_tokens += r.prompt_tokens
         self.cached_prompt_tokens += r.cached_prompt_tokens
         self.generated_tokens += r.generated_tokens
         self.truncated += r.finish == "length"
+        mine = self.by_step.setdefault(step, [0, 0, 0])
+        for i, x in enumerate((1, r.prompt_tokens, r.generated_tokens)):
+            mine[i] += x
 
     def add_wall(self, seconds: float, gpus: int) -> None:
         self.wall_seconds += seconds
@@ -150,7 +154,7 @@ def run_batch(requests: Sequence[Request], backend: Backend, store: ResponseStor
         for r, a in zip(part, answers):
             store.put(r, backend.info, a)
             if usage is not None:
-                usage.add(a)
+                usage.add(a, str(r.tags.get("stage", "")))
         store.commit()
     return [store.get(k) for k in keys]
 

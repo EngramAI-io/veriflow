@@ -86,17 +86,23 @@ def plan_policy(name: str, t: Trace, w: World, events: Iterable[ChangeEvent], vi
                 most: int | None = None, seed: int = 0) -> list[Plan]:
     """A simple random sample of at most `most` differing events per stratum, drawn before any replay.
 
+    Claims that were wrong from the start stay in memory in both arms. They are not tracking errors, and a
+    policy that discards everything would otherwise look better than the oracle.
+
     All policies walk through one shuffled list, so they share replays where they can.
     """
     events = updates(events)
     random.Random(f"harm|{seed}|{w.view.world_id}").shuffle(events)
+    if most is not None and most < 1:
+        raise ValueError("at least one differing update must be replayed")
     whole = frozenset(a.id for a in memory(t))
+    right = frozenset(a for a in whole if value_right(t, w, a))
     plans = []
     for s in (DECISIVE, HARMLESS, PARTIAL):
         mine = [e for e in events if kind_of(t, w, e) == s]
         pairs = []
         for e in mine:
-            after_policy, after_oracle = whole - select(name, t, e, view, whole), whole - stale(t, w, e)
+            after_policy, after_oracle = whole - select(name, t, e, view, right), whole - stale(t, w, e)
             if after_policy != after_oracle:
                 pairs.append((Job(e, after_policy), Job(e, after_oracle)))
         plans.append(Plan(name, s, len(mine), len(pairs), tuple(pairs if most is None else pairs[:most])))

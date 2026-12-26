@@ -142,6 +142,13 @@ def test_prototype_is_quiet_once_one_alternative_is_filled():
     assert not hit("H0", t, withdrawn("C"), slots)
 
 
+def test_a_no_answer_is_held_to_the_whole_checklist():
+    """The checklist cannot know that one failing part settles a 'no', so the prototype pays for being unsure."""
+    no = toy(All(Is(Cell("srcA", "S1", "A"), "y"), Is(Cell("srcX", "S1", "X"), "y")), values={"X": "n"})
+    t = told(no, ["X"], value="no")
+    assert hit("H0", t, withdrawn("A"), build_view(no, "slots")) and not hit("B3", t, withdrawn("A"))
+
+
 def test_a_wrong_type_costs_only_that_type():
     v = next(build_view(AX, "slots_wrong", s) for s in range(50) if ("srcZ", "Z") in build_view(AX, "slots_wrong", s).slots["C1"][0])
     full = told(AX, ["AX"])
@@ -155,3 +162,23 @@ def test_a_trace_does_not_change_when_policies_read_it():
         for k in KINDS:
             assert select(p, t, withdrawn("A"), build_view(W, k)) == select(p, t, withdrawn("A"), build_view(W, k))
     assert t.digest() == before
+
+
+def test_clean_view_does_not_reveal_the_outcome():
+    """Found by audit: built from realised support sets, it named the failing part of a 'no' answer."""
+    from dataclasses import replace
+    no = toy(All(Is(Cell("srcA", "S1", "A"), "y"), Is(Cell("srcX", "S1", "X"), "y")), values={"X": "n"})
+    assert build_view(no, "complete").supports["C1"] == {ids("X")}
+    for k in ("slots", "slots_missing", "slots_wrong"):
+        assert build_view(no, k, 3).slots == build_view(AX, k, 3).slots
+
+
+def test_ways_of_meeting_each_kind_of_rule():
+    from vfstudy.rule_views import ways
+    from vfstudy.rules import Any, AtLeast, Choose, Not
+    y = lambda f: Is(Cell(f"src{f}", "S1", f), "y")
+    got = lambda r: {"".join(sorted(f for _, f in w)) for w in ways(r)}
+    assert got(All(y("A"), Any(y("B"), y("C")))) == {"AB", "AC"}
+    assert got(Not(All(y("A"), y("B")))) == {"AB"}                    # negative wording changes nothing
+    assert got(Choose(y("A"), y("B"), y("C"))) == {"AB", "AC"}
+    assert got(AtLeast(2, y("A"), y("B"), y("C"))) == {"AB", "AC", "BC"}

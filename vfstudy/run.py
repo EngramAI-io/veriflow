@@ -54,6 +54,7 @@ ARMS = {
     "once, wording 2": lambda v, u, d: one_call(v, u, FLAT, wording=2, decoding=d),
     "once, grouped": lambda v, u, d: one_call(v, u, Elicitation.GROUPED, decoding=d),
     "once, no links": lambda v, u, d: one_call(v, u, Elicitation.NONE, decoding=d),
+    "no records": lambda v, u, d: one_call(v, u, Elicitation.NONE, decoding=d, records=False),
     "short chain": lambda v, u, d: chain(v, u, Carriage.STRUCTURED, FLAT, handoff=False, decoding=d),
 }
 CORE = ("once", "structured", "inline")
@@ -90,6 +91,7 @@ def load_config(source: Path | str | Mapping) -> Config:
     problems = [f"unknown arm {a}" for a in (*c.arms, *c.arm_worlds) if a not in ARMS]
     problems += [f"unknown policy {p}" for p in c.replay_policies if p.split(":")[0] not in POLICIES]
     problems += ["a count must be positive"] if c.worlds < 1 or not c.models else []
+    problems += ["replay_most must be at least 1"] if c.replay_most < 1 else []
     problems += ["replays need the structured arm"] if (c.h6 or c.replay_policies) and "structured" not in c.arms else []
     problems += ["unknown backend"] if c.backend not in ("scripted", "local") else []
     if problems:

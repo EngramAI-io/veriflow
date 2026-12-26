@@ -19,7 +19,7 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 | Unconditional containment | Correct *and* contained | All artifacts, including wrong and unparseable |
 | Core recall | Declared share of the core | Correct artifacts with a non-empty core |
 | Role recall | Core recall within one evidence role. Primary on the probe claim | Core atoms of that role |
-| Typed-gap share | A required type has no declared atom | Incomplete artifacts |
+| Typed-gap share | A required type has no declared atom | Incomplete artifacts that mix single-record and multi-record types. The number left out is reported |
 | Best-set recall | Largest declared share of any one support set | Correct artifacts |
 | Alternative recall | Share of support sets fully declared | Correct artifacts with two or more support sets |
 | Link precision | Declared atoms that lie in some support set | Declared atoms |
@@ -30,7 +30,7 @@ Computed per artifact, for artifacts whose stored value is correct. Support-set 
 - **Missing required evidence**: `1 − containment`, broken down by role and skeleton.
 - **Carriage loss**: for the same proposition in the same chain, containment at the last step minus containment at the memory write, among claims correct at both. Each claim is also labelled dropped, changed, identifier loss or kept (`02`, section 2.9). A claim missing from an answer that also contained an unrecognised claim name is marked, since it may have been renamed and not dropped. A claim that changed is never counted as a lost link.
 - **Matched comparisons**: every primary contrast compares the same proposition in the same world and model. Averages over different sets of claims are descriptive only.
-- Per-step containment asks whether one step's declared links contain a support set for that step, given its inputs. The product of step rates is shown for description only (`02`, section 2.7).
+- Per-step containment (`02`, section 2.7) is not computed. It would need a support set for each step relative to its own inputs, and no hypothesis uses it.
 
 We avoid the bare term "citation recall". In ALCE it means that the cited passages entail the statement according to an entailment model. That is a different quantity, and it cannot name a missing source or notice an undeclared alternative.
 
@@ -68,7 +68,7 @@ Any average over strata depends on our event mix, so strata are never pooled int
 Misses and over-invalidations trade off, and their relative cost depends on the application. We therefore report:
 
 1. every policy as a point with intervals on the (miss, over-invalidation) plane,
-2. expected loss per uniformly chosen change, as defined in 5.3, at each `ρ`, for `λ` from 0.01 to 10, with the values of `λ` where the best policy changes,
+2. expected loss per uniformly chosen withdrawal of an observed atom, as defined in 5.3, for each model and `ρ`, for `λ` from 0.01 to 10, with the values of `λ` where the best policy changes. These switch points are descriptive,
 3. cost alongside both.
 
 No single `λ` is privileged, and no pass mark is set. A policy is said to dominate another only if it is no worse on both rates and better on at least one, with intervals that support this.
@@ -98,7 +98,9 @@ Latency on shared hardware with batching is descriptive only. GPU-hours and toke
    - If there are too many, a random sample is drawn within each world before any outcome is seen, and weighted by the inverse of its selection probability. Intervals resample worlds, which carries the sampling noise along.
    - Three strata are reported separately. In *decision-changing* updates the danger is a missed claim. In *harmless* updates, where the oracle removes nothing, the danger is that useful memory was thrown away. Omitting these would make over-invalidation look free. The rest change a stored claim but not the decision.
    - The oracle removes the claims that were right when stored and no longer are. A claim that was wrong from the start is not a tracking error and stays in both arms.
-3. **Stale decisions left standing.** The replay always decides afresh. In use, a decision that was not revoked simply stays. This is the miss rate on the decision itself, needs no replay, and is reported next to the harm.
+3. **Stale decisions left standing.** The replay always decides afresh. In use, a decision that was not revoked simply stays. This is the miss rate of the final decision on updates, needs no replay, and is reported on its own.
+
+H6 is conditional on updates that change the decision and touch a stored claim that was right. Worlds without one are counted. Updates that change nothing (same value, undisplayed or unretrieved fields) are not replayed. Their cost appears only as over-invalidation.
 
 Withdrawals are left out of the replays: a withdrawn record makes a conclusion unsupported, not false, so there is no right answer to score.
 
@@ -109,7 +111,7 @@ We do not multiply an average miss rate by an average harm. That is valid only i
 Each failure gets the first matching label:
 
 1. **Pipeline**: engine error, truncation, unparseable output
-2. **Not stated**: usable output that leaves the claim out
+2. **Not stated**: usable output that leaves the claim out. For attributed links, *not attributed*: the attributor failed or gave a different answer
 3. **Wrong value**
 4. **Support never observed**: right value, no support set in context
 5. **Fabricated link**
@@ -144,7 +146,7 @@ Statistical requirements, from standard formulas (paired McNemar normal approxim
 | Detect a 5-point difference, 20% discordance, α = 0.05 | 837 |
 | Bound a rate below about 1.3% when no event is seen (two-sided 95%) | 300 |
 
-A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55 and templates add no variance of their own. H3 also needs the claim to be contained at the first write in both conditions, so its usable share will be smaller. The pilot measures it. These are planning figures. The pilot replaces both assumptions.
+A world is usable for a paired test only if the claim is correct in both conditions. We assume 80% are **[A]**, so 424 usable worlds need 530 generated ones. H1 compares recall averages, and the same figure applies if the per-world difference has a standard deviation of about 0.55 and templates add no variance of their own. H3 also needs the claim to be contained at the first write in both conditions, so its usable share will be smaller. The pilot measures it. These are planning figures. The pilot replaces both assumptions. Its sizes for H1 do not include a design effect for shared templates, since 42 worlds cannot show one.
 
 **Stages.** Each needs its own authorization.
 
@@ -193,11 +195,11 @@ The rates are unknown until the pilot measures them, so no total is given here. 
 
 ## 5.10 Analysis
 
-- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 whole templates are resampled. Exact binomial bounds when a count is zero. If a contrast shows no variation at all, the interval is the exact binomial limit on the share of worlds that could differ. Tests and p-values use the Wald statistics in `03`, section 3.3, so an interval and a Holm verdict can differ at the margin.
+- **Intervals**: 95% paired bootstrap over worlds, 10,000 resamples. For H1 whole templates are resampled. Exact binomial bounds when a count is zero. If a contrast or rate shows no variation at all, the interval is the exact binomial limit on the share of worlds that could differ. Tests and p-values use the Wald statistics in `03`, section 3.3, so an interval and a Holm verdict can differ at the margin.
 - **Primary tests**: paired differences in world-level means, with Holm correction across the primary family in `03-research-questions-and-hypotheses.md`. Each gets a verdict: supported, contradicted, bounded or inconclusive (`03`, section 3.3).
 - **Null results**: an interval that includes zero is inconclusive unless the equivalence test succeeds.
-- **Sensitivity**: all primary tests repeated with templates resampled as well as worlds, and split by rule delivery, `ρ`, skeleton and polarity. A mixed-effects regression may be added at analysis time. It needs a statistics package that the harness does not include.
+- **Sensitivity**: all primary tests repeated with templates resampled as well as worlds, and split by rule delivery, `ρ`, domain, skeleton and the outcome of the decision. The probe claim is always worded positively, so polarity cannot affect it. A mixed-effects regression may be added at analysis time. It needs a statistics package that the harness does not include.
 - **Per-model results are always shown.** An average over a handful of chosen models is not a population estimate.
-- **Missing data**: pipeline failures count as failures in unconditional metrics. Conditional metrics state how many artifacts were excluded and why. Because arms can differ in which artifacts are correct, conditional comparisons are repeated on worlds that are correct in both arms.
+- **Missing data**: pipeline failures count as failures in unconditional metrics. Conditional metrics state how many artifacts were excluded and why. For the primary contrasts every world that does not count is given its reason. Because arms can differ in which artifacts are correct, conditional comparisons are repeated on worlds that are correct in both arms.
 - **Exploratory analyses** are labelled as such.
 - Hypotheses, exclusions, code and world seeds are frozen and time-stamped before the confirmatory run.

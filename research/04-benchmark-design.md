@@ -192,10 +192,12 @@ Policies that use required-evidence rules receive one of these views. The scheme
 | View | What the policy knows |
 |---|---|
 | None | Nothing about requirements |
-| Slots | Which evidence types each way of satisfying the rule needs. Not which record, and not how many |
+| Slots | Which evidence types each way of *meeting* the rule needs. Not which record, and not how many. Derived from the rule alone |
 | Slots, one missing | As above, with one randomly chosen type removed |
 | Slots, one wrong | As above, with one type that is not needed |
 | Complete | The support sets themselves |
+
+The slot views do not depend on the facts of the case. If they were built from the actual support sets, they would name the one failing requirement behind a "no" and so reveal the outcome. A real checklist cannot do that. The price is that a well-supported "no", which needs one failing item only, looks incomplete against the full checklist. When removing a type leaves nothing listed, B9 never acts on that claim and H0 equals B3.
 
 "Imperfect partial rules" means the last two *Slots* views. How useful partial rules look depends on this scheme, which is ours. That limits what S8 can show.
 

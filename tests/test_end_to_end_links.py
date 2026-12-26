@@ -35,7 +35,7 @@ def test_a_role_blind_agent_shows_no_role_effect_and_no_typed_gap():
     for seed in range(20):
         o = run(["once"], omit=blind(0.2), seed=seed)
         groups = {r.id: r.world.template_id for r in o.runs}
-        t = wald(collect(o.runs, h1), groups, use_t=True)
+        t = wald(collect(o.runs, h1), groups)
         calm += t.interval.low <= 0 <= t.interval.high
         false_alarms += t.p < 0.0125
         x = one(o, h5)
@@ -101,7 +101,7 @@ def test_fabrication_wrong_values_and_unusable_output_are_recovered():
 def test_unsound_groups_are_recovered():
     o = run(["once, grouped"], unsound_rate=0.3)
     x = describe(o.runs)["m"]["once, grouped/once/declared"]["probe"]
-    assert x["containment"] == 1 and x["group soundness"] == pytest.approx(0.7, abs=0.1)
+    assert x["containment"] == 1 and x["group soundness (grouped links only)"] == pytest.approx(0.7, abs=0.1)
     assert x["alternative recall"] is None
 
 

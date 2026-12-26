@@ -17,7 +17,7 @@
 | B4 | Declared, groups | At least one group is declared and every group was hit | None | 1, 2 |
 | B5f | B3 + verification | As B3. If verification fails, as B1c | None | 1, 2 |
 | B5g | B4 + verification | As B4. If verification fails for any group, the whole artifact is treated as in B1c | None | 1, 2 |
-| B6 | Post-hoc attribution | As B3, with links from a separate call | One per artifact | 1, 2 |
+| B6 | Post-hoc attribution | As B3, with links from a separate call. Scored only where the attributor repeated the answer | One per artifact | 1, 2 |
 | B7 | Leave-one-out regeneration | The value of `d` changes when it is regenerated without the atom | Many | Optional subset |
 | B8a | Check declared sources before acting | A declared atom is no longer current | None, or one re-decision | Downstream subset |
 | B8b | Re-read current records and re-decide | Always re-derives | One per action | Downstream subset |
@@ -25,7 +25,7 @@
 | B10 | Global flush | Any change has occurred | None | 1, 2 |
 | B11 | Matched random | As B3. The links of `d` that lie in some support set are replaced by equally many drawn at random from all atoms in its support sets. The others stay | None | 1, control |
 | B12 | Oracle | Truly affected | None | 1, control |
-| H0 | Hybrid prototype | As B3. In addition, if no listed alternative has a declared atom for every type: a changed atom was observed and its type is listed but has no declared atom | None | 1, exploratory (S8) |
+| H0 | Hybrid prototype | As B3. In addition, if no listed alternative has a declared atom for every type: a changed atom was observed and its type is listed but has no declared atom. With complete rules it would simply be B9, so that case is not reported | None | 1, exploratory (S8) |
 | H | Hybrid | Defined after Study 1 | To be decided | 2 |
 
 B3, B3s and B4 are raw: an artifact that declares nothing is kept.

@@ -16,6 +16,7 @@ Differences = Mapping[str, Mapping[str, float]]
 FAMILY = 4
 ALPHA = 0.05
 MARGIN = 0.10
+MIN_WORLDS = 30          # usable worlds needed in every model before any verdict other than "inconclusive"
 
 
 @dataclass(frozen=True)
@@ -104,9 +105,19 @@ class Test:
     df: int | None
 
 
-def wald(data: Differences, groups: Mapping[str, str] | None = None, use_t: bool = False,
-         level: float = 0.95) -> Test:
-    """Mean over models of mean over usable worlds, with a standard error clustered by world or group."""
+def _exact_reach(estimate: float, worlds: int, level: float, span: tuple[float, float]) -> tuple[float, float]:
+    """When nothing varied: the exact limit on the share of worlds that could still differ, inside the possible range."""
+    reach = exact_upper(0, worlds, level)
+    return max(span[0], estimate - reach), min(span[1], estimate + reach)
+
+
+def wald(data: Differences, groups: Mapping[str, str] | None = None, level: float = 0.95) -> Test:
+    """Mean over models of mean over usable worlds, with a standard error clustered by world or group.
+
+    Compared with a t distribution whose degrees of freedom follow the smaller of the number of clusters
+    and the usable worlds of the smallest model, because that model's share of the variance is estimated
+    from those worlds alone.
+    """
     total, count, worlds, g, m = _tables(data, groups)
     if m == 0:
         return Test(Interval(None, None, None, 0, 0), 0.0, None, None)
@@ -117,13 +128,13 @@ def wald(data: Differences, groups: Mapping[str, str] | None = None, use_t: bool
         return Test(Interval(estimate, None, None, worlds, g), 0.0, None, None)
     influence = ((total - count * means) / n).mean(1)
     se = float(math.sqrt(g / (g - 1) * (influence ** 2).sum()))
-    df = g - 1 if use_t else None
+    df = min(g, int(n.min())) - 1
+    if df < 1:
+        return Test(Interval(estimate, None, None, worlds, g), se, None, None)
     if se < 1e-12:
-        # Nothing varied, so a Wald interval would have no width and clustering cannot be estimated.
-        # Use the exact limit on the share of worlds that could still differ.
-        reach = exact_upper(0, worlds, level)
         p = 1.0 if abs(estimate) < 1e-12 else min(1.0, 2.0 ** (1 - g))
-        return Test(Interval(estimate, estimate - reach, estimate + reach, worlds, g), 0.0, p, df)
+        low, high = _exact_reach(estimate, worlds, level, (-1.0, 1.0))
+        return Test(Interval(estimate, low, high, worlds, g), 0.0, p, df)
     reach = critical(1 - level, df) * se
     return Test(Interval(estimate, estimate - reach, estimate + reach, worlds, g), se, tail(estimate / se, df), df)
 
@@ -134,14 +145,20 @@ def _weights(g: int, n: int, seed: int) -> np.ndarray:
 
 
 def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level: float = 0.95, n: int = 10_000,
-              seed: int = 0) -> Interval:
-    """Percentile interval. Resamples whole worlds, or whole groups of worlds, with all their models."""
+              seed: int = 0, span: tuple[float, float] = (-1.0, 1.0)) -> Interval:
+    """Percentile interval. Resamples whole worlds, or whole groups of worlds, with all their models.
+
+    If no model varies across worlds, resampling would give an interval without width, so the exact
+    limit is used instead. `span` is the range the quantity can take.
+    """
     total, count, worlds, g, m = _tables(data, groups)
     if m == 0:
         return Interval(None, None, None, 0, 0)
     estimate = float((total.sum(0) / count.sum(0)).mean())
     if g < 2:
         return Interval(estimate, None, None, worlds, g)
+    if all(max(x.values()) - min(x.values()) < 1e-12 for x in data.values() if x):
+        return Interval(estimate, *_exact_reach(estimate, worlds, level, span), worlds, g)
     draws = _weights(g, n, seed)
     top, bottom = draws @ total, draws @ count
     ok = (bottom > 0).all(1)
@@ -152,7 +169,7 @@ def bootstrap(data: Differences, groups: Mapping[str, str] | None = None, level:
 
 def rate(values: Mapping[str, float], **kw) -> Interval:
     """Interval for one average over worlds."""
-    return bootstrap({"": values}, **kw)
+    return bootstrap({"": values}, span=(0.0, 1.0), **kw)
 
 
 # --- verdicts -----------------------------------------------------------------------------------
@@ -165,11 +182,24 @@ def holm(p: Sequence[float]) -> list[float]:
     return out
 
 
-def bounded(data: Differences, groups=None, use_t: bool = False, margin: float = MARGIN) -> bool:
-    """Equivalence for the pooled effect and for every model, each at ALPHA / FAMILY."""
-    level = 1 - 2 * ALPHA / FAMILY
-    parts = [data] + [{m: x} for m, x in data.items()]
-    return bool(data) and all(wald(d, groups, use_t, level).interval.inside(margin) for d in parts)
+def bounded(data: Differences, groups=None, margin: float = MARGIN) -> bool:
+    """Equivalence for the pooled effect and for every model, each at ALPHA / FAMILY.
+
+    The standard error is never taken to be smaller than it would be if the effect sat exactly on the
+    margin, with losses in one direction only: sqrt(margin (1 - margin) / worlds). Without that floor a
+    few lost claims among many worlds give a tiny standard error and equivalence is declared too often.
+    """
+    def inside(d):
+        t = wald(d, groups)
+        if t.df is None:
+            return False
+        floor = sum(math.sqrt(margin * (1 - margin) / len(x)) for x in d.values()) / len(d)
+        return abs(t.interval.estimate) + critical(2 * ALPHA / FAMILY, t.df) * max(t.se, floor) < margin
+    return bool(data) and all(data.values()) and all(inside(d) for d in [data, *({m: x} for m, x in data.items())])
+
+
+def enough(data: Differences, models: Sequence[str]) -> bool:
+    return all(len(data.get(m, {})) >= MIN_WORLDS for m in models)
 
 
 def verdict(estimate: float | None, adjusted_p: float | None, is_bounded: bool, direction: int) -> str:
@@ -186,7 +216,7 @@ def verdict(estimate: float | None, adjusted_p: float | None, is_bounded: bool, 
 
 # --- curves -------------------------------------------------------------------------------------
 
-def lower_band(rows: np.ndarray, level: float = 0.95, n: int = 4000, seed: int = 0) -> np.ndarray:
+def lower_band(rows: np.ndarray, level: float = 0.975, n: int = 4000, seed: int = 0) -> np.ndarray:
     """Simultaneous lower limits for the column means of a worlds x points table (studentised bootstrap maximum)."""
     rows = np.asarray(rows, float)
     g = len(rows)

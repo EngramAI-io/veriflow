@@ -53,10 +53,14 @@ def _finish(trace: Trace, stage: str, builder: ContextBuilder, asked, elicitatio
 
 
 def one_call(view: TaskView, unit: str, elicitation: Elicitation, wording: int = 0, words: int = CLAIM_WORDS,
-             decoding: Decoding = Decoding()) -> Unit[Trace]:
-    """T0: all records at once, every claim and the decision in one answer."""
+             decoding: Decoding = Decoding(), records: bool = True) -> Unit[Trace]:
+    """T0: all records at once, every claim and the decision in one answer. Without records it is a guessing control."""
     trace = Trace(view, unit)
-    builder = opening(view).instruction("Records:").atoms(view.shown(), retrieved=[a.id for a in view.atoms if not a.shown])
+    builder = opening(view).instruction("Records:")
+    if records:
+        builder.atoms(view.shown(), retrieved=[a.id for a in view.atoms if not a.shown])
+    else:
+        builder.instruction("(none available)\nGive your best guess for each question.")
     yield from _finish(trace, "once", builder, [c.name for c in view.claims], elicitation, Carriage.STRUCTURED,
                        decoding, wording, words)
     return trace

@@ -4,7 +4,7 @@ name = "preliminary pilot"
 backend = "local"
 worlds = 42
 arms = ["once", "structured", "inline", "automatic", "structured, 40 words", "inline, 40 words",
-        "once, wording 1", "once, wording 2", "once, grouped", "once, no links"]
+        "once, wording 1", "once, wording 2", "once, grouped", "once, no links", "no records"]
 h6 = true
 replay_policies = ["B1c", "B3"]
 replay_most = 1

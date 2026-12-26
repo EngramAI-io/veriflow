@@ -88,3 +88,19 @@ def test_unusable_answers_count_as_wrong():
     w, t, ev = setup(0)
     wrong, _ = replay(w, t, plan_h6(t, w, ev), garble_stages=("replay",))
     assert set(wrong.values()) == {True}
+
+
+def test_a_policy_gets_no_credit_for_removing_claims_that_were_wrong_from_the_start():
+    """Found by audit: otherwise discarding everything looks better than the oracle."""
+    seen = 0
+    for i in range(12):
+        w = admitted_world(i, "refund", ("S4", "S1"), 0.5, "formula")
+        agent = ScriptedAgent({w.view.world_id: w}, wrong_rate=0.4, seed=i)
+        (t,) = run_units([chain(w.view, "a", Carriage.STRUCTURED, Elicitation.FLAT)], agent, ResponseStore(":memory:"))
+        wrong = {a.id for a in memory(t) if (a.value == "yes") != labels(w)[a.claim]}
+        seen += bool(wrong)
+        for name in ("B10", "B1c", "B3"):
+            for p in plan_policy(name, t, w, enumerate_events(w)):
+                assert all(wrong <= a.kept and wrong <= b.kept for a, b in p.pairs)
+        assert all(x is None or x >= 0 for x in harm(w, t, enumerate_events(w), "B10").values())
+    assert seen >= 5
