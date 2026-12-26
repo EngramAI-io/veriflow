@@ -18,7 +18,13 @@ settings() {
     *) echo "unknown model: $1" >&2; return 2 ;;
   esac
   if [ "$2" = smoke ]; then MINUTES=$((GPUS == 1 ? 30 : 45)); fi
-  RATE=$((2 * GPUS))                             # the interactive partition costs two units per GPU and hour
+  # A waiting job can be moved to the other partition, so a running one asks SLURM where it is.
+  PARTITION="${SLURM_JOB_PARTITION:-${VERIFLOW_PARTITION:-ghx4-interactive}}"
+  case "$PARTITION" in
+    ghx4) RATE=$GPUS ;;                          # one unit per GPU and hour
+    ghx4-interactive) RATE=$((2 * GPUS)) ;;      # two
+    *) echo "unknown partition: $PARTITION" >&2; return 2 ;;
+  esac
   HOURS=$(awk "BEGIN {print $MINUTES / 60}") UNITS=$(awk "BEGIN {print $MINUTES * $RATE / 60}")
 }
 export HF_HOME="$VERIFLOW_ROOT/cache/huggingface" VLLM_CACHE_ROOT="$VERIFLOW_ROOT/cache/vllm"

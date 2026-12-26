@@ -124,6 +124,19 @@ def test_the_main_models_get_two_gpus_and_their_own_configuration(site):
     assert "qualification.toml --model qwen" in x and "--requests 40" in x and "qualification.toml --model deepseek" in y
 
 
+def test_a_job_can_wait_in_the_normal_partition_and_be_moved(site):
+    root, calls, run, _ = site
+    assert run("submit.sh", "smoke", "deepseek", VERIFLOW_PARTITION="ghx4").returncode == 0
+    line = calls.read_text()
+    assert "--partition=ghx4 " in line and "--job-name=veriflow-smoke-deepseek " in line            # waits for no other smoke test
+    ledger = root / "runs" / "jobs.tsv"
+    assert re.fullmatch(r"start\t101\t\d+\t2\t0.75\n", ledger.read_text())
+    for partition, rate in (("ghx4", 2), ("ghx4-interactive", 4)):                                   # what counts is where it runs
+        assert run("smoke.sbatch", "deepseek", **{**JOB, "SLURM_JOB_ID": "101", "SLURM_JOB_PARTITION": partition}).returncode == 0
+        assert re.search(rf"start\t101\t\d+\t{rate}\t0.75\nend\t101\t\d+\n$", ledger.read_text())
+    assert run("submit.sh", "smoke", "deepseek", VERIFLOW_PARTITION="other").returncode == 2
+
+
 def test_submission_is_checked_against_the_budget_first(site):
     root, calls, run, _ = site
     assert run("submit.sh", "smoke").returncode == 0
@@ -161,7 +174,7 @@ def test_two_jobs_for_one_model_wait_for_each_other(site):
     for x in ("larger", "smaller"):
         run("submit.sh", x)
     a, b = calls.read_text().splitlines()
-    assert "--job-name=veriflow-larger --dependency=singleton" in a and "--job-name=veriflow-smaller --dependency=singleton" in b
+    assert "--job-name=veriflow-larger --partition=ghx4-interactive --dependency=singleton" in a and "--job-name=veriflow-smaller --partition=ghx4-interactive --dependency=singleton" in b
 
 
 def test_a_new_attempt_can_use_the_answers_of_the_first(site):
