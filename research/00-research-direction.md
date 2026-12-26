@@ -1,5 +1,7 @@
 # 00. Research direction
 
+**Status, 2026-12-26: the pilots do not support this direction. Section 14 recommends abandoning it. The text below is the original plan.**
+
 ## In one paragraph
 
 When a source is withdrawn or corrected, an agent system has to decide which stored claims and decisions fall with it. Tracking everything an agent *saw* is safe but discards too much. Tracking what the agent *said it relied on* is precise, but only if the agent said enough. This project measures whether it does: whether links declared by the acting agent contain a sufficient set of evidence, which kinds of evidence are left out, and how that changes as claims pass through memory and handoffs. Only if those measurements justify it will we build a hybrid mechanism.

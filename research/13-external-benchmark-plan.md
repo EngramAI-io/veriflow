@@ -1,6 +1,6 @@
 # 13. External benchmark integration plan
 
-**Status, 2026-12-26: FEVER comes first (13.10). Fallout-Split is assessed as a second benchmark (13.11). RECON is deferred (13.9).** Sections 13.1 to 13.8 are the earlier plan and stand where the later ones do not differ. It said:
+**Status, 2026-12-26: the FEVER pilot (13.10) is done; its results are in section 14. Fallout-Split is assessed as a second benchmark (13.11). RECON is deferred (13.9).** Sections 13.1 to 13.8 are the earlier plan and stand where the later ones do not differ. It said:
 
 - **FEVER and RECON are the external benchmarks.** Both are used in an *adapted* form, and always named as such.
 - **Fallout is deferred.** Licence and permission are handled separately and block nothing here (13.7).
