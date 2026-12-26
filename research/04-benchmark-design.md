@@ -1,0 +1,189 @@
+# 04. Benchmark design
+
+Working name: **the benchmark**. It is a generator of small synthetic worlds with exact support sets, plus a fixed pipeline that agents run through. Nothing is built yet.
+
+## 4.1 What already exists, and why it is not enough
+
+| Benchmark | Has | Lacks for our question |
+|---|---|---|
+| RECON (2607.16716) | Generated dependency graph, invalidation events, conclusions that survive through independent support | Agents only answer questions about a narrated retraction. They never declare links, and nothing is invalidated by a mechanism |
+| Fallout (2610.25123) | Versioned worlds, memory, handoff-free publishing decisions, exact truth | Conjunctive support only. Relations are stated explicitly |
+| Chae et al. testbed (2611.35443) | AND/OR rules, corrections, exact truth | Links come from a separate attributor that sees the rule. Self-declared ids are logged but not analysed |
+| Losing Track (2612.28144) | Alternative and joint support | Verbatim planted claims, 40 cases, support supplied by construction |
+| AgentForgetBench (2612.33038) | Fine versus coarse deletion trade-off | No declared links, no re-reading arm |
+| SafeActBench (2610.07753) | Required evidence before actions, deterministic scoring | No revocation, no declared-link scoring |
+| RGDT-Bench (2609.34455) | Rule-governed decisions, joint and alternative references, incomplete grounds in correct answers | Its reference is stricter than a sufficient proof. Single step, no change events |
+| PolyGraph (2610.17719) | Alternative bundles declared by the generating model, real retractions | Truth is re-derivation by a language model. No decisions or handoffs |
+| MemShift (2611.02338) | Dependencies fixed before text, deterministic scorer | Declared links are not the object measured |
+
+The generator design borrows openly from RECON and Fallout. What we add is the *elicitation and scoring of links declared by the agent that made the claim*, stratified by the role each piece of evidence plays.
+
+## 4.2 Domains
+
+| Candidate | Verdict | Reason |
+|---|---|---|
+| Customer support and refunds | **Keep** | Natural conjunctions, exceptions, versioned policy. Risk: models know typical refund policies, so policies are fictional with unusual thresholds |
+| Financial analysis and business decisions | **Keep, narrowed** to covenant and payment-approval compliance | Open-ended business judgement has no defensible required-evidence set. Compliance checks do, and they add aggregation over many line items |
+| Research synthesis | **Keep, narrowed** to evidence appraisal under a stated protocol | Free synthesis has no unique ground truth. "Supported if two independent eligible trials agree and none is retracted" does, and retraction is a natural event |
+
+Alternatives considered and not added: software supply chain (already covered by Fallout, and purely conjunctive), clinical guidelines (needs expert validation), legal reasoning (contestable ground truth).
+
+All three domains render the **same abstract rule skeletons**, so structure and surface can be separated statistically.
+
+## 4.3 Rule skeletons
+
+| Skeleton | Form | What it exercises |
+|---|---|---|
+| S1 Conjunction | `A ∧ B ∧ C` (2–5 inputs) | Jointly required evidence |
+| S2 Aggregate | `Σ xᵢ ≤ limit` (4–6 items, the limit is itself evidence) | Many required items of the same kind |
+| S3 Alternatives | `(A ∧ B) ∨ (C ∧ D)` | Independent alternative support |
+| S4 Defeasible | `base ∧ ¬exception₁ ∧ ¬exception₂` | Evidence of absence |
+| S5 Join | `link(a,b) ∧ attr(b) ∧ clause` | Evidence that only connects other evidence |
+| S6 Conflict | higher-authority or later source prevails | Conflicting evidence |
+| S7 Corroboration | `k` of `n` independent sources | Overlapping support sets |
+
+Final decisions compose two or three skeletons. Alternatives must come from sources with no shared origin. A repeated copy of one source is not an alternative, and such echoes are planted as distractors.
+
+**Evidence roles.** Every rule input is tagged by construction with one role:
+
+- **value**: the salient fact,
+- **parameter**: threshold, policy clause or definition,
+- **absence**: a query that found no exception,
+- **join**: a record that links entities,
+- **authority**: the fact that decides between conflicting sources.
+
+Roles are the main explanatory variable for hypothesis H1. They are assigned by the generator, not judged afterwards. Role could easily be confounded with other things, so:
+
+- Every atom, whatever its role, is shown as the same kind of record line (identifier, source, entity, field, value, date). An absence reads as a normal record whose value is "none on file".
+- Labels and rule wording come from at least 12 paraphrase templates per domain and split, crossed with role. Templates are a random factor in the H1 analysis.
+- Position is randomised and value length is matched.
+- H1 compares roles *within one claim*, so differences between skeletons cannot produce it.
+- Where a domain allows, the same field serves as a value in some worlds and as a parameter in others.
+
+Absence evidence remains different in kind, and that cannot be removed.
+
+## 4.4 Worlds
+
+Each world contains:
+
+- 6–10 relevant atoms for the final decision, in 4–8 sources, each with version, time and authority,
+- irrelevant atoms in three classes: unrelated, same-entity but irrelevant, and near-miss (right field, wrong entity or superseded version),
+- some records with fields that are not displayed, so record-level and cell-level tracking can differ,
+- one consequential decision and two to four intermediate claims,
+- one **probe claim** among them: a claim that holds, with at least one core atom of the value role and one of a permissive role,
+- fictional entities and fictional policies.
+
+**Polarity.** Across all claims and decisions, half hold and half do not. Absence evidence is only core when a claim holds, so without the probe claim H1 would depend on the mix of outcomes. Without the balance, agents could do well by always approving.
+
+**Dilution** `ρ` is the irrelevant share of the shown atoms, set at 0.25, 0.5 or 0.8. World size follows from it: about 8–14, 12–20 or 30–50 atoms. `ρ` largely determines how often a change hits context that did not matter, and so what context tracking costs. Results are always reported per level. A single average would let us choose the answer.
+
+**Record length** is short in the main study. A separate cost sub-study of 60 worlds adds records of about 300 tokens, because re-reading is cheap only when records are short.
+
+## 4.5 Pipeline
+
+Evidence arrives in two batches. Each supports its own claims, and the decision needs both. Claims from the first batch have therefore never seen the second, so artifacts differ in what they observed.
+
+| Level | Calls | Transformations between evidence and decision |
+|---|---|---|
+| T0 | One call sees both batches and writes claims and decision | 0 |
+| T1 | One memory write per batch. A later call reads memory and decides | 1 |
+| T2 | The *same* memory. Agent A writes a handoff. Agent B decides and takes a simulated action | 2 |
+
+T1 and T2 share their memory writes, so one arm takes 1 + 2 + 1 + 2 = 6 calls.
+
+- Memories and handoffs have a length budget, set so that a reference summary with every claim and identifier fits with 25% to spare.
+- At T1 and T2 the deciding agent sees only the artifact, not the original evidence.
+- Every level uses the same worlds, so comparisons across levels are paired.
+- Extending to four transformations is an exploratory add-on.
+
+**How links travel** is a second factor. In both conditions the model writes the identifiers itself at every step:
+
+- *structured*: in a separate field for each claim,
+- *inline*: only within the text.
+
+Identifiers are random strings, unique within a world and stable through one pipeline run. Otherwise the inline condition would lose links through renumbering.
+
+## 4.6 Eliciting declared links
+
+| Arm | Instruction | Purpose |
+|---|---|---|
+| D0 none | No links requested | T0 only. Measures the effect of declaring on task accuracy |
+| D1 flat | "List all evidence your conclusion depends on" | The common design |
+| D2 grouped | "List each set of evidence that would be enough by itself" | Can express alternatives, and can also declare sets that are not enough |
+
+Wording matters. ALCE's prompt asks for a minimum sufficient subset, which suppresses alternatives by instruction. We therefore fix one main wording per arm before the confirmatory run, and test two paraphrases per arm in the pilot to report prompt sensitivity.
+
+The rule reaches the agent as an explicit formula in half of the worlds and as policy prose among other documents in the other half. Assignment is random and stratified. Primary results average over both, and the split is reported. Prior attributor results used the explicit form, which is probably the easier case **[A]**.
+
+Post-hoc attribution runs on the D1 outputs with the declared links removed. The attributor is the same model in a fresh context and sees the same evidence and rule text.
+
+## 4.7 Ground truth
+
+- Generated from the rule and the world, never by a language model.
+- Support sets are enumerated by two independent implementations that must agree.
+- Sufficiency is judged over each cell's full published domain, which the agent is shown (`02`, section 2.3). Domains have at most five categories or are bounded number ranges. Numbers appear only in comparisons and sums, never in equality tests. Rules are therefore monotone in every number, and checking the extremes is exact.
+- Agents' claims are matched to propositions from a closed vocabulary. Unmatched claims are counted and a sample is reviewed by hand.
+- Text is produced from templates. If a model is used to paraphrase templates, every atom value must be recoverable by exact match, and the paraphrasing model may not be among those evaluated.
+
+**Checks before a world is admitted**: a solver restricted to the presented evidence reaches the right answer; no value leaks into identifiers or instructions; a closed-book model does not beat chance beyond a preset margin; two people independently solve and list required evidence for 60 worlds, with agreement reported.
+
+## 4.8 Change events
+
+For each frozen trace, offline analysis enumerates:
+
+1. withdrawal of **every displayed atom** in the world, one at a time, including atoms a given artifact never saw,
+2. an update to every such atom, both decision-changing and decision-preserving,
+3. withdrawal of every whole source,
+4. sampled withdrawals of 2–3 atoms,
+5. no-op version changes,
+6. updates to undisplayed fields of displayed records.
+
+Enumerating instead of sampling removes our freedom to pick flattering events, and offline policies make it free. It also supplies enough affected pairs. The closest prior comparison (2612.12564) had 9 or 10 affected notes, which leaves its miss rate nearly unconstrained.
+
+Source-level and multi-atom withdrawals matter because of Proposition 2: single-atom events only test the core.
+
+## 4.9 Causal interventions
+
+On a subset (60 worlds, two models): intervene on up to six atoms per decision (two core, two alternative, two irrelevant), replace the value, re-run five times and compare output distributions. The result is a two-way table of *required* against *detected influence*. It tells us how often agents declare evidence that had no detectable influence, and the reverse. It is not used to score completeness.
+
+## 4.10 Guarding against a benchmark that favours Veriflow
+
+| Risk | Safeguard |
+|---|---|
+| Context tracking looks bad only because we add clutter | `ρ` varied and reported per level, including a low-clutter level where context tracking should be hard to beat. Its rate on observed atoms is fixed by construction and never presented as a finding (`05`, section 5.3) |
+| Rules handed to the hybrid solve the task | Rule coverage is a factor: none, partial, complete. At complete coverage the hybrid is predicted to add nothing |
+| Re-reading sources is cheap here | Included as a baseline with its measured cost. It is predicted to win on short records |
+| Skeletons chosen where agents fail | Skeletons and weights fixed before the pilot. Results reported per skeleton |
+| Only synthetic text | A secondary check on an existing human-annotated multi-hop dataset (see 4.11) |
+
+### Rule views
+
+Policies that use required-evidence rules receive one of these views. The scheme is fixed before the pilot. A *type* is a (source kind, field) pair.
+
+| View | What the policy knows |
+|---|---|
+| None | Nothing about requirements |
+| Slots | Which evidence types each way of satisfying the rule needs. Not which record, and not how many |
+| Slots, one missing | As above, with one randomly chosen type removed |
+| Slots, one wrong | As above, with one type that is not needed |
+| Complete | The support sets themselves |
+
+"Imperfect partial rules" means the last two *Slots* views. How useful partial rules look depends on this scheme, which is ours. That limits what S8 can show.
+
+## 4.11 External check
+
+We will apply the same declared-link scoring to an existing multi-hop question set with annotated supporting passages. This covers natural text but only conjunctive support, and its questions may be in training data. It is a check on transfer, not a primary result. The choice between MuSiQue and HotpotQA is left to the pilot (`10-open-questions.md`).
+
+## 4.12 Requirement coverage
+
+| Required feature | Where |
+|---|---|
+| Relevant and irrelevant context | 4.4 |
+| Jointly required sources | S1, S2, S5 |
+| Independent alternatives | S3, S7 |
+| Conflicting evidence | S6 |
+| Changes to individual fields | 4.8 |
+| Multi-step transformation | 4.5 |
+| Persistent memory across executions | T1, T2 |
+| Inter-agent handoffs | T2 |
+| Consequential decisions, simulated actions | 4.4, 4.5 |

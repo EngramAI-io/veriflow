@@ -1,0 +1,7 @@
+.venv/
+.claude/
+.superpowers/
+__pycache__/
+*.pyc
+.pytest_cache/
+runs/
