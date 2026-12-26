@@ -1,0 +1,13 @@
+problem:
+  - {name: missing_element, description: "relationship (R), fact (F), change record (E) or propagation (P)", detail_level: brief}
+  - {name: where_relation_lives, description: "stated rule, identifiers, world knowledge, feedback, or only visible by execution", detail_level: brief}
+measurement:
+  - {name: edge_accuracy, description: "precision, recall and F1 of inferred links, and what they are compared with", detail_level: moderate}
+  - {name: downstream_effect, description: "effect of link errors on answers or actions", detail_level: moderate}
+  - {name: over_invalidation, description: "valid items wrongly withdrawn, and whether unchanged controls exist", detail_level: brief}
+  - {name: facts_in_view_ceiling, description: "score when only the needed facts are given", detail_level: brief}
+validity:
+  - {name: truth_source, description: "computed, executed, human or model", detail_level: brief}
+  - {name: models_and_reasoning, description: "models tested and reasoning setting", detail_level: brief}
+  - {name: availability, description: "release and licence", detail_level: brief}
+uncertain: []

@@ -1,0 +1,23 @@
+topic: Implicit and unstated dependencies in persistent LLM-agent memory
+status: assessed, no-go. See research/15-implicit-dependencies.md
+items:
+  - {name: StateGraph, id: "2611.02912"}
+  - {name: DUNE, id: "2612.03740"}
+  - {name: STALE and CUPMem, id: "2605.06527"}
+  - {name: StateAuditor, id: "2608.01619"}
+  - {name: TRACE, id: "2609.33517"}
+  - {name: MemShift, id: "2611.02338"}
+  - {name: SGD-RA and Justification Ledger, id: "2612.18963"}
+  - {name: Impact Is Not Invalidation, id: "2609.25130"}
+  - {name: When Facts Change, id: "2611.19859"}
+  - {name: Chae et al., id: "2611.35443"}
+  - {name: MemDerive, id: "2610.25373"}
+  - {name: InMind, id: "2607.24368"}
+  - {name: Uproot, id: "2612.21492"}
+  - {name: CLR-Bench, id: "2610.40758"}
+  - {name: MEME, id: "2605.12477"}
+  - {name: Tether, id: "2610.25123"}
+  - {name: SMASH, id: "2612.38062"}
+  - {name: CertMem, id: "2612.24625"}
+  - {name: StaleWorld, id: "2611.40585"}
+execution: {batch_size: 3, items_per_agent: 1, output_dir: ./results}
