@@ -245,3 +245,28 @@ The project owner replaced the pair of 12.4 as main models. The results of the 9
 - **Prompt of DeepSeek.** The checkpoint has an encoder script in place of a template. The engine's version wrote the same text as the official script for all 972 prompts of the smoke worlds. Without an explicit level, the engine would choose "high" and add an instruction to every prompt. We set "low".
 - **Reasoning is not an answer.** The output is split at the token that ends the reasoning. Only what follows is parsed. Evidence named only in the reasoning is not declared evidence, and reasoning that never ends counts as no answer. The raw output keeps both.
 - **Partition.** The site describes `ghx4-interactive` as meant for debugging and short tests of up to two hours, and sends larger or longer runs to `ghx4`. It costs two service units per GPU-hour there, and one in `ghx4`.
+
+## 12.12 Smoke tests of the two main models, 2026-12-26
+
+40 requests on worlds 84 to 125, which the pilot does not use, sent three times: as one batch, the same again, and reversed in batches of ten.
+
+**Qwen3.5-122B-A10B-FP8: it runs, but its output does not reach 95%.**
+
+| | Greedy (job 3866883) | Sampling of the checkpoint (job 3867114) |
+|---|---|---|
+| Reasoning finished | 38 of 40 | 39 of 40 |
+| Valid JSON | 37 of 40 | 36 of 40 |
+| Every claim readable | 35 of 40 | 35 of 40 |
+| Tokens per answer, median | 7,486 | 7,478 |
+| Tokens per second | 1,771 | 1,737 |
+| Load time | 446 s, kernels compiled | 108 s |
+| Same tokens in the same order | 40 of 40 | 40 of 40 |
+| Same text in another order | 0 of 40 | 0 of 40 |
+| Memory per GPU | 57.7 GiB weights, 25.2 GiB cache | Same |
+
+- **The ten failures in the 80 different answers under sampling**: two endless loops in the reasoning, four without the `claims` wrapper around the entries, four with reworded names of claims, such as "C1: requirement C1 not met borrower B73". So 70 of 80 are usable. Seven of the ten come from the memory writes and the final decision.
+- **Loops became no rarer in a way this test can show**: 2 of 40 greedy, 1 of 40 and 2 of 80 with sampling.
+- **Among readable answers it is right.** All 12 probe claims and all 18 other claims taken from records are correct in the first pass, also where an outdated record disagrees (6 of 6 and 10 of 10). The 9B and 27B failed there. The sample is small, and unreadable answers are not in it.
+- **Consequence.** The 122B does not enter the pilot as configured. No rule was loosened.
+
+**DeepSeek-V4-Flash-0731.** The first job (3866917) stopped after six seconds without loading anything. A comparison of prompts run on the login node had left a Python cache file in the model folder, and the check of that folder refused it. The model files were unchanged. The folders are now read-only.
