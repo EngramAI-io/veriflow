@@ -1636,7 +1636,7 @@ The pilot as proposed: 42 worlds, two sizes of one open-weight family, at most 2
 
 ## 12. Proposed preliminary pilot on DeltaAI
 
-**Status: smoke test done, pilot not run.** The smoke test found a format problem that has to be decided first (12.8). Running the pilot needs its own authorization. The configuration is `configs/pilot.toml`.
+**Status: pilot run on 2026-12-26. Neither model qualifies (12.10).** No confirmatory run follows from it.
 
 ### 12.1 Purpose
 
@@ -1826,6 +1826,38 @@ A third job (3 min 10 s, 0.11 units) ran the final settings. The 20 requests wer
 - **What we do.** One process schedules everything, requests are shuffled with a fixed seed, batches hold 256 with 64 at once, both models share all settings, and kernels are not chosen by timing. Every batch is logged with the keys of its requests in order, and every session with the settings the engine chose for itself.
 - **What we do not claim.** The engine's documentation promises repeatable results only with the same hardware and version. Its mode for answers independent of the batch is a beta feature, Qwen3.5 is not on its list of tested models, and we found no provision for it in the source of the recurrent layers, which are three of four. We therefore left it off. Twenty requests are also a small sample, and a job that is interrupted inside a batch continues with other batches.
 - **So** exact reproduction of model answers is not claimed. The stored answers are the record, and everything computed from them is exactly repeatable.
+
+### 12.10 Pilot, 2026-12-26: neither model qualifies
+
+Jobs of 5 min 50 s (27B) and 1 min 58 s (9B). All five jobs of the day used **0.54 of 5 service units**. No engine failure, no eviction. The answers read the same offline as on the node.
+
+| Condition of 12.3 | Needed | 27B | 9B |
+|---|---|---|---|
+| Valid JSON | 95% of calls | 95.8% (864 of 902) | 100% (903) |
+| Every claim readable | 95% of calls | 95.8% | 100% |
+| **Probe claims correct, one call** | **80%** | **40%** (17 of 42) | **43%** (18 of 42) |
+| Other claims, better than one half | Interval above 0.5 | 0.63 [0.53, 0.74] | 0.51 [0.39, 0.62], **fails** |
+| Other claims, better than wording alone | Interval above 0 | 0.19 [0.00, 0.38], **fails** | 0.06 [−0.11, 0.23], **fails** |
+
+All four primary contrasts are inconclusive, as they must be with at most 18 usable worlds per model. **Nothing here supports or contradicts a hypothesis.** Cases are not guessable without records, and the rule for stopping at a ceiling does not apply.
+
+**Why the probe fails (examined after the fact).** The prompt says that the latest date applies. Both models let an older "on file" record count although a later one says "none on file". Probe claims correct in the one-call condition:
+
+| | 27B | 9B |
+|---|---|---|
+| No older "on file" record for the excluded item | 15 of 17 | 15 of 18 |
+| At least one | **2 of 24** | **3 of 24** |
+
+The dates were checked again from the printed records: the cases are right. The split was not randomized, but it accounts for nearly all failures.
+
+**Other observations**
+- *The 27B passes the format condition narrowly.* Its 38 failures are mostly answers in which it corrects itself and gives a second JSON object. Ten more were cut off at 1,500 tokens after one complete object and count as usable under the rule set beforehand. Without them it would have 94.7%.
+- *Length budget.* 57 of 1,924 entries of the 27B exceed their limit (3%), 2 of 2,061 of the 9B. But answers were cut off, so by 12.3 the budget has to be looked at. The cause is self-correction and not the limit on entries.
+- *Copied question lines* stood for the name in 303 and 292 calls. No name had to be rejected.
+- *Correct claims mostly had complete evidence* in the one-call condition: 17 of 17 and 16 of 18 for the probe, 39 of 43 and 26 of 34 for the others. This describes the easier cases only, because the hard ones were answered wrongly.
+- *Inline condition, 9B*: 76 of its 103 findings at the memory writes cite no record at all, although the prompt asks for identifiers in brackets. No world is usable for H3.
+
+By the rules fixed in advance, **no confirmatory run with these models and settings**. Thresholds, prompts and hypotheses are unchanged.
 
 ---
 
