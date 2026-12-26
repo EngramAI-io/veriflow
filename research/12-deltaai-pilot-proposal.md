@@ -311,3 +311,30 @@ The second job (3867212) ran without an enforced form and is the baseline:
 - **Possible side effect.** Enforcing a form can change what a model writes, for instance when it would have named evidence in another place. The smoke tests cannot rule that out.
 
 **Also fixed before the pilot**: sampling as each checkpoint ships it (temperature 1.0 and top-p 1.0 for DeepSeek, and 0.6, 0.95 and top-k 20 for the 122B), in place of greedy decoding, and one seed per prompt derived from the prompt and the base seed 0. Replays now have the same limit of 16,384 tokens as every other request.
+
+## 12.14 Constrained smoke tests, and settings frozen for the qualification pilots, 2026-12-26
+
+The same 40 kinds of requests on worlds 84 to 125, now with the enforced form of 12.13. Correct form is the work of the engine.
+
+| | Qwen3.5-122B (job 3867677) |
+|---|---|
+| Usable answers, scored pass | 38 of 40, exactly the required 95% |
+| Usable answers, all three passes | 38, 39 and 40 of 40 |
+| Cause of all three failures | Endless loop in the reasoning, cut off at 16,384 tokens |
+| Claims from records answered correctly, scored pass | All 32. 18 of them have an outdated record that disagrees |
+| Tokens per answer, median | 7,854 |
+| Tokens per second | 1,736 |
+| Same tokens when the same batch is repeated | 1 of 40. It was 40 of 40 without the enforced form, so exact repetition is no longer claimed for it either |
+
+The 122B passes with nothing to spare. Loops can still take it below 95% in the pilot, and that would then be the result.
+
+**Frozen before any answer about worlds 42 to 83**: `configs/qualification.toml` (SHA-256 begins `19d5f7a44306dab6`) and the code (digest begins `73a1421ac08ba9dc`).
+
+| Setting | Both models |
+|---|---|
+| Worlds | 42 to 83, the same for both |
+| Limit per answer | 16,384 tokens, reasoning included. Context 20,480 |
+| Requests | At most 256 sent at once and 64 written at once. No prefix cache |
+| Seeds | Order of requests 0. Per prompt, derived from the prompt and 0 |
+| Sampling | As in 12.13 |
+| GPUs | Two on one node |
