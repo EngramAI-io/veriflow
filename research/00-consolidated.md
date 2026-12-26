@@ -1636,7 +1636,7 @@ The pilot as proposed: 42 worlds, two sizes of one open-weight family, at most 2
 
 ## 12. Proposed preliminary pilot on DeltaAI
 
-**Status: prepared, not run.** No model has been loaded and no job submitted. Running it needs its own authorization. The configuration is `configs/pilot.toml`.
+**Status: smoke test done, pilot not run.** The smoke test found a format problem that has to be decided first (12.8). Running the pilot needs its own authorization. The configuration is `configs/pilot.toml`.
 
 ### 12.1 Purpose
 
@@ -1740,7 +1740,7 @@ A DeltaAI node has four GH200 modules, each an H100 GPU with 96 GB and a 72-core
 | Recurrent state for each request, in 32 bits | 0.14 GiB | 0.05 GiB |
 | Longest requests that fit at once | about 80 | several hundred |
 
-Requests beyond that wait inside the engine, so a batch of 256 is safe but not fully parallel for the 27B.
+The engine does not simply let further requests wait, as we first assumed: with its default of 1,024 at once it refused to start for the 27B. The configuration now sets 64 (12.8).
 
 There is **no reserve**. A job counts with its full limit until it ends, and then with its real time. A repeated job therefore fits only if earlier jobs ended early enough. `submit.sh` and the job itself both check this. The smoke test measures speed before the larger jobs start. We do not ask for more now.
 
@@ -1759,8 +1759,7 @@ There is **no reserve**. A job counts with its full limit until it ends, and the
 | NVIDIA driver, 580 or newer needed | **595.112.13**, seen in the packages of the login node. The compute node is checked by the smoke test |
 | Engine knows the architecture, all our arguments, the check for corrupted numbers | Confirmed in the installed package |
 | Offline tests on DeltaAI, temporary files on the shared file system | All pass, SQLite included |
-| Job scripts | Accepted by `sbatch --test-only`. **Never submitted** |
-| Loading a model, speed, effect of batching on greedy answers | Unknown. Measured by the smoke test |
+| Loading a model, speed, effect of batching on greedy answers | Measured by the smoke test (12.8) |
 
 **Found on the machine and fixed**: the ready-made GPU kernels were missing from the setup, a compiler wrapper in the user's directory would have been used in the job, and the suggested Python module brought its own PyTorch and CUDA settings (`deltaai/README.md`, step 3a).
 
@@ -1775,6 +1774,35 @@ The guide is `deltaai/README.md`, and `deltaai/HANDOFF.md` is the prompt for the
 - With 42 worlds, a rate near 0.8 has a 95% interval of about ±12 points per model. That is enough for planning and not for claims.
 - Two models of one family say little about others.
 - Its worlds and wordings may be used to improve the design. That is why confirmatory worlds are separate.
+
+### 12.8 Smoke test, 2026-12-26
+
+Two jobs in `ghx4-interactive`, together 5 min 7 s and **0.17 service units**. In the first, the 9B ran and the 27B did not start, because 1,024 parallel requests need more recurrent state than fits (607 blocks). With `max_num_seqs = 64` it ran in the second.
+
+| | 27B | 9B |
+|---|---|---|
+| Weights on the GPU, and peak in use including the reserved cache | 50.1 GiB, 86.0 GiB | 16.7 GiB, 87.5 GiB |
+| Load time | 70 s | 117 s, first use |
+| Tokens for 20 requests, in and out | 23,697 and 4,379 | 23,697 and 3,554 |
+| Longest answer | 423 | 458 |
+| Speed, 20 requests at once | 454 tokens/s | 1,036 tokens/s |
+| Cut off, reasoning tags, engine failures, corrupted answers, evictions | 0 | 0 |
+| Same text in both orders | 12 of 20 | 15 of 20 |
+| Projected pilot run at this speed | 0.17 h | 0.09 h |
+| If every answer had 1,500 tokens | about 1.0 h | about 0.5 h |
+
+**Problem found: claim names.** Every answer is valid JSON and has status "ok". But in 7 of 20 answers of the 27B and 6 of 20 of the 9B, the name field holds the whole question line, such as "C1: requirement C1 is met for borrower B64" instead of "C1". The parser does not accept these names and counts the claims as not stated. All 29 such names are exact copies of the question line.
+
+| Claims the models had to answer themselves, 46 each | 27B | 9B |
+|---|---|---|
+| Readable, as the parser is now | 31 (67%) | 31 (67%) |
+| Readable, if an exact copy of the question line counted as the name | 45 (98%) | 46 (100%) |
+| Correct, now and with that change | 25, 35 | 23, 32 |
+
+- Under the rules of 12.3, **both models would fail to qualify** (95% usable output), for a reason of format. Nothing has been changed. Whether to widen the parser, reword the prompt or both is a decision for the project owner, to be made before the pilot.
+- The check in `smoke.json` did not show this, because it looks at whole answers and not at claims.
+- Greedy answers depend on the batch. Claims about exact reproduction are limited accordingly.
+- These answers are few, partly based on scripted earlier steps, and not evidence about any hypothesis.
 
 ---
 
