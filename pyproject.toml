@@ -1,0 +1,17 @@
+[project]
+name = "vfstudy"
+version = "0.1.0"
+description = "Offline measurement harness for evidence links declared by LLM agents"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["vfstudy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
