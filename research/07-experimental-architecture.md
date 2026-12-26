@@ -1,6 +1,6 @@
 # 07. Minimal experimental architecture
 
-This is a measurement instrument, not the framework described in the repository README. It has no scheduler, no agent registry, no plug-in system and no enforcement. Nothing here is implemented yet.
+This is a measurement instrument, not a general agent framework. It has no scheduler, no agent registry, no plug-in system and no enforcement. Phase 1B implements it, except for live inference (`08`).
 
 ## 7.1 Shape
 
@@ -56,8 +56,8 @@ This is a measurement instrument, not the framework described in the repository 
 - In the inline condition the model writes identifiers in its text, and an exact matcher reads them back.
 
 ### Persistent dependency graph
-- One SQLite file per run. Tables: `atoms`, `artifacts`, `calls`, `edges`, `events`.
-- `edges.kind` is `observed`, `declared` or `attributed`. Kinds are never merged, because the study is about their disagreement.
+- One append-only SQLite file per run. Tables: `units`, `calls`, `artifacts`, `links`. Worlds and events are regenerated from the seed.
+- Observed links follow from the calls. Written links have a kind, `declared` or `attributed`. Kinds are never merged, because the study is about their disagreement.
 - Declared identifiers that were never observed are stored and flagged, not discarded.
 - **Required dependencies are not in this database.** They stay in the sealed oracle file.
 
@@ -122,4 +122,4 @@ There is no backend for hosted services, and none is planned.
 | LLM judge for primary endpoints | Ground truth is deterministic |
 | Web interface, dashboards | No research value at this stage |
 
-The package will be named `vfstudy`, so the `veriflow` name stays free for a later system.
+The package is named `vfstudy`, so the `veriflow` name stays free for a later system.

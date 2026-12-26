@@ -44,4 +44,4 @@ Suitable venues include ML and NLP conferences with evaluation or benchmark trac
 
 ## Reading order
 
-`01` novelty, `02` definitions, `03` hypotheses, `04` benchmark, `05` evaluation, `06` baselines, `07` architecture, `08` Phase 1B plan, `09` threats, `10` open questions, `11` harness validation report, `12` pilot proposal. `00-consolidated.md` holds everything in one file.
+`01` novelty, `02` definitions, `03` hypotheses, `04` benchmark, `05` evaluation, `06` baselines, `07` architecture, `08` what Phase 1B built, `09` threats, `10` open questions, `11` harness validation report, `12` pilot proposal. `00-consolidated.md` holds everything in one file.
