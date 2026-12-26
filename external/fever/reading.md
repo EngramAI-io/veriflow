@@ -36,3 +36,18 @@ Answer for every packet: `n`, `answer` (one of the four), `needed` and `why`.
 - **Estimates for all answers.** Every list without a complete annotated set is read, but only a random share of the others. A second set of rates therefore includes the objections to complete annotated sets, each weighted by distinct lists over lists read. Denominators are all right labels with the evidence shown. Intervals come from 10,000 bootstrap draws over claims, within kind and label, and each claim carries all its answers from both models and all arms. Plain counts of the sample are given apart from these estimates. The preset limits stay tied to the rates of 13.10; if the estimates would lead to another verdict, the report says so.
 - A list without a complete annotated set that both readers call sufficient is reported as an alternative evidence set that FEVER does not have.
 - Both readers are language models. This is not validation by people.
+
+# From one pooled reading to two, 2026-12-26
+
+At the project owner's request DeepSeek's lists are read before Qwen's pilot has finished. Fixed before any list was read. Nothing else changes: the four answers, the rules, the preset limits and the way of counting stay.
+
+- Packets are drawn for each model separately by the same program and seed: all lists without a complete annotated set, and as many of the others at random (at least ten).
+- Sampling weights are therefore separate for each model. The combined estimates keep them apart and still resample claims with all their answers from both models.
+- The first reader is a Fable model, the second an Opus model. Each gets only the task and rules above, without the first paragraph and without anything from "How the answers are counted" on. The readers of Qwen's lists get the same text and are of the same two kinds, but are new sessions.
+
+Limits of reading in two steps:
+
+- The readers are not told a model, but the two groups are read apart, so a difference between the models also holds any difference between the sessions. Comparisons between models are weaker than with one mixed reading. Comparisons between arms of one model are not affected.
+- A list that both models declared may be read twice. Each model keeps its own reading. Differing answers are reported.
+- We know DeepSeek's result before Qwen's lists are read. The rules can therefore not be changed any more for either model.
+- The preset verdict needs both models. A verdict on DeepSeek alone is preliminary, except that "incompleteness persists" needs only one model and cannot be undone by Qwen.
